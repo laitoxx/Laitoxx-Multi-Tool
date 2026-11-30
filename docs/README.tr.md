@@ -260,10 +260,10 @@ venv/bin/python scripts/verify_architecture.py
 Çekirdek, GUI, worker, sağlayıcı, metin dönüşümü, steganografi, Web OSINT ve
 TONgue çalışma zamanı denetimleri `scripts/` dizininde bulunur.
 
-## Sürüm adayı notları
+## Notlar
 
-- Bu bir ön sürümdür. Regresyon bildirirken işletim sistemi, Python sürümü,
-  tam hata metni ve yeniden üretme adımlarını ekleyin.
+- Sorun bildirirken işletim sistemini, Laitoxx sürümünü, tam hata metnini ve
+  yeniden üretme adımlarını ekleyin.
 - Aktif ağ doğrulaması mevcut tarama için açıkça onaylanana kadar kapalıdır.
   Yetkiniz olmadan üçüncü taraf altyapısını taramayın.
 - Çevrimiçi sağlayıcı kapsamı kimlik bilgilerine, kotalara, kullanılabilirliğe

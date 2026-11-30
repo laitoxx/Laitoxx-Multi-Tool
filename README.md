@@ -303,10 +303,10 @@ remain tracked; the plugin and network guides live at the repository root.
 Runtime audit scripts for routing, plugins, translations, the core, GUI, workers, providers, text transforms,
 steganography, Web OSINT, and TONgue are available under `scripts/`.
 
-## Release-candidate notes
+## Notes
 
-- This is a pre-release. Report regressions with the operating system, Python
-  version, full error text, and reproduction steps.
+- Report problems with the operating system, Laitoxx version, full error text
+  and reproduction steps.
 - Active network validation is disabled until explicitly confirmed for the
   current scan. Never scan third-party infrastructure without authorization.
 - Online provider coverage depends on credentials, quotas, availability, and
