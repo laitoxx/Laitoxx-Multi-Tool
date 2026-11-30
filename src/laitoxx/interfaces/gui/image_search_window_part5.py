@@ -1,7 +1,7 @@
-"""Focused behavior slice for ImageSearchWindow."""
 # ruff: noqa: F405
 
 from .image_search_window_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class ImageSearchWindowMixin5:
@@ -84,7 +84,7 @@ class ImageSearchWindowMixin5:
             if active
             else _t("is_no_changes", "No changes")
         )
-        if hasattr(self, "_editor_status_lbl"):
+        if getattr(self, "_editor_status_lbl", None) is not None:
             self._editor_status_lbl.setText(status)
 
     def _toggle_original(self) -> None:
@@ -106,7 +106,7 @@ class ImageSearchWindowMixin5:
         if self._pil_original:
             self._pil_edited = self._pil_original.copy()
             self._update_preview(self._pil_edited)
-        if hasattr(self, "_editor_status_lbl"):
+        if getattr(self, "_editor_status_lbl", None) is not None:
             self._editor_status_lbl.setText(_t("is_no_changes", "No changes"))
 
     def _save_edited(self) -> None:
@@ -143,15 +143,13 @@ class ImageSearchWindowMixin5:
         self._add_result_widget(lbl)
 
     def _compute_hashes(self) -> None:
+        if self._task_running("hash"):
+            return
         if not self._file_path or not self._pil_original:
             return
-        self._hash_thread = QThread()
-        self._hash_worker = HashWorker(self._file_path, self._pil_original)
-        self._hash_worker.moveToThread(self._hash_thread)
-        self._hash_thread.started.connect(self._hash_worker.run)
-        self._hash_worker.finished.connect(self._show_hashes)
-        self._hash_worker.finished.connect(self._hash_thread.quit)
-        self._hash_thread.start()
+        self._start_task(
+            "hash", HashWorker(self._file_path, self._pil_original.copy()), result=self._show_hashes,
+        )
         self._hdr_status.setText(_t("is_computing_hashes", "Computing hashes…"))
 
     def _show_hashes(self, hashes: dict) -> None:
@@ -165,7 +163,7 @@ class ImageSearchWindowMixin5:
             elif item.spacerItem():
                 self._hashes_vlay.removeItem(item)
 
-        self._hashes_placeholder.setVisible(False)
+        self._hashes_placeholder = None
         self._hash_row_widgets.clear()
 
         for key in _HASH_ORDER:
@@ -204,7 +202,8 @@ class ImageSearchWindowMixin5:
         row.addWidget(edit, stretch=1)
         self._hash_row_widgets[name] = edit
 
-        copy_btn = QPushButton("⎘")
+        copy_btn = QPushButton()
+        set_icon(copy_btn, "copy")
         copy_btn.setFixedSize(24, 24)
         copy_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         copy_btn.setToolTip(_t("is_copy_tooltip", "Copy"))
@@ -218,13 +217,7 @@ class ImageSearchWindowMixin5:
             }}
             QPushButton:hover {{ background: transparent; color: {c["accent"]}; }}
         """)
-        copy_btn.clicked.connect(
-            lambda _, v=value, b=copy_btn: (
-                QApplication.clipboard().setText(v),
-                b.setText("✓"),
-                QTimer.singleShot(1200, lambda: b.setText("⎘")),
-            )
-        )
+        self._wire_copy_button(copy_btn, value)
         row.addWidget(copy_btn)
         lay.addLayout(row)
 
@@ -262,7 +255,7 @@ class ImageSearchWindowMixin5:
         for k in ("MD5", "SHA-1", "SHA-256"):
             mine = self._hashes.get(k, "")
             other = other_hashes.get(k, "")
-            match = _t("is_hash_match", "✅ match") if mine == other else _t("is_hash_differ", "❌ differ")
+            match = _t("is_hash_match", "OK match") if mine == other else _t("is_hash_differ", "x differ")
             lines.append(f"{k}: {match}")
 
         QMessageBox.information(

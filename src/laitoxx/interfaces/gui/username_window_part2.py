@@ -4,7 +4,7 @@ from .username_window_context import *  # noqa: F403
 
 class UsernameOsintMixin2:
     def _restyle_widgets(self, td: dict):
-        """Re-apply inline styles on every widget that has a hardcoded stylesheet."""
+
         accent = td.get("accent_color", _ACCENT)
         dim = td.get("accent_dim_color", _ACCENT_DIM)
         bdr = td.get("border_color", td.get("button_border_color", _BORDER))
@@ -15,17 +15,17 @@ class UsernameOsintMixin2:
         bg_win = td.get("window_bg_color", td.get("text_area_bg_color", _BG_DEEP))
         panel_bg = td.get("panel_bg_color", bg_win)
 
-        # Glass panel (left sidebar)
+
         if hasattr(self, "_left_panel"):
             self._left_panel.set_theme(bdr, panel_bg)
 
-        # Hero @ label
+
         if hasattr(self, "_at_label"):
             self._at_label.setStyleSheet(
                 f"color: {accent}; font-size: 22px; font-weight: 700; background: transparent;"
             )
 
-        # Username input (big hero field)
+
         if hasattr(self, "_username_input"):
             self._username_input.setStyleSheet(f"""
                 QLineEdit {{
@@ -43,7 +43,7 @@ class UsernameOsintMixin2:
                 }}
             """)
 
-        # Search button (_AccentButton)
+
         if hasattr(self, "_btn_search"):
             self._btn_search.setStyleSheet(f"""
                 QPushButton {{
@@ -70,7 +70,7 @@ class UsernameOsintMixin2:
                 }}
             """)
 
-        # Ghost buttons (Variants / Graph / Export)
+
         ghost_ss = f"""
             QPushButton {{
                 background: {btn_bg};
@@ -98,7 +98,7 @@ class UsernameOsintMixin2:
             if btn:
                 btn.setStyleSheet(ghost_ss)
 
-        # Portrait / phonetic text
+
         if hasattr(self, "_portrait_text"):
             self._portrait_text.setStyleSheet(f"""
                 QTextEdit {{
@@ -113,7 +113,7 @@ class UsernameOsintMixin2:
         if hasattr(self, "_phonetic_text"):
             self._phonetic_text.setStyleSheet(f"color: {txt_sec}; font-size: 9px; background: transparent;")
 
-        # Nick list widget (QTextEdit)
+
         if hasattr(self, "_nick_list"):
             self._nick_list.setStyleSheet(f"""
                 QTextEdit {{
@@ -126,7 +126,7 @@ class UsernameOsintMixin2:
                 }}
             """)
 
-        # Re-style mini buttons (All/None in categories row)
+
         mini_css = self._mini_btn_css()
         if hasattr(self, "_left_panel"):
             from PyQt6.QtWidgets import QPushButton as _QPushButton
@@ -140,7 +140,7 @@ class UsernameOsintMixin2:
 
         _bg_re = _re.compile(r"background\s*:\s*rgba\(\s*192\s*,\s*132\s*,\s*252\s*,\s*[\d.]+\s*\)")
 
-        # Re-colour all QLabel children that have hardcoded purple token colours.
+
         _ACCENT_VALS = {"#c084fc", "#f472b6", "#7c3aed"}
         _SEC_VALS = {"#a99fc0"}
         _DIM_VALS = {"#6b6580"}
@@ -151,7 +151,7 @@ class UsernameOsintMixin2:
             if not ss:
                 continue
             changed = False
-            # Fix purple rgba backgrounds in section labels
+
             if "rgba(192,132,252" in ss or "rgba(192, 132, 252" in ss:
                 ss = _bg_re.sub(f"background: {btn_bg}", ss)
                 changed = True

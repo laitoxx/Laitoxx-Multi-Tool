@@ -1,5 +1,3 @@
-"""Date and CSS color representations."""
-
 from __future__ import annotations
 
 import colorsys

@@ -1,5 +1,4 @@
-"""Focused steganography decoder and analysis operations."""
-# ruff: noqa: E702 - compact decoder branches are intentionally kept together.
+# ruff: noqa: E702
 
 from __future__ import annotations
 
@@ -9,7 +8,7 @@ from typing import Any
 
 
 def zip_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from ZIP - comments, nested ZIPs, trailing data."""
+
     import zipfile
 
     results = {"found": False, "findings": []}
@@ -49,13 +48,13 @@ def zip_decode(data: bytes) -> dict[str, Any]:
 
 
 def tar_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from TAR - PAX headers, file contents."""
+
     import tarfile
 
     results = {"found": False, "findings": []}
     try:
         tf = tarfile.open(fileobj=io.BytesIO(data))
-        # Note: we only READ members, never extract to filesystem - no path traversal risk
+
         for member in tf.getmembers():
             if hasattr(member, "pax_headers") and member.pax_headers:
                 for k, v in member.pax_headers.items():
@@ -73,7 +72,7 @@ def tar_decode(data: bytes) -> dict[str, Any]:
 
 
 def gzip_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from GZip - FEXTRA, FCOMMENT fields."""
+
     results = {"found": False, "findings": []}
     if len(data) < 10 or data[:2] != b"\x1f\x8b":
         return results
@@ -99,7 +98,7 @@ def gzip_decode(data: bytes) -> dict[str, Any]:
 
 
 def sqlite_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from SQLite - hidden tables."""
+
     import os
     import sqlite3
     import tempfile
@@ -128,11 +127,8 @@ def sqlite_decode(data: bytes) -> dict[str, Any]:
     return results
 
 
-# ============== DOCUMENT DECODERS ==============
-
-
 def pdf_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from PDF - JS, forms, XMP, trailing data."""
+
     import re as _re
 
     results = {"found": False, "findings": []}
@@ -169,7 +165,7 @@ def pdf_decode(data: bytes) -> dict[str, Any]:
 
 
 def jpeg_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from JPEG - COM markers, APP segments."""
+
     results = {"found": False, "findings": []}
     if len(data) < 2 or data[:2] != b"\xff\xd8":
         return results
@@ -179,7 +175,7 @@ def jpeg_decode(data: bytes) -> dict[str, Any]:
             pos += 1
             continue
         marker = data[pos + 1]
-        if marker == 0xFE:  # COM
+        if marker == 0xFE:
             length = struct.unpack(">H", data[pos + 2 : pos + 4])[0]
             comment = data[pos + 4 : pos + 2 + length].decode("utf-8", errors="replace")
             results["findings"].append(f"COM: {comment[:100]}")
@@ -207,7 +203,7 @@ def jpeg_decode(data: bytes) -> dict[str, Any]:
 
 
 def svg_decode(data: bytes) -> dict[str, Any]:
-    """Extract steg data from SVG - comments, data attributes, metadata."""
+
     import re as _re
 
     results = {"found": False, "findings": []}

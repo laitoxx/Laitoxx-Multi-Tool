@@ -1,5 +1,3 @@
-"""Focused steganography analysis operations."""
-
 from __future__ import annotations
 
 import math
@@ -9,7 +7,7 @@ from typing import Any
 
 
 class AnalysisResult:
-    """Standard result format for all analysis functions"""
+
 
     success: bool
     action: str
@@ -67,14 +65,13 @@ class FileType(Enum):
     UNKNOWN = "unknown"
 
 
-# Magic bytes for file type detection
 MAGIC_SIGNATURES = {
     b"\x89PNG\r\n\x1a\n": FileType.PNG,
     b"\xff\xd8\xff": FileType.JPEG,
     b"GIF87a": FileType.GIF,
     b"GIF89a": FileType.GIF,
     b"BM": FileType.BMP,
-    b"RIFF": FileType.WAV,  # Could also be AVI - check further
+    b"RIFF": FileType.WAV,
     b"\xff\xfb": FileType.MP3,
     b"\xff\xfa": FileType.MP3,
     b"\xff\xf3": FileType.MP3,
@@ -83,16 +80,16 @@ MAGIC_SIGNATURES = {
     b"fLaC": FileType.FLAC,
     b"OggS": FileType.OGG,
     b"%PDF": FileType.PDF,
-    b"PK\x03\x04": FileType.ZIP,  # Could be Office - check further
+    b"PK\x03\x04": FileType.ZIP,
     b"Rar!\x1a\x07": FileType.RAR,
     b"\x1aE\xdf\xa3": FileType.MKV,
     b"\x00\x00\x01\x00": FileType.ICO,
-    b"\x00\x00\x02\x00": FileType.ICO,  # CUR format
+    b"\x00\x00\x02\x00": FileType.ICO,
     b"\x1f\x8b": FileType.GZIP,
     b"MThd": FileType.MIDI,
     b".snd": FileType.AU,
     b"\xa1\xb2\xc3\xd4": FileType.PCAP,
-    b"\xd4\xc3\xb2\xa1": FileType.PCAP,  # Little-endian PCAP
+    b"\xd4\xc3\xb2\xa1": FileType.PCAP,
     b"SQLite format 3": FileType.SQLITE,
 }
 
@@ -102,14 +99,14 @@ AVIF_SIGNATURES = [b"ftypavif", b"ftypavis"]
 
 
 def detect_file_type(data: bytes) -> FileType:
-    """Detect file type from magic bytes"""
+
     if len(data) < 12:
         return FileType.UNKNOWN
 
-    # Check standard signatures
+
     for magic, ftype in MAGIC_SIGNATURES.items():
         if data.startswith(magic):
-            # Special handling for RIFF container
+
             if magic == b"RIFF" and len(data) >= 12:
                 if data[8:12] == b"WAVE":
                     return FileType.WAV
@@ -117,9 +114,9 @@ def detect_file_type(data: bytes) -> FileType:
                     return FileType.AVI
                 elif data[8:12] == b"WEBP":
                     return FileType.WEBP
-            # Special handling for ZIP-based formats
+
             elif magic == b"PK\x03\x04":
-                # Check if it's an Office document
+
                 if (
                     b"[Content_Types].xml" in data[:2000]
                     or b"word/" in data[:2000]
@@ -130,7 +127,7 @@ def detect_file_type(data: bytes) -> FileType:
                 return FileType.ZIP
             return ftype
 
-    # Check for HEIC/AVIF (ftyp box)
+
     if len(data) >= 12 and data[4:8] == b"ftyp":
         brand = data[8:12]
         if brand in [b"heic", b"heix", b"hevc", b"mif1"]:
@@ -138,24 +135,24 @@ def detect_file_type(data: bytes) -> FileType:
         elif brand in [b"avif", b"avis"]:
             return FileType.AVIF
 
-    # Check for TIFF (II = little-endian, MM = big-endian)
+
     if data[:4] in [b"II\x2a\x00", b"MM\x00\x2a"]:
         return FileType.TIFF
 
-    # Check for AIFF (FORM container with AIFF type)
+
     if data[:4] == b"FORM" and len(data) >= 12:
         if data[8:12] == b"AIFF" or data[8:12] == b"AIFC":
             return FileType.AIFF
 
-    # Check for TAR (magic at offset 257)
+
     if len(data) >= 265 and data[257:262] == b"ustar":
         return FileType.TAR
 
-    # Check for SVG
+
     if b"<svg" in data[:1000] or b"<?xml" in data[:100] and b"<svg" in data[:2000]:
         return FileType.SVG
 
-    # Check for fonts
+
     if data[:4] in [b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"]:
         return FileType.FONT
     if data[:4] == b"wOFF" or data[:4] == b"wOF2":
@@ -165,7 +162,7 @@ def detect_file_type(data: bytes) -> FileType:
 
 
 def calculate_entropy(data: bytes) -> float:
-    """Calculate Shannon entropy of data"""
+
     if not data:
         return 0.0
 
@@ -184,7 +181,7 @@ def calculate_entropy(data: bytes) -> float:
 
 
 def calculate_chi_square(data: bytes) -> float:
-    """Calculate chi-square statistic for randomness test"""
+
     if not data:
         return 0.0
 
@@ -198,7 +195,7 @@ def calculate_chi_square(data: bytes) -> float:
 
 
 def find_strings(data: bytes, min_length: int = 4) -> list[tuple[int, str]]:
-    """Extract printable ASCII strings from binary data"""
+
     strings = []
     current = []
     start_offset = 0
@@ -220,7 +217,7 @@ def find_strings(data: bytes, min_length: int = 4) -> list[tuple[int, str]]:
 
 
 def hex_dump(data: bytes, offset: int = 0, length: int = 256) -> str:
-    """Create hex dump of data"""
+
     result = []
     chunk = data[offset : offset + length]
 

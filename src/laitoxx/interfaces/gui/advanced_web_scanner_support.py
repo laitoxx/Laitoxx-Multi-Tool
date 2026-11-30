@@ -23,7 +23,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -46,6 +45,7 @@ from laitoxx.features.osint.advanced_web_scanner.quota import ledger
 from laitoxx.interfaces.gui.advanced_web_scanner_settings import AdvancedWebScannerSettingsDialog
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 from laitoxx.interfaces.gui.worker import stop_and_detach_thread
 from laitoxx.shared.graph.model import Edge, Graph, Node
 

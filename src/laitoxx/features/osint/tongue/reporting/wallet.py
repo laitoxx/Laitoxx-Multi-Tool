@@ -1,5 +1,3 @@
-"""Human-readable wallet scan reports."""
-
 from __future__ import annotations
 
 import html
@@ -9,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ..domain.primitives import jsonable, short
+from .flows import render_flow_section
 
 
 def mermaid_escape(text: str) -> str:
@@ -46,7 +45,7 @@ def render_html_report(report: Mapping[str, Any]) -> str:
     summary = report.get("summary") or {}
     graph = report.get("graph") or {}
     nodes = sorted(graph.get("nodes") or [], key=lambda x: float(x.get("weight") or 0), reverse=True)
-    # Keep the HTML graph readable; all data remains in JSON/CSV.
+
     max_nodes = 90
     selected_nodes = nodes[:max_nodes]
     selected_ids = {str(n.get("id")) for n in selected_nodes}
@@ -231,5 +230,5 @@ for (const node of document.querySelectorAll('.node')) {{
   node.addEventListener('keydown', e => {{ if (e.key === 'Enter' || e.key === ' ') show(); }});
 }}
 </script>
-</body>
+{render_flow_section(report)}</body>
 </html>"""

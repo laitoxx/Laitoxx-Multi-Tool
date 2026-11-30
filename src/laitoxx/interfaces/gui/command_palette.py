@@ -1,15 +1,12 @@
-"""Command palette and Smart Paste dialogs."""
-
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QListWidgetItem,
     QPushButton,
     QVBoxLayout,
@@ -17,6 +14,12 @@ from PyQt6.QtWidgets import (
 
 from laitoxx.core.localization.i18n import translator
 from laitoxx.features.utilities.ioc_extractor import TOOL_BY_KIND, Entity
+
+from .animated_icon_list import AnimatedIconList as QListWidget
+from .animated_icon_list import set_item_icon
+from .motion import reveal
+from .tool_icon_catalog import tool_icon
+from .vector_icons import icon
 
 
 class CommandPalette(QDialog):
@@ -27,9 +30,16 @@ class CommandPalette(QDialog):
         self._commands = commands
         self.selected_command: tuple[str, str] | None = None
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(14)
+        title = QLabel(translator.get("Command Palette"))
+        title.setObjectName("PanelTitle")
+        layout.addWidget(title)
         self.search = QLineEdit()
         self.search.setPlaceholderText(translator.get("Type a command or tool name..."))
+        self.search.addAction(icon("search"), QLineEdit.ActionPosition.LeadingPosition)
         self.list = QListWidget()
+        self.list.setSpacing(3)
         layout.addWidget(self.search)
         layout.addWidget(self.list)
         self.search.textChanged.connect(self._filter)
@@ -37,13 +47,19 @@ class CommandPalette(QDialog):
         self._filter("")
         self.search.setFocus()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        reveal(self.list)
+
     def _filter(self, query: str):
         self.list.setUpdatesEnabled(False)
         self.list.clear()
         query = query.casefold().strip()
         for label, command in self._commands:
             if query in label.casefold():
-                item = QListWidgetItem(label)
+                item = QListWidgetItem(icon(tool_icon(command.removeprefix("tool:"), "code") if command.startswith("tool:") else "command"), label)
+                set_item_icon(item, tool_icon(command.removeprefix("tool:"), "code") if command.startswith("tool:") else "command")
+                item.setSizeHint(QSize(0, 38))
                 item.setData(Qt.ItemDataRole.UserRole, command)
                 self.list.addItem(item)
         if self.list.count():
@@ -75,6 +91,10 @@ class SmartPasteDialog(QDialog):
         self.list = QListWidget()
         for entity in entities:
             item = QListWidgetItem(f"{entity.kind.upper():10}  {entity.value}")
+            names = {"phone": "phone", "email": "mail", "ip": "ip-pin", "domain": "domain",
+                     "url": "globe", "username": "user-scan", "hash": "hash-search", "jwt": "token",
+                     "cve": "warning", "btc": "wallet", "eth": "wallet", "file": "folder"}
+            set_item_icon(item, names.get(entity.kind, "filter"))
             item.setData(Qt.ItemDataRole.UserRole, entity)
             self.list.addItem(item)
         if entities:

@@ -1,11 +1,3 @@
-"""Infrastructure ownership and shared-edge classification.
-
-The classifier is intentionally conservative: a generic cloud ASN is not
-enough to suppress a host.  Suppression requires an edge/CDN ASN or a
-provider-specific DNS name, preventing customer-owned cloud origins from being
-discarded merely because they run in AWS, Azure or Google Cloud.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -43,7 +35,7 @@ SIGNATURES = (
 
 
 def classify_report(report: ScanReport, ips: list[str] | None = None) -> ProviderResult:
-    """Classify infrastructure and return IPs that must not be expanded."""
+
     entity_by_id = {entity.id: entity for entity in report.entities}
     ip_ids = {entity.id for entity in report.entities if entity.kind == "ip" and (ips is None or entity.value in ips)}
     ip_asns: dict[str, set[str]] = {entity_id: set() for entity_id in ip_ids}
@@ -57,8 +49,7 @@ def classify_report(report: ScanReport, ips: list[str] | None = None) -> Provide
         if relation.source in ip_ids and relation.target.startswith("domain:"):
             ip_domains[relation.source].add(relation.target.split(":", 1)[1].casefold())
 
-    # CNAME targets often contain the strongest provider signature. Associate
-    # them with every IP reached from the same root domain.
+
     cname_by_root: dict[str, set[str]] = {}
     ips_by_root: dict[str, set[str]] = {}
     for relation in report.relations:

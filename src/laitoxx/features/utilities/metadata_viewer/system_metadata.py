@@ -1,5 +1,3 @@
-"""MIME, filesystem attribute, and hash extraction."""
-
 import hashlib
 import os
 import platform
@@ -22,7 +20,7 @@ class SystemMetadataMixin:
     def get_mime_type(self, filepath: str) -> str:
         if HAS_MAGIC:
             try:
-                # python-magic format
+
                 return magic.from_file(filepath, mime=True)
             except Exception:
                 pass

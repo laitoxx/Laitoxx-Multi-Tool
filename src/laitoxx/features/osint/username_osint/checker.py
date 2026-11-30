@@ -10,7 +10,7 @@ from urllib.parse import urljoin, urlsplit
 
 import aiohttp
 
-from laitoxx.core.settings.network_manager import aiohttp_proxy_url, make_aiohttp_connector
+from laitoxx.core.settings.network_manager import aiohttp_proxy_url, make_aiohttp_session
 
 from ._patterns import (
     DEFAULT_UA,
@@ -18,15 +18,16 @@ from ._patterns import (
 )
 from .health import ProviderHealthStore
 from .models import CheckResult, SiteEntry
+from .profile_evidence import extract_profile_evidence
+from .telegram_probe import check_telegram, is_telegram_site
 
-# Type aliases
-_Verdict = tuple[str, str]  # (status, reason)
+_Verdict = tuple[str, str]
 _Baseline = dict[str, Any]
 _Facts = dict[str, Any]
 
 
 def _extract_avatar_url(body: str, page_url: str) -> str | None:
-    """Best-effort avatar discovery without treating arbitrary page art as identity evidence."""
+
     patterns = (
         r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)',
         r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']',
@@ -63,31 +64,25 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
         self.per_host_limit = max(1, per_host_limit)
 
         self._control_cache: dict[str, _Baseline] = {}
-        self._control_lock: asyncio.Lock | None = None  # created lazily inside event loop
+        self._control_lock: asyncio.Lock | None = None
         self._cancelled = False
         self._host_semaphores: dict[str, asyncio.Semaphore] = {}
         self._health = ProviderHealthStore()
 
-        # Use a unique control username for each search session.
+
         self._junk_username = self._make_junk_username()
 
-        # Compile absence patterns once for the complete search.
+
         self._compiled_negative_regex = self._compile_negative_patterns(FALSE_POSITIVE_PHRASES)
 
-    # -------------------------------------------------------------------------
-    # Public API
-    # -------------------------------------------------------------------------
 
     def cancel(self) -> None:
         self._cancelled = True
 
     def check_username(self, username: str) -> list[CheckResult]:
-        """Synchronous entry point - runs the async engine in a new event loop."""
+
         return asyncio.run(self._check_username_async(username))
 
-    # -------------------------------------------------------------------------
-    # Async core
-    # -------------------------------------------------------------------------
 
     async def _check_username_async(self, username: str) -> list[CheckResult]:
         if self._control_lock is None:
@@ -98,11 +93,9 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
         semaphore = asyncio.Semaphore(self.max_workers)
         counter = {"n": 0}
 
-        connector = make_aiohttp_connector()
         timeout = aiohttp.ClientTimeout(total=15)
 
-        async with aiohttp.ClientSession(
-            connector=connector,
+        async with make_aiohttp_session(
             headers={"User-Agent": DEFAULT_UA},
             timeout=timeout,
         ) as session:
@@ -160,6 +153,9 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
             result.status = "unsupported"
             result.error_message = f"Unsupported request method: {site.request_method}"
             return result
+
+        if is_telegram_site(site.name):
+            return await asyncio.to_thread(check_telegram, result, username, bot="bot" in site.name.casefold())
 
         if not self._validate_username(site, username):
             result.status, result.error_message = "not_found", "Invalid format"
@@ -231,7 +227,10 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
                     result.status = "confirmed" if result.confidence >= 0.75 else "probable"
                     if reason:
                         result.evidence.append(reason)
-                    result.profile_url = str(resp.url)
+                    result.profile_url = result.url if site.url_probe else str(resp.url)
+                    fields = extract_profile_evidence(body, str(resp.url), result.profile_url, username, site.name)
+                    for key, value in fields.items():
+                        setattr(result, key, value)
                     if site.avatar_url:
                         result.avatar_url = site.avatar_url.replace("{username}", username)
                     else:
@@ -258,15 +257,3 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
                     await asyncio.sleep(0.5 * (attempt + 1))
 
         return result
-
-    # -------------------------------------------------------------------------
-    # Baseline
-    # -------------------------------------------------------------------------
-
-    # -------------------------------------------------------------------------
-    # Logical inference - entry point + per-step helpers
-    # -------------------------------------------------------------------------
-
-    # -------------------------------------------------------------------------
-    # Static helpers
-    # -------------------------------------------------------------------------

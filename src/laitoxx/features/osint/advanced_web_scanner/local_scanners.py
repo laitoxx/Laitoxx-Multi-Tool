@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from urllib.parse import urlparse
 
 from .local_runtime import (
@@ -35,7 +36,7 @@ from .quota import QuotaExceeded, ledger
 
 
 def naabu_scan(target: str, *, rate_limit: int = 25, timeout: int = 60) -> ProviderResult:
-    """Discover a bounded set of high-value TCP services on an authorized target."""
+
     name = "Naabu Port Discovery"
     executable = _find("naabu")
     host = urlparse(_url(target)).hostname or target
@@ -292,6 +293,7 @@ def nuclei_scan(target: str, *, rate_limit: int = 5, timeout: int = 90) -> Provi
         name,
         [
             executable,
+            *(["-t", os.environ["LAITOXX_NUCLEI_TEMPLATES"]] if os.getenv("LAITOXX_NUCLEI_TEMPLATES") else []),
             "-u",
             _url(target),
             "-jsonl",
@@ -387,9 +389,8 @@ def wpscan_scan(target: str, *, api_token: str = "", timeout: int = 90) -> Provi
     quota_event = None
     if api_token:
         try:
-            # WPScan does not expose per-component API usage in stable JSON.
-            # One reservation per scan is a conservative, explicitly labelled
-            # local estimate; server/CLI exhaustion still wins when reported.
+
+
             quota_event = ledger.acquire("wpscan")
         except QuotaExceeded as exc:
             return ProviderResult(name, "rate_limited", error=str(exc))

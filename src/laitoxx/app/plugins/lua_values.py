@@ -1,8 +1,13 @@
-"""Conversions between Lua tables and ordinary Python values."""
+MAX_DEPTH = 64
+MAX_ITEMS = 200_000
+
+
+class LuaValueLimitError(ValueError):
+    pass
 
 
 def _lua_str(value) -> str:
-    """Safely convert a Lua value (may be bytes) to a Python str."""
+
     if value is None:
         return ""
     if isinstance(value, bytes):
@@ -11,29 +16,37 @@ def _lua_str(value) -> str:
 
 
 def _lua_table_to_dict(tbl) -> dict:
-    """Convert a Lua table to a Python dict (shallow, bytes-safe)."""
+
     if tbl is None:
         return {}
     result = {}
     try:
-        for k, v in tbl.items():
+        for index, (k, v) in enumerate(tbl.items()):
+            if index >= MAX_ITEMS:
+                break
             result[_lua_str(k)] = _lua_str(v) if isinstance(v, bytes) else v
     except Exception:
         pass
     return result
 
 
-def _lua_table_to_python(obj):
-    """Recursively convert Lua tables to Python dicts/lists."""
+def _lua_table_to_python(obj, depth=0, counter=None):
+
     if obj is None:
         return None
     if hasattr(obj, "items"):
-        # Check if it's a sequence (1-based integer keys)
+        # I bound depth and item count because Lua tables can be cyclic or arbitrarily large.
+        if depth >= MAX_DEPTH:
+            raise LuaValueLimitError("Lua value is nested too deeply or contains a cycle")
+        counter = counter if counter is not None else [0]
         d = {}
         is_array = True
         max_idx = 0
         for k, v in obj.items():
-            d[k] = _lua_table_to_python(v)
+            counter[0] += 1
+            if counter[0] > MAX_ITEMS:
+                raise LuaValueLimitError("Lua value contains too many items")
+            d[k] = _lua_table_to_python(v, depth + 1, counter)
             if isinstance(k, (int, float)) and int(k) == k and int(k) >= 1:
                 max_idx = max(max_idx, int(k))
             else:
@@ -46,18 +59,23 @@ def _lua_table_to_python(obj):
     return obj
 
 
-def _python_to_lua(lua, obj):
-    """Convert a Python dict/list/scalar to a Lua table."""
+def _python_to_lua(lua, obj, depth=0, counter=None):
+
+    if isinstance(obj, (dict, list, tuple)):
+        if depth >= MAX_DEPTH:
+            raise LuaValueLimitError("Value is nested too deeply for a plugin")
+        counter = counter if counter is not None else [0]
+        counter[0] += len(obj)
+        if counter[0] > MAX_ITEMS:
+            raise LuaValueLimitError("Value contains too many items for a plugin")
     if isinstance(obj, dict):
         tbl = lua.table()
         for k, v in obj.items():
-            tbl[k] = _python_to_lua(lua, v)
+            tbl[k] = _python_to_lua(lua, v, depth + 1, counter)
         return tbl
     if isinstance(obj, (list, tuple)):
         tbl = lua.table()
         for i, v in enumerate(obj, 1):
-            tbl[i] = _python_to_lua(lua, v)
+            tbl[i] = _python_to_lua(lua, v, depth + 1, counter)
         return tbl
-    if isinstance(obj, bool):
-        return obj
     return obj

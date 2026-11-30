@@ -39,17 +39,21 @@ jobs:
           PYTHONPATH: src
         run: |
           python scripts/check_structure.py
+          python scripts/check_source_style.py
           python scripts/verify_architecture.py
           python scripts/verify_dependencies.py
 
   runtime-audit:
     name: Controlled runtime audits
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
@@ -68,12 +72,37 @@ jobs:
           LAITOXX_DATA_DIR: /tmp/laitoxx-ci
         run: |
           Xvfb :99 -screen 0 1024x768x24 &
+          python scripts/runtime_localization_audit.py
+          python scripts/runtime_network_routing_audit.py
+          python scripts/runtime_plugin_system_audit.py
+          python scripts/runtime_plugin_sandbox_audit.py
+          python scripts/runtime_report_export_audit.py
+          python scripts/runtime_minecraft_audit.py
+          python scripts/runtime_plugin_network_gui_audit.py
+          python scripts/runtime_managed_map_audit.py
           python scripts/runtime_activity_audit.py
           python scripts/runtime_core_audit.py
           python scripts/runtime_provider_audit.py
           python scripts/runtime_steganography_audit.py
+          python scripts/runtime_photo_geo_audit.py
+          python scripts/runtime_photo_screen_audit.py
           python scripts/runtime_text_cipher_audit.py
           python scripts/runtime_tongue_telegram_audit.py
+          python scripts/runtime_contact_lookup_audit.py
+          python scripts/runtime_contact_gui_audit.py
+          python scripts/runtime_phone_overview_audit.py
+          python scripts/runtime_optimization_audit.py
+          python scripts/runtime_correlation_audit.py
+          python scripts/runtime_tongue_flow_audit.py
+          python scripts/runtime_evidence_gui_audit.py
           python scripts/runtime_web_osint_audit.py
+          python scripts/runtime_window_lifecycle_audit.py
+          python scripts/runtime_tongue_views_audit.py
+          python scripts/runtime_theme_compat_audit.py
           python scripts/runtime_worker_audit.py
           python scripts/runtime_gui_audit.py
+          python scripts/runtime_gui_performance_audit.py
+          python scripts/runtime_graph_render_audit.py
+          python scripts/runtime_visual_audit.py
+          python scripts/runtime_power_saving_audit.py
+          python scripts/runtime_secondary_visual_audit.py

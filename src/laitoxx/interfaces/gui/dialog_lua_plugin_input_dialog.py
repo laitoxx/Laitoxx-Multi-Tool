@@ -10,12 +10,12 @@ from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 
 
 class LuaPluginInputDialog(QDialog):
-    """Dialog to collect input for a Lua plugin execution."""
+
 
     def __init__(self, parent=None, plugin_meta=None):
         super().__init__(parent)
         self.plugin_meta = plugin_meta
-        self.setWindowTitle(plugin_meta.name if plugin_meta else "Lua Plugin")
+        self.setWindowTitle(plugin_meta.name if plugin_meta else "Plugin")
         self.setMinimumWidth(500)
         layout = QVBoxLayout(self)
 
@@ -25,6 +25,12 @@ class LuaPluginInputDialog(QDialog):
             )
             info.setWordWrap(True)
             layout.addWidget(info)
+            permissions = getattr(plugin_meta, "permissions", None)
+            if permissions is not None:
+                access = QLabel("This plugin can: " + "; ".join(permissions.describe()))
+                access.setWordWrap(True)
+                access.setObjectName("mutedLabel")
+                layout.addWidget(access)
 
         form = QFormLayout()
         self.query_input = QLineEdit()

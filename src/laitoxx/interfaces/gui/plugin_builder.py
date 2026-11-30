@@ -1,4 +1,3 @@
-"""Composition root and public API for the Lua plugin builder."""
 # ruff: noqa: F405
 
 from laitoxx.core.localization.i18n import translator as default_translator
@@ -8,17 +7,18 @@ from .plugin_builder_part1 import PluginBuilderMixin1
 from .plugin_builder_part2 import PluginBuilderMixin2
 from .plugin_code_editor import LineNumberArea as LineNumberArea
 from .plugin_code_editor import LuaCodeEditor as LuaCodeEditor
+from .plugin_project_editor import PluginProjectMixin
 from .plugin_snippet_dialog import SnippetInsertDialog as SnippetInsertDialog
 from .plugin_syntax_check import check_lua_syntax as check_lua_syntax
 from .plugin_syntax_highlighter import LuaSyntaxHighlighter as LuaSyntaxHighlighter
 from .plugin_template import generate_plugin_template as generate_plugin_template
 
 
-class PluginBuilderWindow(PluginBuilderMixin1, PluginBuilderMixin2, QDialog):
+class PluginBuilderWindow(PluginProjectMixin, PluginBuilderMixin1, PluginBuilderMixin2, QDialog):
     def __init__(self, parent=None, plugin_path=None, translator=None):
         super().__init__(parent)
         self.translator = translator or default_translator
-        self.plugin_path = plugin_path  # path to existing .lua file for editing
+        self.plugin_path = plugin_path
         self._theme = resolved_theme(getattr(parent, "theme_data", {}))
         self.setMinimumSize(1000, 700)
         self.setWindowOpacity(0.92)

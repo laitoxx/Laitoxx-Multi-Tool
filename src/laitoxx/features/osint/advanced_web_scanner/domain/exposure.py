@@ -1,5 +1,3 @@
-"""Pure exposure classification and CPE normalization rules."""
-
 from __future__ import annotations
 
 _SERVICE_CLASSES = {
@@ -63,7 +61,7 @@ _SERVICE_CLASS_LABELS = {
 
 
 def classify_service(port: int, product: str = "", module: str = "", title: str = "") -> dict[str, str]:
-    """Return a stable, UI-friendly exposure classification for a service banner."""
+
     port = int(port)
     category, default_name = "other", f"TCP/{port}"
     for candidate, ports in _SERVICE_CLASSES.items():
@@ -138,7 +136,7 @@ def classify_service(port: int, product: str = "", module: str = "", title: str 
 
 
 def cpe_metadata(value: str) -> dict[str, str]:
-    """Extract the useful identity fields from CPE 2.2/2.3 without guessing."""
+
     raw = str(value).strip()
     parts = raw.split(":")
     if raw.startswith("cpe:2.3:") and len(parts) >= 6:

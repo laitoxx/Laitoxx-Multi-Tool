@@ -1,5 +1,3 @@
-"""Round-trip and GUI audit for the DenCode-style transformer."""
-
 from __future__ import annotations
 
 import os

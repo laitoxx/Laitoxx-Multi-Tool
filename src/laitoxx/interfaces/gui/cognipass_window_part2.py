@@ -1,4 +1,3 @@
-"""Focused behavior slice for CogniPassWindow."""
 # ruff: noqa: F405
 
 from .cognipass_window_context import *  # noqa: F403
@@ -101,6 +100,10 @@ class CogniPassWindowMixin2:
             }}
             """
         )
+
+        from .secondary_windows import polish_window
+
+        polish_window(self, self.theme_data)
 
     def closeEvent(self, event) -> None:
         if self._worker and self._worker.isRunning():

@@ -1,4 +1,3 @@
-"""Focused GraphEditorWindow responsibility mixin."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -164,12 +163,9 @@ class GraphEditorCommandsMixin:
         layout.addWidget(btns)
         dlg.exec()
 
-    # ------------------------------------------------------------------
-    # Graph algorithms (M4)
-    # ------------------------------------------------------------------
 
     def _run_shortest_path(self):
-        """Open dialog to select two nodes, compute shortest path via NetworkX, highlight in JS."""
+
         if len(self._graph.nodes) < 2:
             QMessageBox.information(self, "Shortest Path", "Need at least 2 nodes.")
             return
@@ -193,7 +189,7 @@ class GraphEditorCommandsMixin:
             self._set_status(f"Path: {s_lbl} \u2192 {t_lbl} ({len(path)} nodes)")
 
     def _run_centrality(self):
-        """Open dialog to select metric, compute centrality via NetworkX, resize nodes in JS."""
+
         if not self._graph.nodes:
             QMessageBox.information(self, "Centrality", "Graph has no nodes.")
             return
@@ -212,12 +208,9 @@ class GraphEditorCommandsMixin:
             top_label = top_node.label if top_node else top
             self._set_status(f"Centrality ({metric}): top = {top_label} ({scores[top]:.3f})")
 
-    # ------------------------------------------------------------------
-    # Timeline filter (M5)
-    # ------------------------------------------------------------------
 
     def _on_timeline_changed(self, start_iso: str, end_iso: str):
-        """Apply the temporal filter to the active native canvas."""
+
         self._mermaid_view.filter_by_time_range(start_iso, end_iso)
 
     def _on_direction_change(self, direction: str):
@@ -226,7 +219,3 @@ class GraphEditorCommandsMixin:
 
     def _on_name_changed(self, name: str):
         self._graph.name = name
-
-    # ------------------------------------------------------------------
-    # Context menus
-    # ------------------------------------------------------------------

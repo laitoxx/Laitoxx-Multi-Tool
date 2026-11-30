@@ -1,0 +1,17 @@
+{
+  "id": "ip_lookup",
+  "name": "IP Lookup",
+  "version": "1.1.0",
+  "description": "Shows where an IP address is located and who provides it.",
+  "author": "Laitoxx Community",
+  "type": "search",
+  "entry": "main.lua",
+  "config_schema": [
+    {
+      "key": "language",
+      "label": "Response language",
+      "type": "string",
+      "default": "en"
+    }
+  ]
+}

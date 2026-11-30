@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations

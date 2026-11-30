@@ -1,5 +1,3 @@
-"""GreyNoise community reputation provider."""
-
 from __future__ import annotations
 
 import ipaddress

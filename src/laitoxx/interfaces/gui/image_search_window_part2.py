@@ -1,4 +1,3 @@
-"""Focused behavior slice for ImageSearchWindow."""
 # ruff: noqa: F405
 
 from .image_search_window_context import *  # noqa: F403
@@ -17,7 +16,7 @@ class ImageSearchWindowMixin2:
         self._v_splitter.setHandleWidth(4)
         self._v_splitter.setStyleSheet(f"QSplitter::handle {{ background: {c['border']}; }}")
 
-        # Preview block
+
         preview_widget = QWidget()
         preview_widget.setStyleSheet("background: transparent;")
         preview_lay = QVBoxLayout(preview_widget)
@@ -41,7 +40,7 @@ class ImageSearchWindowMixin2:
         self._toggle_preview_btn.clicked.connect(self._toggle_original)
         preview_lay.addWidget(self._toggle_preview_btn, alignment=Qt.AlignmentFlag.AlignRight)
 
-        # Results block
+
         self._results_scroll = QScrollArea()
         self._results_scroll.setWidgetResizable(True)
         self._results_scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -80,6 +79,7 @@ class ImageSearchWindowMixin2:
         self._ctx_hashes = self._build_ctx_hashes()
         self._ctx_fingerprint = self._build_ctx_fingerprint()
         self._ctx_forensics = self._build_ctx_forensics()
+        self._ctx_geo = self._build_ctx_geo()
 
         for panel in (
             self._ctx_search,
@@ -87,6 +87,7 @@ class ImageSearchWindowMixin2:
             self._ctx_hashes,
             self._ctx_fingerprint,
             self._ctx_forensics,
+            self._ctx_geo,
         ):
             lay.addWidget(panel, stretch=1)
             panel.setVisible(False)

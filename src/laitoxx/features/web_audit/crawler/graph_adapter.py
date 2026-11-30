@@ -1,5 +1,3 @@
-"""Graph adapter for structured crawler reports."""
-
 from __future__ import annotations
 
 from urllib.parse import urlsplit
@@ -10,7 +8,7 @@ from .models import CrawlReport
 
 
 def build_crawl_graph(report: CrawlReport, max_pages: int = 300) -> Graph:
-    """Create a bounded page and external domain relationship graph."""
+
 
     graph = Graph(name=f"Web Crawl: {urlsplit(report.seed_url).netloc}", direction="LR")
     root = Node.from_type(report.seed_url, "Website")

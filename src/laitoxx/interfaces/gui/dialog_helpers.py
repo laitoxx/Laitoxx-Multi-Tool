@@ -1,5 +1,3 @@
-"""Shared helpers used by small application dialogs."""
-
 from __future__ import annotations
 
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFileDialog

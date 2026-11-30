@@ -51,8 +51,8 @@ class _GraphView(QGraphicsView):
         groups = {}
         for service_id, parent_id in parents.items():
             service = entities[service_id]
-            # Keep investigation-worthy interfaces visible as first-class
-            # nodes. Only generic/repetitive ports are collapsed.
+
+
             if service.metadata.get("category") not in {
                 "database",
                 "admin_panel",
@@ -114,7 +114,7 @@ class _GraphView(QGraphicsView):
 
     @staticmethod
     def _radial_layout(entity_ids, adjacency, root_id):
-        """Place the investigation target at the origin and preserve branch locality."""
+
         if root_id not in entity_ids:
             root_id = next(iter(entity_ids), "")
         if not root_id:

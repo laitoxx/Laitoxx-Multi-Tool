@@ -1,4 +1,3 @@
-"""Method-specific controls for SteganographyWindow."""
 # ruff: noqa: F405
 
 from .steganography_window_context import *  # noqa: F403
@@ -16,12 +15,13 @@ class SteganographyWindowMixin4:
         self._method_control_rows = []
         self.method_combo = QComboBox()
         for method_id, label in method_choices():
-            self.method_combo.addItem(label, method_id)
+            self.method_combo.addItem(translator.get(label), method_id)
         self.method_combo.currentIndexChanged.connect(self._on_method_changed)
         self._add_control(grid, 1, "Method:", self.method_combo)
 
         self.strategy_combo = QComboBox()
-        self.strategy_combo.addItems(["interleaved", "sequential", "spread"])
+        for value in ("interleaved", "sequential", "spread"):
+            self.strategy_combo.addItem(translator.get("stego_order_" + value), value)
         self.strategy_combo.currentIndexChanged.connect(self._update_capacity)
         self._add_control(grid, 2, "Placement:", self.strategy_combo)
 
@@ -72,7 +72,7 @@ class SteganographyWindowMixin4:
         self.method_combo.blockSignals(True)
         self.method_combo.clear()
         for method_id, label in method_choices():
-            self.method_combo.addItem(label, method_id)
+            self.method_combo.addItem(translator.get(label), method_id)
         if extraction:
             self.method_combo.addItem(translator.get("Try all applicable methods"), AUTO_METHOD_ID)
         index = self.method_combo.findData(current)

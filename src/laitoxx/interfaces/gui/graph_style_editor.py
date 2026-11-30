@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -132,11 +131,6 @@ class StyleEditor(QWidget):
                         self._combo_dash.setCurrentIndex(i)
                         self._dash = dash
                         break
-
-
-# ===========================================================================
-# Metadata table
-# ===========================================================================
 
 
 class MetadataTable(QWidget):

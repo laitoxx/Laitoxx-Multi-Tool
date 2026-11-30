@@ -1,5 +1,3 @@
-"""Shared execution primitives for long running feature services."""
-
 from __future__ import annotations
 
 import threading
@@ -8,12 +6,12 @@ from dataclasses import asdict, dataclass
 
 
 class OperationCancelled(RuntimeError):
-    """Raised when a cooperative operation receives a cancellation request."""
+    pass
 
 
 @dataclass(frozen=True)
 class ProgressEvent:
-    """Serializable progress update emitted by a feature service."""
+
 
     phase: str
     completed: int = 0
@@ -27,7 +25,7 @@ class ProgressEvent:
 
 @dataclass(frozen=True)
 class OperationIssue:
-    """A recoverable or fatal provider issue attached to a report."""
+
 
     source: str
     message: str
@@ -42,7 +40,7 @@ ProgressCallback = Callable[[ProgressEvent], None]
 
 
 class JobControl:
-    """Thread safe cooperative cancellation and pause control."""
+
 
     def __init__(self) -> None:
         self._cancelled = threading.Event()
@@ -85,7 +83,7 @@ class JobControl:
 
 
 def emit_progress(callback: ProgressCallback | None, event: ProgressEvent) -> None:
-    """Emit a progress event without letting presentation errors stop work."""
+
 
     if callback is None:
         return

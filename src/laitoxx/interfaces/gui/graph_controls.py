@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -13,23 +12,29 @@ from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QSizePolicy,
     QSlider,
     QWidget,
 )
 
+from laitoxx.core.settings.app_settings import settings
+
+from .design_system import apply_stylesheet
 from .graph_ui_style import *  # noqa: F403
+from .motion import AnimatedButton as QPushButton
+from .vector_icons import icon_color
 
 
 class GradientButton(QPushButton):
-    """Pill-shaped button with gradient background and glow on hover."""
 
-    def __init__(self, text: str, colors: tuple = _BTN_FILE, parent=None):
+
+    def __init__(self, text: str, colors: tuple = _BTN_FILE, parent=None, styled: bool = True):
         super().__init__(text, parent)
         c_from, c_to, c_border = colors
         self.setFixedHeight(30)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        if not styled:
+            return
         self.setStyleSheet(f"""
             QPushButton {{
                 background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
@@ -60,7 +65,7 @@ class GradientButton(QPushButton):
 
 
 class IconButton(QPushButton):
-    """Small square icon-style button."""
+
 
     def __init__(self, text: str, tooltip: str = "", parent=None):
         super().__init__(text, parent)
@@ -82,32 +87,12 @@ class IconButton(QPushButton):
         """)
 
 
-# ===========================================================================
-# Section label (coloured title bar)
-# ===========================================================================
-
-
 class SectionLabel(QLabel):
     def __init__(self, text: str, parent=None):
         super().__init__(text, parent)
         self.setFixedHeight(26)
         font = QFont("Segoe UI", 9, QFont.Weight.Bold)
         self.setFont(font)
-        self.setStyleSheet(f"""
-            QLabel {{
-                color: {_ACCENT};
-                background: rgba(192,132,252,0.08);
-                border-bottom: 1px solid {_BORDER};
-                padding: 2px 8px;
-                letter-spacing: 1px;
-                text-transform: uppercase;
-            }}
-        """)
-
-
-# ===========================================================================
-# Glass panel (QFrame with variable alpha)
-# ===========================================================================
 
 
 class GlassPanel(QFrame):
@@ -123,21 +108,20 @@ class GlassPanel(QFrame):
         self._refresh_style()
 
     def set_theme(self, border_color: str, bg_color: str = ""):
-        """Update border and optional background tint from theme data."""
+
         self._border_color = border_color
         if bg_color:
-            # Extract RGB from rgba(...) or use hex directly
-            import re as _re
+            color = icon_color(bg_color)
+            self._bg_base = f"{color.red()}, {color.green()}, {color.blue()}"
+        self._refresh_style()
 
-            m = _re.match(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", bg_color)
-            if m:
-                self._bg_base = f"{m[1]}, {m[2]}, {m[3]}"
+    def set_power_saving(self, enabled):
         self._refresh_style()
 
     def _refresh_style(self):
-        a = self._alpha
+        a = 1.0 if settings.performance_mode else self._alpha
         bg = f"rgba({self._bg_base}, {a:.2f})"
-        self.setStyleSheet(f"""
+        apply_stylesheet(self, f"""
             GlassPanel {{
                 background: {bg};
                 border: 1px solid {self._border_color};
@@ -146,13 +130,8 @@ class GlassPanel(QFrame):
         """)
 
 
-# ===========================================================================
-# Opacity slider widget
-# ===========================================================================
-
-
 class OpacitySlider(QWidget):
-    value_changed = pyqtSignal(float)  # 0.0 - 1.0
+    value_changed = pyqtSignal(float)
 
     def __init__(self, label: str = "Opacity", initial: float = 0.55, parent=None):
         super().__init__(parent)
@@ -162,39 +141,17 @@ class OpacitySlider(QWidget):
 
         lbl = QLabel(label)
         lbl.setFixedWidth(58)
-        lbl.setStyleSheet(f"color: {_TEXT_SEC}; font-size: 11px;")
         layout.addWidget(lbl)
 
         self._slider = QSlider(Qt.Orientation.Horizontal)
         self._slider.setRange(5, 100)
         self._slider.setValue(int(initial * 100))
         self._slider.setFixedHeight(18)
-        self._slider.setStyleSheet(f"""
-            QSlider::groove:horizontal {{
-                height: 4px;
-                background: rgba(255,255,255,0.1);
-                border-radius: 2px;
-            }}
-            QSlider::handle:horizontal {{
-                width: 14px; height: 14px;
-                margin: -5px 0;
-                border-radius: 7px;
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-                    stop:0 {_ACCENT}, stop:1 {_ACCENT2});
-                border: none;
-            }}
-            QSlider::sub-page:horizontal {{
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-                    stop:0 {_ACCENT_DIM}, stop:1 {_ACCENT});
-                border-radius: 2px;
-            }}
-        """)
         self._slider.valueChanged.connect(self._on_change)
         layout.addWidget(self._slider, 1)
 
         self._val_lbl = QLabel(f"{int(initial * 100)}%")
         self._val_lbl.setFixedWidth(36)
-        self._val_lbl.setStyleSheet(f"color: {_ACCENT}; font-size: 11px; font-weight: 600;")
         layout.addWidget(self._val_lbl)
 
     def _on_change(self, v: int):
@@ -203,11 +160,6 @@ class OpacitySlider(QWidget):
 
     def get_value(self) -> float:
         return self._slider.value() / 100.0
-
-
-# ===========================================================================
-# Color picker button
-# ===========================================================================
 
 
 def _color_button(color_str: str, on_pick) -> QPushButton:

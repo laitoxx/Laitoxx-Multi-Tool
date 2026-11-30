@@ -1,10 +1,9 @@
-"""Shared semantic QSS for the Laitoxx desktop workspace."""
-
 from __future__ import annotations
 
-import re
-
-from laitoxx.core.settings.theme import DEFAULT_THEME
+from laitoxx.core.settings.app_settings import settings
+from laitoxx.core.settings.theme import normalize_theme
+from laitoxx.core.settings.theme_palette import contrast_text, rgb
+from laitoxx.core.settings.visual_effects import effect_enabled
 
 STYLE_MODES = {
     "glass": "Glass",
@@ -14,22 +13,7 @@ STYLE_MODES = {
 }
 
 
-def _rgb(value: str, fallback=(24, 24, 24)) -> tuple[int, int, int]:
-    """Read the colour formats used by legacy theme JSON files."""
-    value = str(value or "").strip()
-    if value.startswith("#"):
-        raw = value[1:]
-        if len(raw) in {3, 4}:
-            raw = "".join(ch * 2 for ch in raw[:3])
-        if len(raw) >= 6:
-            try:
-                return tuple(int(raw[i : i + 2], 16) for i in (0, 2, 4))
-            except ValueError:
-                pass
-    values = re.findall(r"[\d.]+", value)
-    if len(values) >= 3:
-        return tuple(max(0, min(255, int(float(part)))) for part in values[:3])
-    return fallback
+_rgb = rgb
 
 
 def _mix(first: str, second: str, amount: float, alpha: float = 1.0) -> str:
@@ -38,26 +22,18 @@ def _mix(first: str, second: str, amount: float, alpha: float = 1.0) -> str:
     return f"rgba({rgb[0]}, {rgb[1]}, {rgb[2]}, {alpha:.3f})"
 
 
-def _contrast_text(background: str) -> str:
-    r, g, b = _rgb(background)
-    luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-    return "#171a1c" if luminance > 0.58 else "#f0f2f3"
+_contrast_text = contrast_text
 
 
 def _derive_semantic_tokens(data: dict) -> None:
-    """Map every legacy colour theme onto the shared semantic vocabulary.
 
-    Existing theme JSON files predate semantic tokens.  Deriving these values
-    here prevents the design system's fallback palette from leaking into a
-    user-selected theme.
-    """
     window = data.get("window_bg_color", data.get("text_area_bg_color", "rgba(10,10,10,0.96)"))
     panel = data.get("panel_bg_color", data.get("sidebar_bg_color", window))
     field = data.get("text_area_bg_color", window)
     accent = data.get("accent_color", data.get("title_text_color", "#ffffff"))
     neutral = _contrast_text(window)
-    primary = data.get("semantic_text_primary_color", neutral)
-    secondary = data.get("semantic_text_secondary_color", _mix(window, primary, 0.72))
+    primary = data.get("semantic_text_primary_color", data.get("text_area_text_color", neutral))
+    secondary = data.get("semantic_text_secondary_color", data.get("text_secondary_color", _mix(window, primary, 0.72)))
     muted = data.get("semantic_text_muted_color", _mix(window, primary, 0.50))
 
     defaults = dict(
@@ -65,8 +41,8 @@ def _derive_semantic_tokens(data: dict) -> None:
         surface_glass_color=data.get("sidebar_bg_color", panel),
         surface_raised_color=panel,
         surface_input_color=field,
-        # Terminals, tables, lists and code editors use the translucent text
-        # surface. Graph/map canvases keep their explicit opaque colours.
+
+
         surface_work_color=field,
         surface_overlay_color=window,
         surface_hover_color=data.get("button_hover_bg_color", panel),
@@ -83,19 +59,19 @@ def _derive_semantic_tokens(data: dict) -> None:
         warning_color=data.get("warning_color", accent),
         danger_color=data.get("danger_color", accent),
     )
-    # Explicit semantic values in newer themes always win. Legacy colour keys
-    # remain untouched, so opening and saving an old theme is lossless.
+
+
     for key, value in defaults.items():
         data.setdefault(key, value)
-    # This legacy key is also the modern selector name; normalize it unless a
-    # dedicated semantic override was supplied by the theme.
+
+
     data["text_secondary_color"] = secondary
 
 
 def _apply_style_mode(data: dict) -> None:
     mode = data.get("style_mode", "glass")
-    # These tokens alter material and geometry, while all palette colours stay
-    # owned by the selected colour theme.
+
+
     profiles = {
         "glass": dict(radius_delta=0, edge_width=1, edge_style="solid", material="glass"),
         "metallic": dict(radius_delta=-5, edge_width=1, edge_style="solid", material="metallic"),
@@ -106,9 +82,22 @@ def _apply_style_mode(data: dict) -> None:
 
 
 def resolved_theme(theme: dict | None = None) -> dict:
-    """Return a complete theme, including tokens absent from legacy JSON files."""
-    data = DEFAULT_THEME.copy()
-    data.update(theme or {})
+
+    data = normalize_theme(theme)
+    data.setdefault("font_family", settings.font_family)
+    data.setdefault("code_font_family", settings.code_font_family)
+    data.setdefault("font_size", settings.font_size)
+    data.setdefault("style_mode", settings.style_mode)
     _derive_semantic_tokens(data)
     _apply_style_mode(data)
+    if not effect_enabled("surface_gradients") and data["material"] == "metallic":
+        data["material"] = "solid"
+    if settings.performance_mode:
+        data.update(material="solid", edge_width=1, edge_style="solid")
+
+        for key, value in tuple(data.items()):
+            if isinstance(value, str) and (key.startswith("surface_") or "bg_color" in key):
+                if value.startswith("rgb"):
+                    r, g, b = _rgb(value)
+                    data[key] = f"#{r:02x}{g:02x}{b:02x}"
     return data

@@ -1,34 +1,37 @@
-"""Theme helpers: scan resources/themes, load, save."""
-
 from __future__ import annotations
 
 import json
 import os
 
 from .paths import BUNDLED_THEMES_DIR, DEFAULT_THEME_FILE, THEMES_DIR
+from .theme_palette import migrate_palette
 
 DEFAULT_THEME: dict = {
-    "button_bg_color": "rgba(255, 0, 0, 0.1)",
-    "button_hover_bg_color": "rgba(255, 0, 0, 0.2)",
-    "button_pressed_bg_color": "rgba(255, 0, 0, 0.3)",
-    "button_border_color": "rgba(255, 255, 255, 0.2)",
+    "danger_color": "#f48b99",
+    "warning_color": "#e6b96b",
+    "success_color": "#69d6b0",
+    "glass_widget_bg_color": "rgba(20, 21, 33, 0.92)",
+    "button_bg_color": "rgba(37, 36, 54, 0.90)",
+    "button_hover_bg_color": "rgba(58, 51, 82, 0.95)",
+    "button_pressed_bg_color": "rgba(73, 61, 100, 0.96)",
+    "button_border_color": "rgba(167, 139, 250, 0.16)",
     "button_text_color": "white",
-    "text_area_bg_color": "rgba(0, 0, 0, 0.5)",
-    "text_area_border_color": "rgba(255, 255, 255, 0.2)",
-    "text_area_text_color": "white",
-    "sidebar_bg_color": "rgba(0, 0, 0, 0.2)",
+    "text_area_bg_color": "rgba(13, 15, 24, 0.92)",
+    "text_area_border_color": "rgba(167, 139, 250, 0.18)",
+    "text_area_text_color": "#ebe8f6",
+    "sidebar_bg_color": "rgba(20, 21, 33, 0.94)",
     "title_text_color": "white",
     "scrollbar_handle_color": "rgba(255, 255, 255, 0.4)",
     "scrollbar_handle_hover_color": "rgba(255, 255, 255, 0.6)",
     "plugin_canvas_bg_color": "#2d3436",
-    # ── Windows (Terminal, Graph Editor, Nick Search) ──────────────────────
-    "accent_color": "#ff4444",
-    "accent_dim_color": "#cc2222",
-    "window_bg_color": "rgba(10, 5, 5, 0.92)",
-    "panel_bg_color": "rgba(20, 8, 8, 0.80)",
-    "border_color": "rgba(255, 68, 68, 0.30)",
-    "text_secondary_color": "#cc9999",
-    # Relationship graph
+
+    "accent_color": "#a78bfa",
+    "accent_dim_color": "#7c5ac4",
+    "window_bg_color": "rgba(17, 19, 30, 0.96)",
+    "panel_bg_color": "rgba(29, 29, 44, 0.92)",
+    "border_color": "rgba(167, 139, 250, 0.22)",
+    "text_secondary_color": "#a9a3bd",
+
     "graph_canvas_bg_color": "#0e1118",
     "graph_node_border_color": "#ffffff",
     "graph_node_text_color": "#ffffff",
@@ -51,7 +54,7 @@ DEFAULT_THEME: dict = {
 
 
 def list_themes() -> list[tuple[str, str]]:
-    """Return [(display_name, filepath), ...] for all themes in THEMES_DIR."""
+
     os.makedirs(THEMES_DIR, exist_ok=True)
     themes = []
     seen: set[str] = set()
@@ -71,7 +74,10 @@ def load_theme(filepath: str) -> dict | None:
     try:
         if os.path.exists(filepath):
             with open(filepath, encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+                if not isinstance(data, dict):
+                    return None
+                return normalize_theme(data)
     except (OSError, json.JSONDecodeError):
         pass
     return None
@@ -80,11 +86,11 @@ def load_theme(filepath: str) -> dict | None:
 def save_theme(filepath: str, theme_data: dict):
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(theme_data, f, indent=4)
+        json.dump(normalize_theme(theme_data), f, indent=4)
 
 
 def save_theme_to_resources(name: str, theme_data: dict) -> str:
-    """Save a custom theme in the user data directory and return its path."""
+
     os.makedirs(THEMES_DIR, exist_ok=True)
     safe_name = name.strip().replace(" ", "_").lower() or "custom"
     filepath = os.path.join(THEMES_DIR, f"{safe_name}.json")
@@ -98,3 +104,15 @@ def load_default_theme() -> dict:
     if data:
         base.update(data)
     return base
+
+
+def normalize_theme(theme: dict | None = None) -> dict:
+    data = dict(theme or {})
+    for key, default in DEFAULT_THEME.items():
+        if key.endswith("color") and (not isinstance(data.get(key, default), str) or not data.get(key, default)):
+            data.pop(key, None)
+    try:
+        data["border_radius"] = max(0, min(40, int(data.get("border_radius", DEFAULT_THEME["border_radius"]))))
+    except (TypeError, ValueError):
+        data["border_radius"] = DEFAULT_THEME["border_radius"]
+    return migrate_palette(data, DEFAULT_THEME)

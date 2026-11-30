@@ -1,99 +1,35 @@
-"""
-Lua Plugin Builder - code editor with syntax highlighting, code snippets,
-syntax checking, and OS-dependent template generation.
-"""
-
 import re
 
-# ============================================================================
-# Lua Syntax Highlighter
-# ============================================================================
+
+def _literal(value):
+    return '"' + "".join("\\" + char if char in '\\"' else f"\\{ord(char):03d}" if ord(char) < 32 else char for char in str(value)) + '"'
 
 
-def generate_plugin_template(
-    plugin_name: str,
-    plugin_type: str,
-    author: str,
-    description: str,
-    target_os: list[str],
-) -> str:
-    """Generate a Lua plugin template based on metadata and target OS."""
-
-    os_comment = ""
-    os_check = ""
-    if target_os:
-        os_list = ", ".join(f'"{o}"' for o in target_os)
-        os_comment = f"-- Target OS: {', '.join(target_os)}\n"
-        if len(target_os) < 3:
-            os_check = f"""
-    -- OS check
-    local platform = host:get_platform()
-    local supported = {{ {os_list} }}
-    local ok = false
-    for _, os_name in ipairs(supported) do
-        if platform:lower():find(os_name:lower()) then ok = true; break end
-    end
-    if not ok then
-        return nil, "This plugin only supports: " .. table.concat(supported, ", ")
-    end
-"""
-
-    safe_id = re.sub(r"[^a-zA-Z0-9_]", "_", plugin_name).lower()
-
-    func_name = {
-        "search": "search",
-        "processor": "process",
-        "formatter": "format",
-        "passive_scanner": "scan",
-    }.get(plugin_type, "search")
-
-    func_param = {
-        "search": "query",
-        "processor": "data",
-        "formatter": "data",
-        "passive_scanner": "target",
-    }.get(plugin_type, "query")
-
-    func_body = (
-        os_check
-        + f'''
-    if not {func_param} or {func_param} == "" then
-        return nil, "Input cannot be empty."
-    end
-
-    host:print("Running {plugin_name}...")
-    host:print("Input: " .. {func_param})
-
-    -- TODO: Add your logic here
-
-    return "Done!"'''
-    )
-
-    # For search type, also add the search alias
-    extra_func = ""
-    if plugin_type == "processor":
-        extra_func = "\n-- Alias: also works when called as 'search'\nplugin.search = plugin.process\n"
-    elif plugin_type == "formatter":
-        extra_func = "\n-- Alias: also works when called as 'search'\nplugin.search = plugin.format\n"
-    elif plugin_type == "passive_scanner":
-        extra_func = "\n-- Alias: also works when called as 'search'\nplugin.search = plugin.scan\n"
-
-    return f'''{os_comment}local plugin = {{
-    id          = "{safe_id}",
-    name        = "{plugin_name}",
-    description = "{description}",
-    author      = "{author}",
-    version     = "1.0",
-    type        = "{plugin_type}",
-
-    -- User-configurable settings (shown in plugin settings UI)
-    config_schema = {{
-        -- {{ key = "api_key", label = "API Key", type = "string", default = "" }},
-    }},
+def generate_plugin_template(plugin_name, plugin_type, author, description, target_os):
+    plugin_id = re.sub(r"[^a-zA-Z0-9_]", "_", plugin_name).lower()
+    function = {"processor": "process", "formatter": "format", "passive_scanner": "scan"}.get(plugin_type, "search")
+    metadata = {"id": plugin_id, "name": plugin_name, "description": description,
+                "author": author, "version": "1.0", "type": plugin_type}
+    fields = ",\n".join("    " + key + " = " + _literal(value) for key, value in metadata.items())
+    alias = f"\nplugin.search = plugin.{function}\n" if function != "search" else ""
+    platforms = ", ".join(_literal(name.lower()) for name in target_os)
+    return f'''local plugin = {{
+{fields},
+    config_schema = {{}},
 }}
 
-function plugin.{func_name}({func_param}, options){func_body}
+function plugin.{function}(query, options)
+    local supported = {{ {platforms} }}
+    local platform = host:get_platform():lower()
+    if platform == "darwin" then platform = "macos" end
+    local allowed = #supported == 0
+    for _, name in ipairs(supported) do
+        if name == platform then allowed = true end
+    end
+    if not allowed then return nil, "Unsupported operating system" end
+    if not query or query == "" then return nil, "Input cannot be empty" end
+    return query
 end
-{extra_func}
+{alias}
 return plugin
 '''

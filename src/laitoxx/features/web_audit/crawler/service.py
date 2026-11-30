@@ -1,14 +1,13 @@
-"""Concurrent, scope aware website crawler service."""
-
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 import urllib.robotparser
 import xml.etree.ElementTree as ET
 from collections import deque
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
@@ -24,15 +23,34 @@ from laitoxx.shared.execution import (
 )
 
 from .models import CrawlConfig, CrawlPage, CrawlReport
-from .parser import parse_html
+from .parser import _STATIC_SUFFIXES, is_endpoint_like, parse_html, parse_script
 from .url_policy import CrawlScope, normalize_url
 
-_USER_AGENT = "Laitoxx-Web-Crawler/2.0"
+_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/130.0.0.0 Safari/537.36"
+)
+_ROBOTS_AGENT = "Laitoxx-Web-Crawler"
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
+_SCRIPT_TYPES = ("application/javascript", "text/javascript", "application/x-javascript", "application/ecmascript")
+_SCRIPT_SUFFIXES = (".js", ".mjs")
+_SKIP_SUFFIXES = _STATIC_SUFFIXES + (
+    ".pdf", ".zip", ".rar", ".7z", ".gz", ".tar", ".exe", ".msi", ".dmg", ".apk", ".iso", ".doc", ".docx",
+    ".xls", ".xlsx", ".ppt", ".pptx", ".avi", ".mov", ".mkv",
+)
+
+
+def _path_of(url: str) -> str:
+    return urlsplit(url).path.casefold()
+
+
+def _base_domain(url: str) -> str:
+    host = (urlsplit(url).hostname or "").casefold()
+    return ".".join(host.split(".")[-2:])
 
 
 class WebCrawlerService:
-    """Execute one bounded crawl and return a structured report."""
+
 
     def __init__(
         self,
@@ -50,12 +68,23 @@ class WebCrawlerService:
             raise ValueError("Enter a valid HTTP or HTTPS URL")
         self.seed_url = seed
         self.scope = CrawlScope(seed, config.scope)
+        self.user_agent = config.user_agent.strip() or _USER_AGENT
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+        self._robots_rules: list[str] = []
+        self._robots_sitemaps: list[str] = []
         self._robots_lock = threading.Lock()
+        self._hashes: dict[str, str] = {}
+        self._hash_lock = threading.Lock()
 
     def _new_session(self) -> requests.Session:
         session = requests.Session()
-        session.headers.update({"User-Agent": _USER_AGENT, "Accept": "text/html,application/xhtml+xml,*/*;q=0.5"})
+        session.headers.update(
+            {
+                "User-Agent": self.user_agent,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+        )
         return session
 
     def _read_bounded(self, response: requests.Response) -> tuple[bytes, bool]:
@@ -82,16 +111,25 @@ class WebCrawlerService:
         with self._robots_lock:
             if origin in self._robots:
                 return self._robots[origin]
-        parser = urllib.robotparser.RobotFileParser()
+        result = None
         try:
             with self._new_session() as session:
                 response = session.get(f"{origin}/robots.txt", timeout=self.config.timeout)
-                if response.status_code >= 400:
-                    result = None
-                else:
+                content_type = response.headers.get("Content-Type", "").casefold()
+                text = response.text if response.status_code < 400 else ""
+                if text and "html" not in content_type and not text.lstrip().startswith("<"):
+                    parser = urllib.robotparser.RobotFileParser()
                     parser.set_url(response.url)
-                    parser.parse(response.text.splitlines())
+                    parser.parse(text.splitlines())
                     result = parser
+                    rules = []
+                    for line in text.splitlines():
+                        key, _, value = line.partition(":")
+                        if key.strip().casefold() in {"disallow", "allow"} and value.strip():
+                            rules.append(f"{key.strip().capitalize()}: {value.split('#', 1)[0].strip()}")
+                    with self._robots_lock:
+                        self._robots_rules.extend(rule for rule in rules if rule not in self._robots_rules)
+                        self._robots_sitemaps.extend(parser.site_maps() or [])
         except requests.RequestException:
             result = None
         with self._robots_lock:
@@ -102,7 +140,9 @@ class WebCrawlerService:
         if not self.config.respect_robots:
             return True
         parser = self._robots_parser(url)
-        return True if parser is None else parser.can_fetch(_USER_AGENT, url)
+        if parser is None:
+            return True
+        return parser.can_fetch(_ROBOTS_AGENT, url)
 
     def _sitemap_urls(self) -> list[str]:
         if not self.config.use_sitemap:
@@ -114,6 +154,7 @@ class WebCrawlerService:
             candidates.extend(robots.site_maps() or [])
         found: list[str] = []
         visited_sitemaps: set[str] = set()
+        self.found_sitemaps: list[str] = []
 
         def read_sitemap(sitemap_url: str, depth: int = 0) -> None:
             normalized_sitemap = normalize_url(sitemap_url, self.seed_url, self.config.query_policy)
@@ -132,9 +173,12 @@ class WebCrawlerService:
                     response = session.get(normalized_sitemap, timeout=self.config.timeout, stream=True)
                     response.raise_for_status()
                     content, _ = self._read_bounded(response)
+                if content.lstrip()[:15].lower().startswith((b"<!doctype html", b"<html")):
+                    return
                 root = ET.fromstring(content)
             except (requests.RequestException, ET.ParseError, ValueError):
                 return
+            self.found_sitemaps.append(normalized_sitemap)
             root_kind = root.tag.rsplit("}", 1)[-1].casefold()
             locations = [
                 element.text.strip()
@@ -156,17 +200,52 @@ class WebCrawlerService:
             read_sitemap(candidate)
         return found
 
-    def _fetch_page(self, url: str, depth: int, parent_url: str) -> CrawlPage:
+    def _register_hash(self, page: CrawlPage, content: bytes) -> None:
+        if not content:
+            return
+        digest = hashlib.sha1(content).hexdigest()
+        page.content_hash = digest
+        key = page.final_url or page.url
+        with self._hash_lock:
+            first = self._hashes.setdefault(digest, key)
+        if first != key:
+            page.duplicate_of = first
+
+    def _apply_script(self, page: CrawlPage, content: bytes, encoding: str) -> None:
+        extracted = parse_script(content.decode(encoding, errors="replace"), page.final_url or page.url)
+        page.secrets = extracted["secrets"]
+        page.emails = extracted["emails"]
+        self._classify_paths(page, extracted["paths"])
+
+    def _classify_paths(self, page: CrawlPage, paths: list[str]) -> None:
+        endpoints = set(page.endpoints)
+        external = set(page.external_endpoints)
+        for raw in paths:
+            normalized = normalize_url(raw, page.final_url or page.url, "keep")
+            if not normalized:
+                continue
+            if normalized in {page.url, page.final_url}:
+                continue
+            if self.scope.contains(normalized):
+                endpoints.add(normalized)
+            elif is_endpoint_like(normalized) or "api" in (urlsplit(normalized).hostname or ""):
+                external.add(normalized)
+        page.endpoints = sorted(endpoints)[:500]
+        page.external_endpoints = sorted(external)[:300]
+
+    def _fetch_page(self, url: str, depth: int, parent_url: str, source: str = "link") -> CrawlPage:
         self.control.checkpoint()
-        page = CrawlPage(url=url, depth=depth, parent_url=parent_url)
-        if not self._allowed_by_robots(url):
+        page = CrawlPage(url=url, depth=depth, parent_url=parent_url, source=source)
+        if source != "seed" and not self._allowed_by_robots(url):
             page.blocked_by_robots = True
-            page.error = "Blocked by robots.txt"
             return page
         if self.config.request_delay:
             time.sleep(self.config.request_delay)
         started = time.perf_counter()
         current = url
+        allowed_types = tuple(self.config.allowed_content_types)
+        if source == "script":
+            allowed_types += _SCRIPT_TYPES
         try:
             with self._new_session() as session:
                 for _ in range(self.config.max_redirects + 1):
@@ -198,9 +277,7 @@ class WebCrawlerService:
                     page.status = response.status_code
                     page.final_url = normalize_url(response.url, query_policy=self.config.query_policy) or current
                     page.content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().casefold()
-                    if page.content_type and not any(
-                        page.content_type.startswith(allowed) for allowed in self.config.allowed_content_types
-                    ):
+                    if page.content_type and not any(page.content_type.startswith(allowed) for allowed in allowed_types):
                         advertised = response.headers.get("Content-Length", "")
                         page.content_length = int(advertised) if advertised.isdigit() else 0
                         response.close()
@@ -210,10 +287,17 @@ class WebCrawlerService:
                     encoding = response.encoding or "utf-8"
                     headers = dict(response.headers)
                     response.close()
-                    if page.content_type.startswith(_HTML_TYPES):
+                    self._register_hash(page, content)
+                    if source == "script" or page.content_type.startswith(_SCRIPT_TYPES):
+                        if not page.duplicate_of and page.status < 400:
+                            self._apply_script(page, content, encoding)
+                        break
+                    if page.content_type.startswith(_HTML_TYPES) or not page.content_type:
+                        if page.duplicate_of and source in {"script", "sitemap"}:
+                            break
                         extracted = parse_html(content.decode(encoding, errors="replace"), page.final_url, headers)
                         for key, value in extracted.items():
-                            if key != "raw_links":
+                            if key not in {"raw_links", "script_paths"}:
                                 setattr(page, key, value)
                         internal: set[str] = set()
                         external: set[str] = set()
@@ -224,61 +308,105 @@ class WebCrawlerService:
                             (internal if self.scope.contains(normalized) else external).add(normalized)
                         page.internal_links = sorted(internal)
                         page.external_links = sorted(external)
+                        self._classify_paths(page, extracted["script_paths"])
                     break
                 else:
                     page.error = "Redirect limit exceeded"
         except OperationCancelled:
             raise
+        except requests.exceptions.SSLError as error:
+            page.error = f"TLS error: {str(error)[:200]}"
         except requests.Timeout:
             page.error = "Request timed out"
+        except requests.ConnectionError as error:
+            page.error = f"Connection failed: {str(error)[:200]}"
         except requests.RequestException as error:
-            page.error = str(error)
+            page.error = str(error)[:300]
         except Exception as error:
             page.error = f"Parser error: {error}"
         page.response_ms = (time.perf_counter() - started) * 1000
         return page
 
+    def _children(self, page: CrawlPage) -> list[tuple[str, str]]:
+        if page.error or page.blocked_by_robots or page.duplicate_of:
+            return []
+        children: list[tuple[str, str]] = []
+        for link in page.internal_links:
+            path = _path_of(link)
+            if path.endswith(_SCRIPT_SUFFIXES):
+                children.append((link, "script"))
+            elif not path.endswith(_SKIP_SUFFIXES):
+                children.append((link, "link"))
+        if self.config.analyze_scripts:
+            for script in page.scripts:
+                normalized = normalize_url(script, page.final_url or page.url, "keep")
+                if normalized and (
+                    self.scope.contains(normalized) or _base_domain(normalized) == _base_domain(self.seed_url)
+                ):
+                    children.append((normalized, "script"))
+        if self.config.follow_script_paths:
+            for endpoint in page.endpoints:
+                path = _path_of(endpoint)
+                if path.endswith(_SCRIPT_SUFFIXES):
+                    if self.config.analyze_scripts:
+                        children.append((endpoint, "script"))
+                elif not path.endswith(_SKIP_SUFFIXES):
+                    normalized = normalize_url(endpoint, query_policy=self.config.query_policy)
+                    if normalized:
+                        children.append((normalized, "script-path"))
+        return children
+
     def run(self) -> CrawlReport:
-        """Run the crawl until the queue, limit or cancellation ends it."""
+
 
         started = time.monotonic()
         report = CrawlReport(seed_url=self.seed_url)
-        queue: deque[tuple[str, int, str]] = deque([(self.seed_url, 0, "")])
+        queue: deque[tuple[str, int, str, str]] = deque([(self.seed_url, 0, "", "seed")])
         queued = {self.seed_url}
         completed_urls: set[str] = set()
+        pages_done = 0
+        scripts_queued = 0
+        self.found_sitemaps = []
         try:
             self.control.checkpoint()
             for sitemap_url in self._sitemap_urls():
                 if sitemap_url not in queued and len(queued) < self.config.max_pages:
-                    queue.append((sitemap_url, 0, self.seed_url))
+                    queue.append((sitemap_url, 1, self.seed_url, "sitemap"))
                     queued.add(sitemap_url)
             emit_progress(self.progress, ProgressEvent("crawl", 0, self.config.max_pages, "Crawl started"))
             with ThreadPoolExecutor(max_workers=self.config.concurrency, thread_name_prefix="web-crawler") as executor:
-                while queue and len(report.pages) < self.config.max_pages:
+                running: dict = {}
+                while queue or running:
                     self.control.checkpoint()
-                    remaining = self.config.max_pages - len(report.pages)
-                    batch_size = min(self.config.concurrency, remaining, len(queue))
-                    batch = []
-                    while queue and len(batch) < batch_size:
-                        candidate = queue.popleft()
-                        if candidate[0] not in completed_urls:
-                            batch.append(candidate)
-                    if not batch:
+                    while queue and len(running) < self.config.concurrency:
+                        url, depth, parent, source = queue.popleft()
+                        if url in completed_urls:
+                            continue
+                        if source != "script" and pages_done + sum(
+                            1 for item in running.values() if item[3] != "script"
+                        ) >= self.config.max_pages:
+                            continue
+                        running[executor.submit(self._fetch_page, url, depth, parent, source)] = (
+                            url,
+                            depth,
+                            parent,
+                            source,
+                        )
+                    if not running:
                         continue
-                    futures = {
-                        executor.submit(self._fetch_page, url, depth, parent): (url, depth, parent)
-                        for url, depth, parent in batch
-                    }
-                    for future in as_completed(futures):
+                    done, _ = wait(list(running), timeout=0.5, return_when=FIRST_COMPLETED)
+                    for future in done:
+                        url, depth, parent, source = running.pop(future)
                         self.control.checkpoint()
                         try:
                             page = future.result()
                         except OperationCancelled:
                             raise
                         except Exception as error:
-                            url, depth, parent = futures[future]
-                            page = CrawlPage(url=url, depth=depth, parent_url=parent, error=str(error))
+                            page = CrawlPage(url=url, depth=depth, parent_url=parent, error=str(error), source=source)
                         report.pages.append(page)
+                        if source != "script":
+                            pages_done += 1
                         completed_urls.add(page.url)
                         if page.final_url:
                             completed_urls.add(page.final_url)
@@ -294,26 +422,41 @@ class WebCrawlerService:
                                 self.page_callback(page)
                             except Exception:
                                 pass
-                        if page.depth < self.config.max_depth and not page.error:
-                            for link in page.internal_links:
-                                if link not in queued and len(queued) < self.config.max_pages * 4:
-                                    queue.append((link, page.depth + 1, page.final_url or page.url))
-                                    queued.add(link)
+                        for link, kind in self._children(page):
+                            if link in queued:
+                                continue
+                            if kind == "script":
+                                if scripts_queued >= self.config.max_scripts:
+                                    continue
+                                scripts_queued += 1
+                                queue.append((link, page.depth, page.final_url or page.url, "script"))
+                            elif page.depth < self.config.max_depth and len(queued) < self.config.max_pages * 4:
+                                queue.append((link, page.depth + 1, page.final_url or page.url, kind))
+                            else:
+                                continue
+                            queued.add(link)
                         emit_progress(
                             self.progress,
                             ProgressEvent(
                                 "crawl",
-                                len(report.pages),
+                                pages_done,
                                 self.config.max_pages,
                                 f"Queue: {len(queue)}",
                                 page.url,
                             ),
                         )
+                    if pages_done >= self.config.max_pages and not any(
+                        item[3] == "script" for item in queue
+                    ) and not running:
+                        break
         except OperationCancelled:
             report.cancelled = True
         except Exception as error:
             report.issues.append(OperationIssue("crawler", str(error), "crawl_error", False))
-        report.pages.sort(key=lambda page: (page.depth, page.url))
+        with self._robots_lock:
+            report.robots_rules = list(self._robots_rules)
+            report.sitemaps = list(dict.fromkeys([*self.found_sitemaps, *self._robots_sitemaps]))
+        report.pages.sort(key=lambda page: (page.depth, page.is_script, page.url))
         report.elapsed_seconds = time.monotonic() - started
         report.finished_at = datetime.now(UTC).isoformat()
         emit_progress(
@@ -329,7 +472,7 @@ def crawl_website(
     control: JobControl | None = None,
     page_callback: Callable[[CrawlPage], None] | None = None,
 ) -> CrawlReport:
-    """Convenience entry point for a single structured crawl."""
+
 
     return WebCrawlerService(
         config,

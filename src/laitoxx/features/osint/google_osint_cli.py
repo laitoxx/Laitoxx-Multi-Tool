@@ -13,9 +13,7 @@ from .google_dorks import OPERATORS
 
 
 def google_osint():
-    """
-    Constructs advanced Google dorking queries and opens them in the browser.
-    """
+
     from .google_osint import manual_dork_builder, show_dork_examples
 
     if IS_GUI:
@@ -29,7 +27,7 @@ def google_osint():
                     dialog.exec()
                     return
 
-    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Google OSINT Dork Builder")
+    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Google OSINT Dork Builder")
     print(f"{Color.DARK_GRAY}Build advanced Google dorks with multiple operators.")
 
     operators = OPERATORS
@@ -44,12 +42,12 @@ def google_osint():
     print(f"{Color.GRAY}- Enter 'help' to see examples")
 
     choice = input(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.WHITE} Select operators (e.g., 1,2,3): {Color.RESET}"
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.WHITE} Select operators (e.g., 1,2,3): {Color.RESET}"
     ).strip()
 
     if choice.lower() == "help":
         show_dork_examples()
-        return google_osint()  # Restart after showing help
+        return google_osint()
 
     if choice == "0":
         return manual_dork_builder()
@@ -61,10 +59,10 @@ def google_osint():
             if c in operators:
                 selected_ops.append(operators[c])
             else:
-                print(f"{Color.DARK_GRAY}[{Color.YELLOW}⚠{Color.DARK_GRAY}]{Color.YELLOW} Invalid choice: {c}")
+                print(f"{Color.DARK_GRAY}[{Color.YELLOW}!{Color.DARK_GRAY}]{Color.YELLOW} Invalid choice: {c}")
 
     if not selected_ops:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No valid operators selected!")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No valid operators selected!")
         return
 
     query_parts = []
@@ -73,7 +71,7 @@ def google_osint():
         op_name = op["name"]
         if op_name == "custom":
             custom_op = input(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.WHITE} Enter custom operator: {Color.RESET}"
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.WHITE} Enter custom operator: {Color.RESET}"
             ).strip()
             if ":" in custom_op:
                 op_name, value = custom_op.split(":", 1)
@@ -82,7 +80,7 @@ def google_osint():
                 query_parts.append(custom_op)
         else:
             value = input(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.WHITE} Enter value for '{op_name}': {Color.RESET}"
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.WHITE} Enter value for '{op_name}': {Color.RESET}"
             ).strip()
             if value:
                 if op_name in ["numrange", "daterange"]:
@@ -93,13 +91,13 @@ def google_osint():
                     query_parts.append(f"{op_name}:{value}")
 
     base_query = input(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.WHITE} Enter base search terms (optional): {Color.RESET}"
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.WHITE} Enter base search terms (optional): {Color.RESET}"
     ).strip()
     if base_query:
         query_parts.insert(0, base_query)
 
     if not query_parts:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No query components provided!")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No query components provided!")
         return
 
     final_query = " ".join(query_parts)
@@ -112,7 +110,7 @@ def google_osint():
     print(f"{Color.LIGHT_BLUE}5.{Color.RESET} All engines")
 
     engine_choice = input(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.WHITE} Select search engines (comma-separated, default=1): {Color.RESET}"
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.WHITE} Select search engines (comma-separated, default=1): {Color.RESET}"
     ).strip()
 
     if not engine_choice:
@@ -139,7 +137,7 @@ def google_osint():
     if not selected_engines:
         selected_engines = ["google"]
 
-    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Generated Dork:")
+    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Generated Dork:")
     print(f"{Color.LIGHT_BLUE}{final_query}{Color.RESET}")
 
     for engine in selected_engines:
@@ -153,15 +151,15 @@ def google_osint():
             url = f"https://yandex.ru/search/?text={quote_plus(final_query)}"
 
         print(
-            f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Opening {engine.upper()} search:"
+            f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Opening {engine.upper()} search:"
         )
         print(f"{Color.LIGHT_BLUE}{url}{Color.RESET}")
 
         try:
             webbrowser.open(url)
             print(
-                f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {engine.upper()} search opened successfully."
+                f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {engine.upper()} search opened successfully."
             )
         except Exception as e:
-            print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Could not open {engine}: {e}")
+            print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Could not open {engine}: {e}")
             print(f"{Color.GRAY}You can manually copy the link above.")

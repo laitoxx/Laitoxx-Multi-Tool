@@ -1,5 +1,3 @@
-"""Project individual Shodan search matches into normalized evidence."""
-
 from __future__ import annotations
 
 import ipaddress

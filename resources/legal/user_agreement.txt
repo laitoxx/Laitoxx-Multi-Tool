@@ -32,7 +32,7 @@ Ru:
 5.2. Если вы не согласны с условиями, немедленно прекратите использование Программы и удалите её с вашего устройства.
 5.3. Любые претензии или споры, связанные с использованием Программы, не подлежат рассмотрению разработчиками.
 
-⚠ Важно: Использование Laitoxx Multi-Tool - это ваш личный выбор и ответственность. Разработчики не поощряют и не поддерживают незаконные действия.
+Важно: Использование Laitoxx Multi-Tool - это ваш личный выбор и ответственность. Разработчики не поощряют и не поддерживают незаконные действия.
 
 En:
 
@@ -68,4 +68,4 @@ This agreement governs the use of Laitoxx Multi-Tool (hereinafter referred to as
 5.2. If you do not agree with these terms, immediately stop using the Software and remove it from your device.
 5.3. Any claims or disputes related to the Software will not be considered by the developers.
 
-⚠ Important: The use of Laitoxx Multi-Tool is your personal choice and responsibility. The developers do not encourage or support illegal activities.
+Important: The use of Laitoxx Multi-Tool is your personal choice and responsibility. The developers do not encourage or support illegal activities.

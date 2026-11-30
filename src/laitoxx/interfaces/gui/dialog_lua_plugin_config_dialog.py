@@ -13,7 +13,7 @@ from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 
 
 def _lua_config_entry(value) -> dict:
-    """Convert one Lua config-schema row to an ordinary Python mapping."""
+
     if isinstance(value, dict):
         return value
     if hasattr(value, "items"):
@@ -22,7 +22,7 @@ def _lua_config_entry(value) -> dict:
 
 
 class LuaPluginConfigDialog(QDialog):
-    """Dialog to edit config values for a Lua plugin based on its config_schema."""
+
 
     def __init__(self, parent=None, plugin_meta=None):
         super().__init__(parent)
@@ -43,7 +43,7 @@ class LuaPluginConfigDialog(QDialog):
         if plugin_meta and plugin_meta.config_schema:
             raw = plugin_meta.config_schema
             if hasattr(raw, "values"):
-                # Lua table (1-based array)
+
                 try:
                     schema = [_lua_config_entry(raw[i]) for i in range(1, 100) if raw[i] is not None]
                 except (KeyError, IndexError, TypeError):

@@ -1,7 +1,7 @@
-"""Focused behavior slice for AdvancedWebScannerWindow."""
 # ruff: noqa: F405
 
 from .advanced_web_scanner_window_context import *  # noqa: F403
+from .aws_display import source_details
 
 
 class AdvancedWebScannerWindowMixin3:
@@ -13,21 +13,7 @@ class AdvancedWebScannerWindowMixin3:
         if index is None:
             return
         result = self.report.providers[index]
-        self.source_details.setPlainText(
-            json.dumps(
-                {
-                    "name": result.name,
-                    "status": result.status,
-                    "error": result.error,
-                    "data": result.data,
-                    "entities": [vars(item) for item in result.entities],
-                    "relations": [vars(item) for item in result.relations],
-                },
-                ensure_ascii=False,
-                indent=2,
-                default=str,
-            )
-        )
+        self.source_details.setPlainText(source_details(result))
 
     def _export_json(self):
         if not self.report:

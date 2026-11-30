@@ -1,4 +1,3 @@
-"""Focused behavior slice for ThemeEditorDialog."""
 # ruff: noqa: F405
 
 from .theme_editor_context import *  # noqa: F403
@@ -18,7 +17,7 @@ class ThemeEditorDialogMixin3:
                 if not group_added:
                     header = QListWidgetItem(f"── {group_label} ──")
                     header.setFlags(Qt.ItemFlag.NoItemFlags)
-                    header.setForeground(QColor(_TEXT_DIM))
+                    header.setForeground(_parse_color(resolved_theme(self.theme_data)["text_secondary_color"]))
                     font = header.font()
                     font.setPointSize(9)
                     font.setBold(True)
@@ -28,14 +27,16 @@ class ThemeEditorDialogMixin3:
                 item = QListWidgetItem(f"  {display}")
                 item.setData(Qt.ItemDataRole.UserRole, key)
                 item.setToolTip(key)
-                # Color swatch in item
+
                 color = _parse_color(self.theme_data.get(key, "#ffffff"))
                 px = QPixmap(12, 12)
                 px.fill(color)
-                item.setIcon(px if False else item.icon())  # skip icon to keep it clean
+                from PyQt6.QtGui import QIcon
+
+                item.setIcon(QIcon(px))
                 self._list.addItem(item)
 
-        # also add keys not in any group (future-proofing)
+
         ungrouped_added = False
         all_grouped = [k for keys in _GROUPS.values() for k in keys]
         for key in self.theme_data:
@@ -46,7 +47,7 @@ class ThemeEditorDialogMixin3:
                 if not ungrouped_added:
                     header = QListWidgetItem(f"── {translator.get('te_other')} ──")
                     header.setFlags(Qt.ItemFlag.NoItemFlags)
-                    header.setForeground(QColor(_TEXT_DIM))
+                    header.setForeground(_parse_color(resolved_theme(self.theme_data)["text_secondary_color"]))
                     self._list.addItem(header)
                     ungrouped_added = True
                 item = QListWidgetItem(f"  {display}")
@@ -57,7 +58,7 @@ class ThemeEditorDialogMixin3:
     def _filter_list(self, text: str):
         current_key = self._current_key
         self._populate_list(text)
-        # try to restore selection
+
         if current_key:
             for i in range(self._list.count()):
                 it = self._list.item(i)
@@ -74,9 +75,10 @@ class ThemeEditorDialogMixin3:
         self._current_key = key
         display = self._theme_map.get(key, key)
         self._element_lbl.setText(display)
-        self._element_key_lbl.setText(key)
+        self._element_key_lbl.setText("")
+        self._element_key_lbl.hide()
         if key == "border_radius":
-            return  # handled by slider in Tools tab
+            return
         css = self.theme_data.get(key, "#ffffff")
         color = _parse_color(css)
         self._load_color(color, css)
@@ -109,7 +111,7 @@ class ThemeEditorDialogMixin3:
         if not self._current_key:
             return
         original = self.theme_data.get(self._current_key, "#ffffff")
-        # If original didn't have rgba, switch it now that alpha changed
+
         if alpha < 0.999:
             css = f"rgba({color.red()}, {color.green()}, {color.blue()}, {alpha:.3f})"
         else:
@@ -125,7 +127,7 @@ class ThemeEditorDialogMixin3:
             self._commit(text, color)
 
     def _apply_css_string(self, css: str):
-        """Apply a CSS string (from history or preset)."""
+
         if not self._current_key:
             return
         color = _parse_color(css)
@@ -133,7 +135,7 @@ class ThemeEditorDialogMixin3:
         self._commit(css, color)
 
     def _commit(self, css: str, color: QColor):
-        """Write to theme_data, update hex box, live-preview."""
+
         if not self._current_key:
             return
         self.theme_data[self._current_key] = css
@@ -147,13 +149,7 @@ class ThemeEditorDialogMixin3:
         self._wheel.set_color(color)
         self._alpha_bar.set_color(color)
         self._update_alpha_label(color.alphaF())
-        # Live preview
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.theme_data
-            self.parent().apply_theme()
-        # Update preview pane if visible
-        if hasattr(self, "_center_tabs") and self._center_tabs.currentIndex() == 2:
-            self._update_preview()
+        self._update_preview()
 
     def _update_swatch(self, color: QColor):
         px = QPixmap(36, 24)
@@ -162,10 +158,10 @@ class ThemeEditorDialogMixin3:
         self._history.push(self._hex_input.text())
 
     def _update_contrast(self, color: QColor):
-        # Use the color as foreground against current bg
+
         bg_css = self.theme_data.get("text_area_bg_color", "rgba(0,0,0,0.5)")
         bg = _parse_color(bg_css)
-        bg.setAlpha(255)  # ignore alpha for contrast calculation
+        bg.setAlpha(255)
         fg = QColor(color)
         fg.setAlpha(255)
         self._contrast.update_colors(fg, bg)
@@ -176,14 +172,12 @@ class ThemeEditorDialogMixin3:
     def _apply_preset(self, name: str):
         preset = PRESETS.get(name, {})
         self.theme_data.update(preset)
-        # Reload current key picker
-        if self._current_key:
+
+        if self._current_key and self._current_key != "border_radius":
             css = self.theme_data.get(self._current_key, "#ffffff")
             self._load_color(_parse_color(css), css)
-        # Live preview
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.theme_data
-            self.parent().apply_theme()
+
+        self._update_preview()
 
     def _export_json(self):
         from PyQt6.QtWidgets import QInputDialog
@@ -212,13 +206,11 @@ class ThemeEditorDialogMixin3:
 
             data = load_theme(path)
             if data:
-                self.theme_data.update(data)
-                if self._current_key:
+                self.theme_data = data
+                if self._current_key and self._current_key != "border_radius":
                     css = self.theme_data.get(self._current_key, "#ffffff")
                     self._load_color(_parse_color(css), css)
-                if self.parent() and hasattr(self.parent(), "theme_data"):
-                    self.parent().theme_data = self.theme_data
-                    self.parent().apply_theme()
+                self._update_preview()
 
     def _show_palette(self, mode: str):
         if not self._current_key or self._current_key == "border_radius":
@@ -228,7 +220,7 @@ class ThemeEditorDialogMixin3:
         palette = _generate_palette(base)
         colors = palette.get(mode, [])
         self._last_palette = colors
-        # Pad to 5 swatches
+
         for i, sw in enumerate(self._palette_swatches):
             if i < len(colors):
                 sw.set_color(colors[i])
@@ -247,9 +239,6 @@ class ThemeEditorDialogMixin3:
         if self._current_key and self._current_key != "border_radius":
             css = self.theme_data.get(self._current_key, "#ffffff")
             self._load_color(_parse_color(css), css)
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.theme_data
-            self.parent().apply_theme()
         self._update_preview()
 
     def _extract_from_image(self):
@@ -278,6 +267,7 @@ class ThemeEditorDialogMixin3:
             QMessageBox.warning(self, "Error", str(e))
 
     def _update_preview(self):
+        self._preview_timer.start()
         if hasattr(self, "_preview_pane"):
             self._preview_pane.apply_theme(self.theme_data, self._colorblind_mode, self._preview_dark)
 

@@ -1,5 +1,3 @@
-"""Reverse domain discovery providers and domain normalization."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -21,7 +19,7 @@ def domain_candidate(value: Any) -> str:
 
 
 def domains_from_payload(payload: Any) -> list[str]:
-    """Extract domain-shaped fields without treating arbitrary text as evidence."""
+
     found: set[str] = set()
 
     def add(value: Any):
@@ -52,7 +50,7 @@ def domains_from_payload(payload: Any) -> list[str]:
 
 
 def whoisjson_reverse_whois(ip: str) -> ProviderResult:
-    """Discover IP-associated domains from WhoisJSON's private database."""
+
     ip = str(ipaddress.ip_address(ip))
     key = credential("whoisjson")
     if not key:
@@ -115,7 +113,7 @@ def whoisjson_reverse_whois(ip: str) -> ProviderResult:
 
 
 def botoi_reverse_dns(ip: str) -> ProviderResult:
-    """Resolve authoritative PTR records through Botoi (not reverse WHOIS)."""
+
     ip = str(ipaddress.ip_address(ip))
     key = credential("botoi") if auth_mode("botoi") == "key" else ""
     headers = {"Authorization": f"Bearer {key}"} if key else {}

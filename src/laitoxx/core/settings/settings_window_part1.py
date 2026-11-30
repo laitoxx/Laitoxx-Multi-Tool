@@ -1,4 +1,3 @@
-"""Focused behavior slice for SettingsWindow."""
 # ruff: noqa: F405
 
 from .settings_window_context import *  # noqa: F403
@@ -8,7 +7,9 @@ class SettingsWindowMixin1:
     def _t(self, key: str, **kw) -> str:
         if self._tr:
             return self._tr.get(key, **kw)
-        return key
+        from laitoxx.core.localization.i18n import translator
+
+        return translator.get(key)
 
     def _make_page(self, title_key: str, *, spacing: int = 12) -> tuple[QWidget, QVBoxLayout]:
         page = QWidget()
@@ -62,9 +63,9 @@ class SettingsWindowMixin1:
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Left navigation list ──────────────────────────────────────────────
+
         self._nav = QListWidget()
-        self._nav.setFixedWidth(170)
+        self._nav.setFixedWidth(190)
         self._nav.setStyleSheet(
             "QListWidget { background: rgba(0,0,0,0.35); border: none; }"
             "QListWidget::item { color: white; padding: 12px 16px; font-size: 13px; }"
@@ -80,6 +81,8 @@ class SettingsWindowMixin1:
             ("sw_nav_proxy", self._t("sw_nav_proxy")),
             ("sw_nav_schedule", self._t("sw_nav_schedule")),
             ("sw_nav_web_scanner", self._t("sw_nav_web_scanner")),
+            ("sw_nav_integrations", self._t("sw_nav_integrations")),
+            ("fx_title", self._t("fx_title")),
         ]
         for key, label in sections:
             item = QListWidgetItem(label)
@@ -89,7 +92,7 @@ class SettingsWindowMixin1:
         self._nav.setCurrentRow(0)
         self._nav.currentRowChanged.connect(self._on_nav_changed)
 
-        # ── Right stacked pages ───────────────────────────────────────────────
+
         self._stack = QStackedWidget()
         self._stack.setStyleSheet("background: rgba(0,0,0,0.18);")
 
@@ -99,6 +102,8 @@ class SettingsWindowMixin1:
         self._page_proxy = self._build_page_proxy()
         self._page_schedule = self._build_page_schedule()
         self._page_web_scanner = self._build_page_web_scanner()
+        self._page_integrations = self._build_page_integrations()
+        self._page_effects = self._build_page_effects()
 
         for page in (
             self._page_general,
@@ -107,6 +112,8 @@ class SettingsWindowMixin1:
             self._page_proxy,
             self._page_schedule,
             self._page_web_scanner,
+            self._page_integrations,
+            self._page_effects,
         ):
             self._stack.addWidget(page)
 
@@ -132,6 +139,16 @@ class SettingsWindowMixin1:
         lay.addStretch()
         return page
 
+    def _build_page_integrations(self) -> QWidget:
+        from laitoxx.interfaces.gui.leakosint_settings import LeakOsintSettingsForm
+
+        page, lay = self._make_page("sw_nav_integrations", spacing=16)
+        self._leakosint_form = LeakOsintSettingsForm(page)
+        self._leakosint_form.saved.connect(self.integrations_changed.emit)
+        lay.addWidget(self._leakosint_form)
+        lay.addStretch()
+        return page
+
     def _open_web_scanner_settings(self):
         from laitoxx.interfaces.gui.advanced_web_scanner_settings import AdvancedWebScannerSettingsDialog
 
@@ -140,21 +157,26 @@ class SettingsWindowMixin1:
     def _build_page_general(self) -> QWidget:
         page, lay = self._make_page("sw_nav_general", spacing=16)
 
-        # Open website on startup
+
         self._chk_open_site = QCheckBox(self._t("sw_open_site_on_startup"))
         self._chk_open_site.setChecked(settings.open_website_on_startup)
         self._chk_open_site.setStyleSheet(self._LABEL_STYLE)
         self._chk_open_site.toggled.connect(self._on_open_site_toggled)
         lay.addWidget(self._chk_open_site)
 
-        # Performance mode (reduce effects)
+
         self._chk_perf_mode = QCheckBox(self._t("sw_performance_mode"))
         self._chk_perf_mode.setChecked(settings.performance_mode)
         self._chk_perf_mode.setStyleSheet(self._LABEL_STYLE)
         self._chk_perf_mode.toggled.connect(self._on_performance_toggled)
         lay.addWidget(self._chk_perf_mode)
+        hint = QLabel(self._t("sw_performance_hint"))
+        hint.setObjectName("Muted")
+        hint.setWordWrap(True)
+        self._chk_perf_mode.setToolTip(hint.text())
+        lay.addWidget(hint)
 
-        # Language
+
         self._combo_lang = QComboBox()
         self._combo_lang.addItem("English", "en")
         self._combo_lang.addItem("Русский", "ru")
@@ -215,17 +237,17 @@ class SettingsWindowMixin1:
     def _build_page_themes(self) -> QWidget:
         page, lay = self._make_page("sw_nav_themes")
 
-        # Dropdown of available themes
+
         self._combo_theme = QComboBox()
         self._combo_theme.setMinimumWidth(220)
         self._add_labeled_row(lay, self._t("sw_select_theme") + ":", self._combo_theme)
 
-        # Apply button
+
         btn_apply = QPushButton(self._t("sw_apply_theme"))
         btn_apply.clicked.connect(self._on_apply_theme)
         lay.addWidget(btn_apply)
 
-        # Theme editor (opens ThemeEditorDialog)
+
         btn_edit = QPushButton(self._t("sw_open_theme_editor"))
         btn_edit.clicked.connect(self._on_open_theme_editor)
         lay.addWidget(btn_edit)
@@ -283,13 +305,14 @@ class SettingsWindowMixin1:
         if data:
             settings.theme_path = path
             self._theme_data = data
+            self._apply_theme()
             self.theme_changed.emit(data, path)
 
     def _on_open_theme_editor(self):
         try:
             from laitoxx.interfaces.gui.theme_editor import ThemeEditorDialog
         except ImportError:
-            QMessageBox.warning(self, "Error", "ThemeEditorDialog not available.")
+            QMessageBox.warning(self, "Error", "The theme editor could not be opened.")
             return
         editor = ThemeEditorDialog(self, self._theme_data)
         if editor.exec():
@@ -299,6 +322,7 @@ class SettingsWindowMixin1:
                 path = save_theme_to_resources(name, new_data)
                 settings.theme_path = path
                 self._theme_data = new_data
+                self._apply_theme()
                 self._refresh_themes_list()
                 self.theme_changed.emit(new_data, path)
 

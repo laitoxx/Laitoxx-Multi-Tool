@@ -1,8 +1,8 @@
-"""Focused GraphEditorWindow responsibility mixin."""
 # ruff: noqa: F405
 
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -10,9 +10,10 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
-    QPushButton,
+    QSplitter,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from laitoxx.interfaces.gui.graph_analysis_dialogs import TimelineSlider
@@ -22,6 +23,7 @@ from laitoxx.interfaces.gui.graph_properties import EdgePropertiesPanel, NodePro
 from laitoxx.shared.graph.algorithms import find_relevant_connections
 
 from .graph_ui_style import *  # noqa: F403
+from .motion import AnimatedButton as QPushButton
 
 
 class GraphEditorCenterMixin:
@@ -35,8 +37,8 @@ class GraphEditorCenterMixin:
         self._embedded_actions = self._build_embedded_actions()
         self._embedded_actions.setVisible(False)
         layout.addWidget(self._embedded_actions)
-        # Create the canvas before the analysis toolbar: its controls bind to
-        # the canvas methods during construction.
+
+
         self._mermaid_view = NativeGraphView()
         self._mermaid_view.node_context_requested.connect(self._on_graph_node_context)
         self._mermaid_view.background_context_requested.connect(self._on_graph_background_context)
@@ -46,27 +48,35 @@ class GraphEditorCenterMixin:
 
         self._analysis_bar = self._build_analysis_bar()
         layout.addWidget(self._analysis_bar)
-        layout.addWidget(self._mermaid_view, 1)
 
-        # Raw code toggle
+        self._center_splitter = QSplitter(Qt.Orientation.Vertical)
+        self._center_splitter.setHandleWidth(6)
+        self._center_splitter.addWidget(self._mermaid_view)
+
+        self._code_panel = QWidget()
+        self._code_panel.setStyleSheet("background: transparent;")
+        code_layout = QVBoxLayout(self._code_panel)
+        code_layout.setContentsMargins(0, 4, 0, 0)
+        code_layout.setSpacing(4)
         code_hdr = QHBoxLayout()
         code_lbl = QLabel(_t("ge_mermaid_code_label"))
-        code_lbl.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 10px; font-weight: 600;")
         code_hdr.addWidget(code_lbl)
         code_hdr.addStretch()
-        layout.addLayout(code_hdr)
+        code_layout.addLayout(code_hdr)
 
         self._raw_code = QTextEdit()
         self._raw_code.setReadOnly(True)
-        self._raw_code.setMaximumHeight(110)
-        self._raw_code.setStyleSheet(
-            f"font-family: 'Cascadia Code', Consolas, monospace; font-size: 11px;"
-            f" background: rgba(0,0,0,0.45); color: #b8a9d9;"
-            f" border: 1px solid {_BORDER}; border-radius: 8px; padding: 6px;"
-        )
-        layout.addWidget(self._raw_code)
+        self._raw_code.setMinimumHeight(40)
+        code_layout.addWidget(self._raw_code, 1)
+        self._center_splitter.addWidget(self._code_panel)
+        self._center_splitter.setCollapsible(0, False)
+        self._center_splitter.setCollapsible(1, True)
+        self._center_splitter.setStretchFactor(0, 1)
+        self._center_splitter.setStretchFactor(1, 0)
+        self._center_splitter.setSizes([640, 120])
+        layout.addWidget(self._center_splitter, 1)
 
-        # Timeline slider (M5)
+
         self._timeline = TimelineSlider()
         self._timeline.range_changed.connect(self._on_timeline_changed)
         layout.addWidget(self._timeline)
@@ -97,8 +107,11 @@ class GraphEditorCenterMixin:
     def _build_analysis_bar(self) -> QFrame:
         bar = QFrame()
         bar.setObjectName("graphAnalysisBar")
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(8, 6, 8, 6)
+        rows = QVBoxLayout(bar)
+        rows.setContentsMargins(8, 6, 8, 6)
+        layout = QHBoxLayout()
+        rows.addLayout(layout)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         self._graph_search = QLineEdit()
         self._graph_search.setMinimumWidth(170)
@@ -122,6 +135,8 @@ class GraphEditorCenterMixin:
         self._graph_layout_mode.addItem(_t("ge_layout_network"), "network")
         self._graph_layout_mode.currentIndexChanged.connect(self._apply_layout_mode)
         layout.addWidget(self._graph_layout_mode)
+        layout = QHBoxLayout()
+        rows.addLayout(layout)
         self._quick_analysis = QComboBox()
         self._quick_analysis.setMaximumWidth(175)
         self._quick_analysis.addItem(_t("ge_quick_analysis"), "")
@@ -158,7 +173,38 @@ class GraphEditorCenterMixin:
         self._inspector_button.setCheckable(True)
         self._inspector_button.toggled.connect(self._toggle_inspector)
         layout.addWidget(self._inspector_button)
+        self._focus_button = QPushButton(_t("ge_focus_graph"))
+        self._focus_button.setToolTip(_t("ge_focus_graph_tip"))
+        self._focus_button.setCheckable(True)
+        self._focus_button.toggled.connect(self._toggle_graph_focus)
+        layout.addWidget(self._focus_button)
         return bar
+
+    def _toggle_graph_focus(self, focused: bool) -> None:
+        if self._embedded_analysis_mode:
+            return
+        if focused:
+            self._saved_splitter_sizes = (self._main_splitter.sizes(), self._center_splitter.sizes())
+        chrome = (
+            self._workspace_header,
+            self._author_toolbar,
+            self._opacity_toolbar,
+            self._accent_line,
+            self._code_panel,
+            self._timeline,
+            self._left_panel,
+            self._right_panel,
+        )
+        for widget in chrome:
+            widget.setVisible(not focused)
+        if not focused:
+            saved = getattr(self, "_saved_splitter_sizes", None)
+            if saved:
+                self._main_splitter.setSizes(saved[0])
+                self._center_splitter.setSizes(saved[1])
+        if hasattr(self, "_focus_escape"):
+            self._focus_escape.setEnabled(focused)
+        QTimer.singleShot(60, self._mermaid_view.fit_graph)
 
     def _run_quick_analysis(self, index: int) -> None:
         mode = self._quick_analysis.itemData(index)
@@ -197,9 +243,6 @@ class GraphEditorCenterMixin:
         layout.addStretch()
         return panel
 
-    # ------------------------------------------------------------------
-    # List style helper
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _list_style(accent: str = _ACCENT, txt_pri: str = _TEXT_PRI, bdr: str = _BORDER) -> str:
@@ -228,7 +271,3 @@ class GraphEditorCenterMixin:
                 color: white;
             }}
         """
-
-    # ------------------------------------------------------------------
-    # Opacity handler
-    # ------------------------------------------------------------------

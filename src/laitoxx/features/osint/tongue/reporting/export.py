@@ -1,5 +1,3 @@
-"""Serialization helpers for tabular TON evidence."""
-
 from __future__ import annotations
 
 import csv

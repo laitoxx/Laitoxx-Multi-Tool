@@ -1,5 +1,3 @@
-"""Focused steganography analysis operations."""
-
 from __future__ import annotations
 
 import struct
@@ -37,12 +35,12 @@ PNG_CHUNK_TYPES = {
 
 
 def png_parse_chunks(data: bytes) -> dict[str, Any]:
-    """Parse all PNG chunks and return detailed information"""
+
     if not data.startswith(PNG_MAGIC):
         return {"error": "Not a valid PNG file", "valid": False}
 
     chunks = []
-    pos = 8  # Skip magic bytes
+    pos = 8
     total_idat_size = 0
     chunk_type_counts = {}
 
@@ -71,14 +69,14 @@ def png_parse_chunks(data: bytes) -> dict[str, Any]:
             "crc_calculated": f"{calculated_crc:08x}",
         }
 
-        # Track chunk type counts
+
         chunk_type_counts[chunk_type] = chunk_type_counts.get(chunk_type, 0) + 1
 
-        # Track IDAT size
+
         if chunk_type == "IDAT":
             total_idat_size += chunk_length
 
-        # Parse IHDR
+
         if chunk_type == "IHDR" and chunk_length == 13:
             width, height, bit_depth, color_type, compression, filter_method, interlace = struct.unpack(
                 ">IIBBBBB", chunk_data
@@ -93,7 +91,7 @@ def png_parse_chunks(data: bytes) -> dict[str, Any]:
                 "interlace": interlace,
             }
 
-        # Parse text chunks
+
         elif chunk_type == "tEXt":
             null_pos = chunk_data.find(b"\x00")
             if null_pos != -1:
@@ -117,14 +115,14 @@ def png_parse_chunks(data: bytes) -> dict[str, Any]:
                 keyword = chunk_data[:null_pos].decode("latin-1", errors="replace")
                 chunk_info["parsed"] = {"keyword": keyword}
 
-        # Parse tIME
+
         elif chunk_type == "tIME" and chunk_length == 7:
             year, month, day, hour, minute, second = struct.unpack(">HBBBBB", chunk_data)
             chunk_info["parsed"] = {
                 "timestamp": f"{year:04d}-{month:02d}-{day:02d} {hour:02d}:{minute:02d}:{second:02d}"
             }
 
-        # Parse pHYs
+
         elif chunk_type == "pHYs" and chunk_length == 9:
             ppux, ppuy, unit = struct.unpack(">IIB", chunk_data)
             chunk_info["parsed"] = {
@@ -139,7 +137,7 @@ def png_parse_chunks(data: bytes) -> dict[str, Any]:
         if chunk_type == "IEND":
             break
 
-    # Check for data after IEND
+
     after_iend = len(data) - pos
 
     return {
@@ -154,7 +152,7 @@ def png_parse_chunks(data: bytes) -> dict[str, Any]:
 
 
 def png_extract_text_chunks(data: bytes) -> dict[str, Any]:
-    """Extract all text metadata from PNG"""
+
     result = png_parse_chunks(data)
     if not result.get("valid"):
         return result
@@ -175,19 +173,19 @@ def png_extract_text_chunks(data: bytes) -> dict[str, Any]:
 
 
 def png_detect_appended_data(data: bytes) -> dict[str, Any]:
-    """Detect data appended after PNG IEND chunk"""
+
     if not data.startswith(PNG_MAGIC):
         return {"found": False, "error": "Not a valid PNG file"}
 
-    # Parse through PNG chunks to find actual IEND position
-    pos = 8  # Skip magic
+
+    pos = 8
     iend_end_pos = None
 
     while pos + 8 <= len(data):
         chunk_length = struct.unpack(">I", data[pos : pos + 4])[0]
         chunk_type = data[pos + 4 : pos + 8]
 
-        # Chunk end = pos + 4 (length) + 4 (type) + chunk_length + 4 (CRC)
+
         chunk_end_pos = pos + 12 + chunk_length
 
         if chunk_type == b"IEND":
@@ -207,7 +205,7 @@ def png_detect_appended_data(data: bytes) -> dict[str, Any]:
     if len(appended_data) == 0:
         return {"found": False, "appended_size": 0}
 
-    # Analyze appended data
+
     result = {
         "found": True,
         "appended_size": len(appended_data),
@@ -217,12 +215,12 @@ def png_detect_appended_data(data: bytes) -> dict[str, Any]:
         "suspicious": True,
     }
 
-    # Check if appended data is another file
+
     file_type = detect_file_type(appended_data)
     if file_type != FileType.UNKNOWN:
         result["embedded_file_type"] = file_type.value
 
-    # Check for printable text
+
     try:
         text = appended_data[:200].decode("utf-8")
         if all(c.isprintable() or c in "\r\n\t" for c in text):
@@ -234,7 +232,7 @@ def png_detect_appended_data(data: bytes) -> dict[str, Any]:
 
 
 def png_analyze_idat(data: bytes) -> dict[str, Any]:
-    """Analyze PNG IDAT chunks for anomalies"""
+
     result = png_parse_chunks(data)
     if not result.get("valid"):
         return result
@@ -246,10 +244,10 @@ def png_analyze_idat(data: bytes) -> dict[str, Any]:
         if chunk["type"] == "IDAT":
             idat_chunks.append({"offset": chunk["offset"], "length": chunk["length"], "crc_valid": chunk["crc_valid"]})
 
-            # Check for gap between IDAT chunks
+
             if prev_end > 0 and chunk["offset"] != prev_end:
                 gap = chunk["offset"] - prev_end
-                if gap > 12:  # More than just the next chunk header
+                if gap > 12:
                     idat_chunks[-1]["gap_before"] = gap
 
             prev_end = chunk["offset"] + 12 + chunk["length"]

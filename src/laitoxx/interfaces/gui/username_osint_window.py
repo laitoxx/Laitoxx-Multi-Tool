@@ -1,4 +1,3 @@
-"""Composition root for UsernameOsintWindow."""
 # ruff: noqa: F405
 
 from .username_window_context import *  # noqa: F403
@@ -6,9 +5,11 @@ from .username_window_part1 import UsernameOsintMixin1
 from .username_window_part2 import UsernameOsintMixin2
 from .username_window_part3 import UsernameOsintMixin3
 from .username_window_part4 import UsernameOsintMixin4
+from .window_reports import UsernameReportMixin
 
 
-class UsernameOsintWindow(UsernameOsintMixin1, UsernameOsintMixin2, UsernameOsintMixin3, UsernameOsintMixin4, QDialog):
+class UsernameOsintWindow(UsernameOsintMixin1, UsernameOsintMixin2, UsernameOsintMixin3, UsernameOsintMixin4,
+                          UsernameReportMixin, QDialog):
     def __init__(self, parent=None, theme_data=None, lua_plugins=None):
         super().__init__(parent)
         self.theme_data = theme_data or {}

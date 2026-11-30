@@ -5,6 +5,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 
 
@@ -19,15 +21,15 @@ class CidrCalculatorDialog(QDialog):
 
         self.cidr_input = QLineEdit()
         self.cidr_input.setPlaceholderText("e.g. 192.168.1.0/24 or 2001:db8::/32")
-        form.addRow("CIDR notation:", self.cidr_input)
+        form.addRow(translator.get("cidr_range_label"), self.cidr_input)
 
         self.check_ip_input = QLineEdit()
-        self.check_ip_input.setPlaceholderText("Optional - check if this IP is in range")
-        form.addRow("Check IP:", self.check_ip_input)
+        self.check_ip_input.setPlaceholderText(translator.get("cidr_check_hint"))
+        form.addRow(translator.get("cidr_check_label"), self.check_ip_input)
 
         self.subnet_input = QLineEdit("0")
-        self.subnet_input.setPlaceholderText("0 = skip")
-        form.addRow("Split into N subnets:", self.subnet_input)
+        self.subnet_input.setPlaceholderText(translator.get("cidr_split_hint"))
+        form.addRow(translator.get("cidr_split_label"), self.subnet_input)
 
         layout.addLayout(form)
 

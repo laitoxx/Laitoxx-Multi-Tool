@@ -1,5 +1,3 @@
-"""Execution lifecycle for built-in and plugin tools."""
-
 from __future__ import annotations
 
 import contextlib

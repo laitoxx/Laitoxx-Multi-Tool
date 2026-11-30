@@ -1,5 +1,3 @@
-"""Assemble normalized wallet scan reports."""
-
 from __future__ import annotations
 
 import math
@@ -67,8 +65,8 @@ class WalletReportMixin:
             lambda: {
                 "incoming_count": 0,
                 "outgoing_count": 0,
-                "incoming_ton": 0.0,
-                "outgoing_ton": 0.0,
+                "incoming_nano": 0,
+                "outgoing_nano": 0,
                 "comments": [],
                 "classifications": Counter(),
                 "max_confidence": 0.0,
@@ -76,14 +74,16 @@ class WalletReportMixin:
         )
         seed = identity.raw
         for mv in movements:
+            if not mv.success or mv.bounced:
+                continue
             cp = mv.source if mv.direction == "in" else mv.destination
             row = counterparties[cp]
             if mv.direction == "in":
                 row["incoming_count"] += 1
-                row["incoming_ton"] += mv.amount_ton
+                row["incoming_nano"] += int(mv.amount_nano or round(mv.amount_ton * 1_000_000_000))
             else:
                 row["outgoing_count"] += 1
-                row["outgoing_ton"] += mv.amount_ton
+                row["outgoing_nano"] += int(mv.amount_nano or round(mv.amount_ton * 1_000_000_000))
             if mv.comment:
                 row["comments"].append(mv.comment)
             row["classifications"][mv.classification] += 1
@@ -94,7 +94,7 @@ class WalletReportMixin:
             info = address_book.get(address) if isinstance(address_book, Mapping) else None
             label = address_label(address, address_book, self.known_labels)
             total_count = row["incoming_count"] + row["outgoing_count"]
-            # Interaction-frequency heuristic is reported separately, never promoted to verified identity.
+
             service_like_score = min(0.55, 0.15 + math.log1p(total_count) / 10) if total_count >= 10 else 0.0
             cp_rows.append(
                 {
@@ -103,8 +103,10 @@ class WalletReportMixin:
                     "address_book": info,
                     "incoming_count": row["incoming_count"],
                     "outgoing_count": row["outgoing_count"],
-                    "incoming_ton": round(row["incoming_ton"], 9),
-                    "outgoing_ton": round(row["outgoing_ton"], 9),
+                    "incoming_ton": row["incoming_nano"] / 1_000_000_000,
+                    "outgoing_ton": row["outgoing_nano"] / 1_000_000_000,
+                    "incoming_nano": str(row["incoming_nano"]),
+                    "outgoing_nano": str(row["outgoing_nano"]),
                     "comments": list(dict.fromkeys(row["comments"]))[:20],
                     "classification": row["classifications"].most_common(1)[0][0]
                     if row["classifications"]
@@ -144,7 +146,7 @@ class WalletReportMixin:
             "transactions_loaded": len(transactions),
             "history_newest": transaction_times[-1] if transaction_times else None,
             "history_oldest": transaction_times[0] if transaction_times else None,
-            # A full page at the configured budget means older records may exist.
+
             "history_truncated": len(transactions) >= self.tx_limit,
             "history_anchor_loaded": bool(getattr(self, "_history_anchor_loaded", False)),
             "movements_parsed": len(movements),

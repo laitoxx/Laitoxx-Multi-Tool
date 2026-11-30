@@ -1,5 +1,3 @@
-"""Public dialog catalogue; implementations live in focused modules."""
-
 from .dialog_cidr_calculator_dialog import CidrCalculatorDialog as CidrCalculatorDialog
 from .dialog_custom_input_dialog import CustomInputDialog as CustomInputDialog
 from .dialog_hash_tools_dialog import HashToolsDialog as HashToolsDialog

@@ -1,45 +1,38 @@
-"""Focused behavior slice for ThemeEditorDialog."""
 # ruff: noqa: F405
 
+from PyQt6.QtWidgets import QSplitter
+
+from .secondary_windows import WindowHeader
 from .theme_editor_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class ThemeEditorDialogMixin1:
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(12)
 
-        header = QFrame()
-        header.setObjectName("PageHeader")
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(16, 9, 12, 9)
-        header_copy = QVBoxLayout()
-        header_copy.setSpacing(1)
-        title = QLabel(translator.get("theme_editor_title"))
-        title.setObjectName("PanelTitle")
-        self._header_state = QLabel(translator.get("te_live_preview"))
-        self._header_state.setObjectName("Muted")
-        header_copy.addWidget(title)
-        header_copy.addWidget(self._header_state)
-        header_layout.addLayout(header_copy)
-        header_layout.addStretch()
+        header = WindowHeader(translator.get("theme_editor_title"), translator.get("te_live_preview"), "palette")
+        self._header_state = header.subtitle
+        header_layout = header.row
         header_save = QPushButton(translator.get("save_theme"))
+        set_icon(header_save, "save")
         header_save.setProperty("variant", "primary")
         header_save.clicked.connect(self._save_and_close)
         header_layout.addWidget(header_save)
         root.addWidget(header)
 
-        body = QWidget()
-        body_layout = QHBoxLayout(body)
-        body_layout.setContentsMargins(0, 0, 0, 0)
-        body_layout.setSpacing(0)
+        body = QSplitter(Qt.Orientation.Horizontal)
+        body.setChildrenCollapsible(False)
+        body.setHandleWidth(6)
+        self._editor_splitter = body
         root.addWidget(body, 1)
 
-        # ── Left panel ──────────────────────────────────────────────────────
+
         self._left_pane = QWidget()
         left = self._left_pane
-        left.setFixedWidth(270)
+        left.setMinimumWidth(210)
         left.setStyleSheet(f"background: {_PANEL2}; border-right: 1px solid {_BORDER};")
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(10, 12, 10, 10)
@@ -61,9 +54,9 @@ class ThemeEditorDialogMixin1:
         self._list.currentItemChanged.connect(self._on_item_selected)
         left_layout.addWidget(self._list, 1)
 
-        body_layout.addWidget(left)
+        body.addWidget(left)
 
-        # ── Center panel with tabs ───────────────────────────────────────────
+
         self._center_pane = QWidget()
         center = self._center_pane
         center.setStyleSheet(f"background: {_PANEL};")
@@ -71,7 +64,7 @@ class ThemeEditorDialogMixin1:
         center_layout.setContentsMargins(12, 12, 12, 12)
         center_layout.setSpacing(8)
 
-        # Title of selected element (outside tabs)
+
         self._element_lbl = QLabel("")
         self._element_lbl.setObjectName("PanelTitle")
         center_layout.addWidget(self._element_lbl)
@@ -79,14 +72,14 @@ class ThemeEditorDialogMixin1:
         self._element_key_lbl.setObjectName("Muted")
         center_layout.addWidget(self._element_key_lbl)
 
-        # Tabs
+
         self._center_tabs = QTabWidget()
         self._center_tabs.addTab(self._build_picker_tab(), translator.get("te_color_picker"))
         self._center_tabs.addTab(self._build_palettes_tab(), translator.get("te_tab_palettes"))
         center_layout.addWidget(self._center_tabs, 3)
         center_layout.addWidget(self._build_preview_tab(), 2)
 
-        # Bottom buttons (outside tabs)
+
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
         self._btn_apply = QPushButton(translator.get("save_theme"))
@@ -98,6 +91,8 @@ class ThemeEditorDialogMixin1:
         self._btn_apply.clicked.connect(self._save_and_close)
 
         self._btn_reset = QPushButton(translator.get("reset_theme"))
+        set_icon(self._btn_reset, "refresh")
+        set_icon(self._btn_apply, "save")
         self._btn_reset.clicked.connect(self._reset)
 
         self._btn_close = QPushButton(translator.get("close"))
@@ -109,32 +104,38 @@ class ThemeEditorDialogMixin1:
         btn_row.addWidget(self._btn_apply)
         center_layout.addLayout(btn_row)
 
-        body_layout.addWidget(center, 1)
+        body.addWidget(center)
 
-        # ── Right panel - tabbed (Tools + Library) ───────────────────────────
+
         self._right_pane = QWidget()
         right = self._right_pane
-        right.setFixedWidth(300)
+        right.setMinimumWidth(260)
         right.setStyleSheet(f"background: {_PANEL2}; border-left: 1px solid {_BORDER};")
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(0)
 
         self._right_tabs = QTabWidget()
-        self._right_tabs.addTab(self._build_tools_tab(), translator.get("te_presets"))
+        tools_scroll = QScrollArea()
+        tools_scroll.setWidgetResizable(True)
+        tools_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        tools_scroll.setWidget(self._build_tools_tab())
+        self._right_tabs.addTab(tools_scroll, translator.get("te_presets"))
         self._right_tabs.addTab(self._build_library_tab(), translator.get("te_tab_library"))
         right_layout.addWidget(self._right_tabs)
 
-        body_layout.addWidget(right)
+        body.addWidget(right)
+        body.setSizes([240, 530, 290])
+        body.setStretchFactor(1, 1)
 
     def _build_picker_tab(self) -> QWidget:
-        """Color Picker tab - existing wheel/alpha/hex/contrast/history."""
+
         tab = QWidget()
         lay = QVBoxLayout(tab)
         lay.setContentsMargins(8, 12, 8, 8)
         lay.setSpacing(10)
 
-        # Hue/SV wheel
+
         wheel_row = QHBoxLayout()
         self._wheel = _HueSatWheel()
         self._wheel.color_changed.connect(self._on_wheel_changed)
@@ -143,10 +144,10 @@ class ThemeEditorDialogMixin1:
         wheel_row.addStretch()
         lay.addLayout(wheel_row)
 
-        # Alpha bar
+
         alpha_row = QHBoxLayout()
         alpha_lbl = QLabel(translator.get("te_alpha"))
-        alpha_lbl.setFixedWidth(42)
+        alpha_lbl.setMinimumWidth(72)
         self._alpha_bar = _AlphaBar()
         self._alpha_bar.alpha_changed.connect(self._on_alpha_changed)
         self._alpha_val_lbl = QLabel("100%")
@@ -159,12 +160,12 @@ class ThemeEditorDialogMixin1:
         alpha_row.addWidget(self._alpha_val_lbl)
         lay.addLayout(alpha_row)
 
-        # Hex input + swatch
+
         hex_row = QHBoxLayout()
         hex_lbl = QLabel(translator.get("te_hex_css"))
         hex_lbl.setFixedWidth(68)
         self._hex_input = QLineEdit()
-        self._hex_input.setPlaceholderText("#rrggbb or rgba(…)")
+        self._hex_input.setPlaceholderText(translator.get("te_color_hint"))
         self._hex_input.textEdited.connect(self._on_hex_edited)
         self._swatch = QLabel()
         self._swatch.setFixedSize(36, 24)
@@ -174,11 +175,11 @@ class ThemeEditorDialogMixin1:
         hex_row.addWidget(self._swatch)
         lay.addLayout(hex_row)
 
-        # Contrast indicator
+
         self._contrast = _ContrastBadge("")
         lay.addWidget(self._contrast)
 
-        # Color history
+
         hist_lbl = QLabel(translator.get("te_history"))
         hist_lbl.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 11px; background: transparent;")
         lay.addWidget(hist_lbl)
@@ -190,7 +191,7 @@ class ThemeEditorDialogMixin1:
         return tab
 
     def _build_palettes_tab(self) -> QWidget:
-        """Smart Palettes tab - harmony generation + image extraction."""
+
         tab = QWidget()
         lay = QVBoxLayout(tab)
         lay.setContentsMargins(10, 12, 10, 10)
@@ -200,7 +201,7 @@ class ThemeEditorDialogMixin1:
         self._palette_base_lbl.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 11px; background: transparent;")
         lay.addWidget(self._palette_base_lbl)
 
-        # Harmony type buttons
+
         mode_row = QHBoxLayout()
         mode_row.setSpacing(4)
         for mode_key, mode_id in [
@@ -213,7 +214,7 @@ class ThemeEditorDialogMixin1:
             mode_row.addWidget(btn)
         lay.addLayout(mode_row)
 
-        # Palette swatches
+
         swatch_row = QHBoxLayout()
         swatch_row.setSpacing(4)
         self._palette_swatches: list[_SwatchLabel] = []
@@ -238,7 +239,7 @@ class ThemeEditorDialogMixin1:
         btn_from_image.clicked.connect(self._extract_from_image)
         lay.addWidget(btn_from_image)
 
-        # Image palette swatches (hidden initially)
+
         img_row = QHBoxLayout()
         img_row.setSpacing(4)
         self._image_swatches: list[_SwatchLabel] = []

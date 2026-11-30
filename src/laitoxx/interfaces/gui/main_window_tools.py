@@ -1,5 +1,3 @@
-"""Main window responsibility mixin."""
-
 import logging
 
 from PyQt6.QtCore import Qt
@@ -16,10 +14,7 @@ from PyQt6.QtWidgets import (
 
 from laitoxx.core.localization.i18n import translator
 from laitoxx.interfaces.gui.command_palette import CommandPalette
-from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
-from laitoxx.interfaces.gui.plugin_builder import PluginBuilderWindow
 from laitoxx.interfaces.gui.terminal_window import TerminalWindow
-from laitoxx.interfaces.gui.username_osint_window import UsernameOsintWindow
 
 try:
     from laitoxx.app.plugins.engine import (
@@ -33,10 +28,14 @@ except ImportError:
     HAS_LUA = False
 
 from .main_window_ui import GlassButton
+from .tool_icon_catalog import tool_icon
+from .vector_icons import set_icon
 
 
 class MainWindowToolsMixin:
     def _open_plugin_builder(self):
+        from laitoxx.interfaces.gui.plugin_builder import PluginBuilderWindow
+
         self.plugin_builder_window = PluginBuilderWindow(self, translator=translator)
         self._add_open_window("Plugin Builder", self.plugin_builder_window)
         if self.plugin_builder_window.exec():
@@ -48,6 +47,8 @@ class MainWindowToolsMixin:
             self._username_osint_window.raise_()
             self._username_osint_window.activateWindow()
             return
+        from laitoxx.interfaces.gui.username_osint_window import UsernameOsintWindow
+
         dlg = UsernameOsintWindow(
             None,
             theme_data=self.theme_data,
@@ -64,6 +65,8 @@ class MainWindowToolsMixin:
             self._graph_editor_window.raise_()
             self._graph_editor_window.activateWindow()
             return
+        from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
+
         editor = GraphEditorWindow(
             None,
             theme_data=self.theme_data,
@@ -76,17 +79,13 @@ class MainWindowToolsMixin:
         self._add_open_window("Graph Editor", editor)
         editor.show()
 
-    # ------------------------------------------------------------------
-    # Pop-out terminal
-    # ------------------------------------------------------------------
 
     def _toggle_terminal_window(self, checked: bool):
         if checked:
-            # Keep the floating window owned by MainWindow.  It still behaves
-            # as an independent top-level window because TerminalWindow uses
-            # Qt.Window, but it can no longer outlive its application window.
+
+
             self._terminal_window = TerminalWindow(self.theme_data, parent=self)
-            # Seed with current content
+
             self._terminal_window.set_text(self.output_area.toPlainText())
             self._terminal_window.closed.connect(self._on_terminal_closed)
             self._add_open_window("Terminal", self._terminal_window)
@@ -100,7 +99,7 @@ class MainWindowToolsMixin:
         self._btn_popout.setChecked(False)
 
     def load_lua_plugins(self):
-        """Discover and load Lua plugins from the lua_plugins directory."""
+
         self.lua_plugins = []
         if not HAS_LUA:
             logging.warning("lupa not installed - Lua plugins disabled.")
@@ -123,13 +122,11 @@ class MainWindowToolsMixin:
         self._create_categorized_menu()
         self.apply_theme()
 
-    # ------------------------------------------------------------------
-    # Menu
-    # ------------------------------------------------------------------
 
     def _create_categorized_menu(self):
         self.tool_widgets = {}
         menu_widget = QWidget()
+        menu_widget.setObjectName("ToolMenu")
         layout = QGridLayout(menu_widget)
         layout.setContentsMargins(0, 12, 0, 4)
         layout.setHorizontalSpacing(12)
@@ -137,7 +134,7 @@ class MainWindowToolsMixin:
 
         categories = dict(self.categories)
 
-        # Single "plugins" category for all Lua plugins
+
         enabled_lua = [p for p in self.lua_plugins if p.enabled]
         if enabled_lua:
             categories["plugins"] = [p.name for p in enabled_lua]
@@ -167,8 +164,11 @@ class MainWindowToolsMixin:
             scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
             buttons_widget = QWidget()
-            buttons_widget.setStyleSheet("background: transparent;")
-            buttons_layout = QVBoxLayout(buttons_widget)
+            buttons_widget.setObjectName("ToolList")
+            buttons_widget.setStyleSheet("QWidget#ToolList { background: transparent; }")
+            plugins = cat_key == "plugins"
+            columns = min(3, len(tool_keys)) if plugins else 1
+            buttons_layout = QGridLayout(buttons_widget) if plugins else QVBoxLayout(buttons_widget)
             buttons_layout.setContentsMargins(2, 2, 6, 2)
             buttons_layout.setSpacing(6)
             scroll.setWidget(buttons_widget)
@@ -182,26 +182,40 @@ class MainWindowToolsMixin:
                 "buttons_widget": buttons_widget,
             }
 
-            for key in tool_keys:
+            for button_index, key in enumerate(tool_keys):
                 btn = self._make_tool_button(cat_key, key)
                 if btn:
                     btn.setMinimumWidth(0)
                     btn.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-                    buttons_layout.addWidget(btn)
+                    if plugins:
+                        buttons_layout.addWidget(btn, button_index // columns, button_index % columns)
+                    else:
+                        buttons_layout.addWidget(btn)
                     self.tool_widgets[cat_key]["buttons"].append(btn)
 
-            buttons_layout.addStretch(1)
-            layout.addWidget(col, category_index // 3, category_index % 3)
+            if plugins:
+                buttons_layout.setRowStretch((len(tool_keys) + columns - 1) // columns, 1)
+                layout.addWidget(col, category_index // 3, 0, 1, 3)
+            else:
+                buttons_layout.addStretch(1)
+                layout.addWidget(col, category_index // 3, category_index % 3)
+        layout.setRowStretch(0, 3)
+        if enabled_lua:
+            layout.setRowStretch(1, 1)
 
         self.stacked_widget.addWidget(menu_widget)
+        count = sum(len(data["buttons"]) for data in self.tool_widgets.values())
+        self.tool_count.setText(translator.get("workspace_tool_count", count=count))
+        self._filter_tools(self.search_bar.text())
 
     def _make_tool_button(self, cat_key, tool_key):
         if cat_key == "plugins":
             lua_p = next((p for p in self.lua_plugins if p.name == tool_key), None)
             if lua_p:
                 btn = GlassButton(lua_p.name)
+                set_icon(btn, tool_icon(lua_p.name))
                 btn.setProperty("toolCard", True)
-                tooltip = f"{lua_p.description}\n[{lua_p.plugin_type}] v{lua_p.version} by {lua_p.author}"
+                tooltip = f"{lua_p.name}\n{lua_p.description}\nby {lua_p.author}"
                 btn.setToolTip(tooltip)
                 btn.clicked.connect(lambda _, p=lua_p: self._run_lua_plugin_dispatcher(p))
                 btn.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -212,13 +226,14 @@ class MainWindowToolsMixin:
             return None
 
         info = self.tool_registry.get(tool_key)
-        if not info:
+        if not info or not info.available:
             return None
         label = "Temporarily Unavailable" if info.disabled else translator.get(tool_key)
         btn = GlassButton(label)
+        set_icon(btn, tool_icon(tool_key, "code"))
         btn.setProperty("toolCard", True)
         tooltip_text = translator.get(info.desc) if info.desc else ""
-        btn.setToolTip(tooltip_text)
+        btn.setToolTip(f"{label}\n{tooltip_text}".rstrip())
         btn.setEnabled(not info.disabled)
         btn.clicked.connect(lambda _, t=tool_key: self._run_tool_dispatcher(t))
         return btn
@@ -236,7 +251,7 @@ class MainWindowToolsMixin:
             data["widget"].setVisible(any_visible)
 
     def _open_command_palette(self):
-        commands = [(translator.get(name), f"tool:{name}") for name in self.tool_registry]
+        commands = [(translator.get(name), f"tool:{name}") for name, spec in self.tool_registry.items() if spec.available]
         commands.extend(
             [
                 (translator.get("Smart Paste"), "action:smart_paste"),

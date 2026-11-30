@@ -1,5 +1,3 @@
-"""Safe process boundary and user-facing diagnostics for external tools."""
-
 from __future__ import annotations
 
 import os
@@ -23,7 +21,7 @@ _MAX_SECURITY_LOG_BYTES = 512 * 1024
 
 
 class ExternalToolError(RuntimeError):
-    """A normalized failure at the boundary of a non-Python executable."""
+
 
     def __init__(
         self,
@@ -64,7 +62,7 @@ def _path_from_command(command: Sequence[str | os.PathLike[str]]) -> Path:
 
 
 def _avast_block_recorded(executable: str | Path) -> bool:
-    """Check Avast Hardened Mode's bounded local log for this exact path."""
+
     if os.name != "nt":
         return False
     program_data = os.getenv("PROGRAMDATA", "").strip()
@@ -92,7 +90,7 @@ def normalize_external_tool_error(
     *,
     existed_before: bool = False,
 ) -> ExternalToolError:
-    """Classify an OS launch/access error without claiming every missing file is AV activity."""
+
     winerror = getattr(error, "winerror", None)
     text = str(error)
     folded = text.casefold()
@@ -125,7 +123,7 @@ def normalize_external_tool_error(
 
 
 def missing_after_verification(tool: str, executable: str | Path, operation: str) -> ExternalToolError:
-    """Report a verified/generated executable disappearing before its next use."""
+
     return ExternalToolError(
         tool,
         executable,

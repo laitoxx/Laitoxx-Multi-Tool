@@ -1,5 +1,3 @@
-"""Reusable TonAPI HTTP operations for gift resolution."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -37,7 +35,7 @@ class TonApiClientMixin:
         return data if isinstance(data, dict) else None
 
     def _graphql_lookup(self, metadata_url: str) -> dict[str, Any] | None:
-        # `condition` is an equality query over the indexed get_nft_data URL.
+
         query = """
         query GiftByMetadata($url: String!) {
           allGetNftData(first: 3, condition: {url: $url}) {

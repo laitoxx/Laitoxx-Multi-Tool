@@ -1,5 +1,3 @@
-"""Persistent health observations for username providers."""
-
 from __future__ import annotations
 
 import json
@@ -16,7 +14,7 @@ _UNHEALTHY = {"timeout", "network_error", "rate_limited", "waf_blocked", "error"
 
 
 class ProviderHealthStore:
-    """Track provider reliability without modifying the shipped database."""
+
 
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path or CACHE_DIR / "username_osint" / "provider_health.json")

@@ -1,5 +1,3 @@
-"""Adapt TONgue evidence reports to the shared graph model."""
-
 from __future__ import annotations
 
 import json
@@ -20,7 +18,7 @@ _GRAPH_PREFIXES = {
 
 
 def _canonical_graph_id(node_id: str, entity_type: str = "") -> str:
-    """Give primary wallet evidence the same identifiers as recursive evidence."""
+
     if any(node_id.startswith(f"{prefix}:") for prefix in _GRAPH_PREFIXES):
         return node_id
     prefix = {
@@ -40,7 +38,7 @@ def _canonical_graph_id(node_id: str, entity_type: str = "") -> str:
 
 
 def _merge_primary_evidence(report: dict[str, Any], primary: Mapping[str, Any]) -> None:
-    """Keep wallet transactions visible when a recursive investigation is enabled."""
+
     target_graph = report.setdefault("graph", {"nodes": [], "edges": []})
     target_nodes = target_graph.setdefault("nodes", [])
     target_edges = target_graph.setdefault("edges", [])
@@ -76,6 +74,7 @@ def _merge_primary_evidence(report: dict[str, Any], primary: Mapping[str, Any]) 
             str(row.get("source") or row.get("source_id") or ""),
             str(row.get("target") or row.get("target_id") or ""),
             str(row.get("relation") or row.get("kind") or row.get("label") or ""),
+            str((row.get("details") or {}).get("jetton_master") or ""),
         )
         for row in target_edges
         if isinstance(row, Mapping)
@@ -88,7 +87,7 @@ def _merge_primary_evidence(report: dict[str, Any], primary: Mapping[str, Any]) 
         source_id = node_ids.get(raw_source, _canonical_graph_id(raw_source))
         target_id = node_ids.get(raw_target, _canonical_graph_id(raw_target))
         relation = str(source.get("relation") or source.get("kind") or source.get("label") or "RELATED_TO")
-        signature = (source_id, target_id, relation)
+        signature = (source_id, target_id, relation, str((source.get("details") or {}).get("jetton_master") or ""))
         if not raw_source or not raw_target or signature in signatures:
             continue
         row = dict(source)
@@ -159,7 +158,7 @@ def _stringify_metadata(value: Any) -> dict[str, str]:
 
 
 def report_to_graph(report: Mapping[str, Any], max_nodes: int = 600, max_edges: int = 1400) -> tuple[Graph, int, int]:
-    """Convert TONgue evidence to the editor model with a crash-safe projection."""
+
     source = report.get("graph") or {}
     raw_nodes = [row for row in source.get("nodes", []) if isinstance(row, Mapping)]
     raw_edges = [row for row in source.get("edges", []) if isinstance(row, Mapping)]
@@ -218,15 +217,15 @@ def report_to_graph(report: Mapping[str, Any], max_nodes: int = 600, max_edges: 
         graph.add_node(node)
         nodes[source_id] = node
 
-    seen_edges: set[tuple[str, str, str]] = set()
+    seen_edges: set[tuple[str, str, str, str]] = set()
     kept_edge_count = 0
     for row in raw_edges:
         if kept_edge_count >= max_edges:
             break
         source_id = str(row.get("source") or row.get("source_id") or "")
         target_id = str(row.get("target") or row.get("target_id") or "")
-        relation = str(row.get("relation") or row.get("label") or "RELATED_TO")
-        signature = (source_id, target_id, relation)
+        relation = str(row.get("relation") or row.get("kind") or row.get("label") or "RELATED_TO")
+        signature = (source_id, target_id, relation, str((row.get("details") or {}).get("jetton_master") or ""))
         if source_id not in kept_ids or target_id not in kept_ids or signature in seen_edges:
             continue
         seen_edges.add(signature)

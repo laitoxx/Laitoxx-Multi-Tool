@@ -1,5 +1,3 @@
-"""Export adapters for crawler reports."""
-
 from __future__ import annotations
 
 import html
@@ -11,7 +9,7 @@ from .models import CrawlReport
 
 
 def export_crawl_report(report: CrawlReport, path: str | Path) -> Path:
-    """Export a crawler report based on the destination extension."""
+
 
     destination = Path(path)
     suffix = destination.suffix.casefold()

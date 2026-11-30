@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -19,13 +18,16 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .graph_controls import GradientButton
 from .graph_node_dialog import _dialog_ss, _field_label
 from .graph_ui_style import *  # noqa: F403
+from .icon_label import IconLabel
 
 
 class ShortestPathDialog(QDialog):
-    """Dialog to pick source and target nodes for shortest path."""
+
 
     def __init__(self, parent=None, nodes=None):
         super().__init__(parent)
@@ -38,7 +40,7 @@ class ShortestPathDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        hdr = QLabel("\u26d3  Shortest Path")
+        hdr = IconLabel("Shortest Path", name="graph")
         hdr.setStyleSheet(
             f"font-size: 16px; font-weight: 700; color: {_ACCENT};"
             f" padding-bottom: 6px; border-bottom: 1px solid {_BORDER};"
@@ -68,17 +70,12 @@ class ShortestPathDialog(QDialog):
         return self.source_combo.currentData(), self.target_combo.currentData()
 
 
-# ===========================================================================
-# Centrality Dialog (M4)
-# ===========================================================================
-
-
 class CentralityDialog(QDialog):
-    """Dialog to pick centrality metric."""
+
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Centrality Analysis")
+        self.setWindowTitle(translator.get("ge_centrality_title"))
         self.setMinimumWidth(360)
         self.setStyleSheet(_dialog_ss())
 
@@ -86,14 +83,14 @@ class CentralityDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        hdr = QLabel("\u25c9  Centrality Analysis")
+        hdr = IconLabel(translator.get("ge_centrality_title"), name="graph")
         hdr.setStyleSheet(
             f"font-size: 16px; font-weight: 700; color: {_ACCENT};"
             f" padding-bottom: 6px; border-bottom: 1px solid {_BORDER};"
         )
         layout.addWidget(hdr)
 
-        desc = QLabel("Resize nodes proportionally to their centrality score.")
+        desc = QLabel(translator.get("ge_centrality_desc"))
         desc.setWordWrap(True)
         desc.setStyleSheet(f"color: {_TEXT_SEC}; font-size: 12px;")
         layout.addWidget(desc)
@@ -101,11 +98,11 @@ class CentralityDialog(QDialog):
         form = QFormLayout()
         form.setSpacing(8)
         self.metric_combo = QComboBox()
-        self.metric_combo.addItem("Degree Centrality", "degree")
-        self.metric_combo.addItem("Betweenness Centrality", "betweenness")
-        self.metric_combo.addItem("Closeness Centrality", "closeness")
-        self.metric_combo.addItem("Eigenvector Centrality", "eigenvector")
-        form.addRow(_field_label("Metric"), self.metric_combo)
+        self.metric_combo.addItem(translator.get("ge_metric_degree"), "degree")
+        self.metric_combo.addItem(translator.get("ge_metric_betweenness"), "betweenness")
+        self.metric_combo.addItem(translator.get("ge_metric_closeness"), "closeness")
+        self.metric_combo.addItem(translator.get("ge_metric_eigenvector"), "eigenvector")
+        form.addRow(_field_label(translator.get("ge_metric_label")), self.metric_combo)
         layout.addLayout(form)
 
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -117,15 +114,10 @@ class CentralityDialog(QDialog):
         return self.metric_combo.currentData()
 
 
-# ===========================================================================
-# Timeline Slider Widget (M5)
-# ===========================================================================
-
-
 class TimelineSlider(QWidget):
-    """Dual date picker for temporal graph filtering."""
 
-    range_changed = pyqtSignal(str, str)  # start_iso, end_iso
+
+    range_changed = pyqtSignal(str, str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -133,7 +125,7 @@ class TimelineSlider(QWidget):
         layout.setContentsMargins(0, 2, 0, 2)
         layout.setSpacing(8)
 
-        lbl = QLabel("\U0001f550 Timeline:")
+        lbl = IconLabel("Timeline:", name="clock")
         lbl.setStyleSheet(f"color: {_TEXT_SEC}; font-size: 11px; font-weight: 600;")
         layout.addWidget(lbl)
 
@@ -146,7 +138,7 @@ class TimelineSlider(QWidget):
         self._from.dateChanged.connect(self._emit_range)
         layout.addWidget(self._from)
 
-        dash = QLabel("\u2014")
+        dash = QLabel("-")
         dash.setStyleSheet(f"color: {_ACCENT}; font-size: 13px;")
         layout.addWidget(dash)
 

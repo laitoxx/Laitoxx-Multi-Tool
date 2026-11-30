@@ -1,5 +1,3 @@
-"""Persist public gift identities and correlation observations."""
-
 from __future__ import annotations
 
 import json
@@ -89,7 +87,7 @@ class GiftEvidenceMixin:
         source: str,
         evidence: Sequence[str],
     ) -> dict[str, Any] | None:
-        """Persist a public identity state and return the superseded state."""
+
         if not collectible_id or not public_identity:
             return None
         now = utc_now_iso()

@@ -1,5 +1,3 @@
-"""Application service for image steganography and steganalysis."""
-
 from __future__ import annotations
 
 import hashlib
@@ -75,7 +73,7 @@ class SteganographyService:
         try:
             payload, encrypted = unpack_method_payload(data, method)
         except ValueError:
-            # Compatibility with images produced before the method envelope.
+            # I retain decoding for images written before the versioned method envelope.
             return decrypt(data, password) if password else data
         if encrypted and not password:
             raise ValueError(f"{method} payload is encrypted; enter the password")

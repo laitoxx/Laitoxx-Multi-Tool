@@ -1,5 +1,3 @@
-"""Normalize NFT metadata from TON provider payloads."""
-
 from __future__ import annotations
 
 import re
@@ -48,7 +46,7 @@ def nft_metadata_bundle(item: Mapping[str, Any], context: Mapping[str, Any]) -> 
 
 
 def exact_gift_slug_from_metadata(bundle: Mapping[str, Any]) -> str | None:
-    # Prefer explicit Telegram collectible links; they are much stronger than a generic "slug" field.
+
     for value in iter_key_values(bundle, {"external_url", "url", "uri", "link"}):
         text = str(value or "")
         if "t.me/nft/" in text.lower() or "tg://nft" in text.lower():

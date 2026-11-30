@@ -1,12 +1,3 @@
-"""
-theme_editor.py - Modern Theme Editor for LAITOXX.
-
-Layout (3-panel monolithic window):
-  Left: searchable element list grouped by category
-  Center: custom color picker (hue wheel + SV square + hex input + alpha slider)
-  Right: preset themes, contrast indicator, color history, glow/glass settings
-"""
-
 from __future__ import annotations
 
 import colorsys
@@ -30,7 +21,6 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPushButton,
     QScrollArea,
     QSlider,
     QTabWidget,
@@ -41,6 +31,7 @@ from PyQt6.QtWidgets import (
 from laitoxx.core.localization.i18n import translator
 from laitoxx.core.settings.theme import DEFAULT_THEME, save_theme_to_resources
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 from laitoxx.interfaces.gui.theme_widgets import (
     _AlphaBar,
     _build_dialog_ss,
@@ -73,7 +64,7 @@ _TEXT = "#f1f0ff"
 
 _TEXT_DIM = "#6b6580"
 
-_NON_COLOR_KEYS = {"style_mode", "font_family", "font_size", "radius_delta", "edge_width", "edge_style", "material"}
+_NON_COLOR_KEYS = {"schema_version", "style_mode", "font_family", "code_font_family", "font_size", "radius_delta", "edge_width", "edge_style", "material"}
 
 _GROUPS: dict[str, list[str]] = {
     "te_group_buttons": [

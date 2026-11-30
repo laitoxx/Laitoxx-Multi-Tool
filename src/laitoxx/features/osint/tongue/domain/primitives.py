@@ -1,5 +1,3 @@
-"""Pure normalization and serialization helpers for TON investigations."""
-
 from __future__ import annotations
 
 import hashlib
@@ -60,7 +58,7 @@ def jsonable(value: Any) -> Any:
 
 
 def flatten_text(value: Any, max_depth: int = 5) -> str:
-    """Extract human-readable strings from nested decoded payloads/metadata."""
+
     found: list[str] = []
 
     def walk(obj: Any, depth: int) -> None:
@@ -83,7 +81,7 @@ def flatten_text(value: Any, max_depth: int = 5) -> str:
                 walk(item, depth + 1)
 
     walk(value, 0)
-    # Stable de-duplication
+
     unique = list(dict.fromkeys(found))
     return " | ".join(unique)
 
@@ -96,7 +94,7 @@ def extract_comment(message: Mapping[str, Any] | None) -> str:
     text = flatten_text(decoded)
     if text:
         return text[:500]
-    # Some deployments/versions may expose a decoded field directly.
+
     text = flatten_text(message.get("decoded"))
     return text[:500]
 
@@ -123,8 +121,3 @@ def tx_succeeded(tx: Mapping[str, Any]) -> bool:
 
 def repeated_params(name: str, values: Iterable[str]) -> list[tuple[str, str]]:
     return [(name, str(v)) for v in values]
-
-
-# ---------------------------------------------------------------------------
-# HTTP client with rate limiting and raw evidence preservation
-# ---------------------------------------------------------------------------

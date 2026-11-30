@@ -1,26 +1,3 @@
-"""
-Web Security Tools - four passive checks bundled in one module.
-
-Checks
-------
-1. SSL/TLS Checker        - cert expiry, chain, cipher, protocol version
-2. CORS Checker           - misconfigured Access-Control-Allow-Origin
-3. Open Redirect Scanner  - common redirect parameters probed with sentinel
-4. Security Headers       - CSP, HSTS, X-Frame-Options, etc. with grading
-
-GUI  → web_security_tools({"check": "ssl",      "url": "https://example.com"})
-       web_security_tools({"check": "cors",     "url": "https://example.com"})
-       web_security_tools({"check": "redirect", "url": "https://example.com"})
-       web_security_tools({"check": "headers",  "url": "https://example.com"})
-       web_security_tools({"check": "all",      "url": "https://example.com"})
-CLI  → web_security_tools()
-
-Network: all HTTP requests go through aiohttp + NetworkManager proxy.
-         SSL check uses raw socket (loopback-only guard allows it since
-         it connects to a resolved IP literal after DNS, but we bypass
-         the DNS guard for TLS checks by resolving via proxy session first).
-"""
-
 import asyncio
 from urllib.parse import urlencode, urlparse
 
@@ -248,26 +225,26 @@ def web_security_tools(data=None):
         url = data.get("url", "").strip()
         check = data.get("check", "all").lower()
     else:
-        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Web Security Tools\n")
+        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Web Security Tools\n")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}1{Color.DARK_GRAY}]{Color.DARK_RED} SSL/TLS Checker")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}2{Color.DARK_GRAY}]{Color.DARK_RED} CORS Checker")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}3{Color.DARK_GRAY}]{Color.DARK_RED} Open Redirect Scanner")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}4{Color.DARK_GRAY}]{Color.DARK_RED} Security Headers")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}5{Color.DARK_GRAY}]{Color.DARK_RED} Run all checks\n")
 
-        sel = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Select check: ").strip()
+        sel = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Select check: ").strip()
         check = {"1": "ssl", "2": "cors", "3": "redirect", "4": "headers"}.get(sel, "all")
 
         url = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Enter target URL: {Color.RESET}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Enter target URL: {Color.RESET}"
         ).strip()
 
     if not url:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No URL provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No URL provided.")
         return
 
     url = _ensure_scheme(url)
-    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Target: {Color.WHITE}{url}\n")
+    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Target: {Color.WHITE}{url}\n")
 
     if check == "all":
         for fn in _CHECK_MAP.values():
@@ -277,4 +254,4 @@ def web_security_tools(data=None):
     else:
         _fail(f"Unknown check '{check}'. Use: ssl, cors, redirect, headers, all.")
 
-    print(f"\n{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Web security check complete.")
+    print(f"\n{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Web security check complete.")

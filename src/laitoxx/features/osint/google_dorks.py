@@ -1,5 +1,3 @@
-"""Declarative Google dork operator catalogue."""
-
 OPERATORS = {
     "1": {
         "name": "site",

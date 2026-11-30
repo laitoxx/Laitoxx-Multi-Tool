@@ -45,9 +45,8 @@ class AdvancedWebScanner(
         return bool(values.get(option, True))
 
     def _dns_lookup(self, target: Target) -> ProviderResult:
-        # Keep provider monkeypatches/plugins written for the original two-
-        # argument API compatible while using consensus in the built-in
-        # provider.
+
+
         parameters = inspect.signature(providers.dns).parameters
         if "consensus" in parameters:
             return providers.dns(
@@ -101,11 +100,10 @@ class AdvancedWebScanner(
             )
             self._merge_local(report, providers.dns_misconfigurations(domain, cname_targets))
 
-        # Resolve ownership/routing first.  Shared edge providers are kept on the
-        # graph, but not treated as the target's own exposed infrastructure.
-        # Only authoritative current A/AAAA answers are eligible for active IP
-        # enrichment.  Passive sources (urlscan, OTX, VT, HackerTarget) remain
-        # evidence in the report but must never displace live DNS addresses.
+
+        # I use current A/AAAA records for active IP enrichment and retain passive records as historical evidence.
+
+
         root_domain = urlparse(target.value).hostname if target.kind == "url" else target.value
         current_ips = self._current_dns_ips(report, {root_domain})[: self.options.max_ip_pivots]
         if target.kind in {"domain", "url"} and current_ips:
@@ -125,8 +123,7 @@ class AdvancedWebScanner(
             )
             self._run_ip_domain_discovery(report, allowed_ips)
 
-        # Recheck observed hostnames against current DNS before strengthening a
-        # historical/observed relationship.
+
         self._verify_observed_hostnames(report)
         self._recurse_domains(report, target, enriched_ips=set(current_ips))
 
@@ -146,8 +143,7 @@ class AdvancedWebScanner(
             self._run_shodan_contextual_enrichment(report, target)
         self._reconcile_exposure_states(report)
 
-        # Scanner findings and passive sources frequently describe the same
-        # CVE. Merge them before advisory enrichment so no evidence is lost.
+
         self._deduplicate(report)
         if self._enrichment_enabled("technology_identity"):
             technology.normalize_technologies(report)

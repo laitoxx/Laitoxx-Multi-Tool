@@ -1,4 +1,3 @@
-"""Focused behavior slice for NetworkInfoWindow."""
 # ruff: noqa: F405
 
 from .network_info_window_context import *  # noqa: F403
@@ -6,12 +5,15 @@ from .network_info_window_context import *  # noqa: F403
 
 class NetworkInfoWindowMixin3:
     def _handle_output(self, text: str):
-        # Auto-scroll prep
+        if self.mode == "website":
+            return
+        self._raw_output = getattr(self, "_raw_output", "") + text
+
         scrollbar = self.console_output.verticalScrollBar()
         was_at_bottom = scrollbar.value() == scrollbar.maximum()
 
-        # Parse Terminal Output to Normalized HTML
-        text = text.replace("\x1b[0m", "")  # Just in case there are stray ANSI codes
+
+        text = text.replace("\x1b[0m", "")
         lines = text.split("\n")
 
         for line in lines:
@@ -19,7 +21,7 @@ class NetworkInfoWindowMixin3:
             if not line:
                 continue
 
-            # Headers
+
             if line.startswith("┌─["):
                 header = line.replace("┌─[", "").split("]")[0].strip()
                 self.console_output.append(
@@ -27,7 +29,7 @@ class NetworkInfoWindowMixin3:
                 )
                 continue
 
-            # Map Coordinate parsing logic (For IP and MAC)
+
             if self.mode in ("ip", "mac"):
                 if line.startswith("APPLE_WLOC_DATA:"):
                     try:
@@ -64,7 +66,7 @@ class NetworkInfoWindowMixin3:
                     except ValueError:
                         pass
 
-            # Properties
+
             if line.startswith("│"):
                 parts = line.split(":", 1)
                 if len(parts) == 2:
@@ -82,10 +84,10 @@ class NetworkInfoWindowMixin3:
                         if match:
                             self.country_code = match.group(1)
 
-                    # Ping table specific logic
+
                     if "Location (Network)" in key and "Avg Ping" in val:
                         self.console_output.append(
-                            "<div style='color: #00ffcc; font-weight: bold; margin-top: 10px; margin-bottom: 5px;'>🌍 Globalping Results:</div>"
+                            "<div style='color: #00ffcc; font-weight: bold; margin-top: 10px; margin-bottom: 5px;'> Globalping Results:</div>"
                         )
                         continue
 
@@ -122,7 +124,7 @@ class NetworkInfoWindowMixin3:
                         self.console_output.append(html_row)
                         continue
 
-                    # Apply colors based on value context
+
                     val_color = "#e0e0e0"
                     self.console_output.append(
                         f"<span style='color: #8ab4f8;'><b>{key}</b></span> &nbsp; <span style='color: {val_color};'>{val}</span>"
@@ -131,21 +133,38 @@ class NetworkInfoWindowMixin3:
                     self.console_output.append(f"<span style='color: #cccccc;'>{line.replace('│', '').strip()}</span>")
                 continue
 
-            # Ignore closing borders
+
             if line.startswith("└─") or line.startswith("╔═") or line.startswith("║") or line.startswith("╚═"):
                 continue
 
-            # Default text
+
             self.console_output.append(f"<span style='color: #bbbbbb;'>{line}</span>")
 
-        # Auto-scroll to bottom
+
         if was_at_bottom:
             scrollbar.setValue(scrollbar.maximum())
 
     def _on_search_finished(self):
         self.search_btn.setEnabled(True)
-        self.console_output.append("<br><span style='color: #55ff55;'>[✓] Analysis complete.</span>")
+        self.console_output.append("<br><span style='color: #55ff55;'>[OK] Analysis complete.</span>")
 
-        # If in website mode, or if lat/lon failed to parse, stop the progress animation
+
         if self.mode == "website" or getattr(self, "lat", 0.0) == 0.0:
             self.progress_bar.setVisible(False)
+
+    def _build_report(self):
+        from laitoxx.app.reporting import data_report
+
+        if self.mode == "website":
+            if not self._domain_report:
+                return None
+            payload = dict(self._domain_report)
+            if getattr(self, "_subdomain_report", None) is not None:
+                payload["subdomains"] = self._subdomain_report.to_dict()
+            return data_report("domain_intel", payload)
+        output = getattr(self, "_raw_output", "")
+        if not output.strip():
+            return None
+        payload = {"input": self._report_target, "output": output, "wloc": getattr(self, "wloc_data", None) or []}
+        return data_report("check_ip" if self.mode == "ip" else "mac_lookup", payload)
+

@@ -10,6 +10,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 from .dialog_helpers import open_file as _open_file
 
@@ -22,17 +24,13 @@ class JwtAnalyzerDialog(QDialog):
         self.tool_name = tool_name
         layout = QVBoxLayout(self)
 
-        info = QLabel(
-            "Paste a JWT token to decode its header and payload,\n"
-            "or select 'Crack' mode to brute-force the HMAC secret via a wordlist.\n"
-            "Supported: HS256, HS384, HS512."
-        )
+        info = QLabel(translator.get("jwt_dialog_hint"))
         info.setWordWrap(True)
         layout.addWidget(info)
 
         self.mode_combo = QComboBox()
-        self.mode_combo.addItem("Analyze (decode & inspect)", "analyze")
-        self.mode_combo.addItem("Crack (wordlist brute-force)", "crack")
+        self.mode_combo.addItem(translator.get("jwt_mode_analyze"), "analyze")
+        self.mode_combo.addItem(translator.get("jwt_mode_crack"), "crack")
         self.mode_combo.currentIndexChanged.connect(self._toggle_wordlist)
         layout.addWidget(self.mode_combo)
 
@@ -41,12 +39,12 @@ class JwtAnalyzerDialog(QDialog):
         self.token_input.setPlaceholderText("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
         form.addRow("JWT Token:", self.token_input)
 
-        self._wordlist_row_label = QLabel("Wordlist:")
+        self._wordlist_row_label = QLabel(translator.get("jwt_wordlist"))
         self._wordlist_row_widget = QWidget()
         wl_layout = QHBoxLayout(self._wordlist_row_widget)
         wl_layout.setContentsMargins(0, 0, 0, 0)
         self.wordlist_input = QLineEdit()
-        self.wordlist_input.setPlaceholderText("Path to wordlist file")
+        self.wordlist_input.setPlaceholderText(translator.get("jwt_wordlist_hint"))
         browse = QPushButton("Browse")
         browse.clicked.connect(self._browse)
         wl_layout.addWidget(self.wordlist_input)

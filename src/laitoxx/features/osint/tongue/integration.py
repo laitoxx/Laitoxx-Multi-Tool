@@ -1,5 +1,3 @@
-"""Merge resolved on-chain gift identity into an investigation report."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -9,7 +7,7 @@ from .chain_resolver import GiftChainResolution
 
 
 def _attach_chain_resolution(report: dict[str, Any], resolution: GiftChainResolution) -> None:
-    """Attach explicit hosted/exported state and its contracts to a report."""
+
     chain = resolution.to_dict()
     report["chain_resolution"] = chain
     summary = report.setdefault("summary", {})

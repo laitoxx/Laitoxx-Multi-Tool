@@ -1,4 +1,3 @@
-"""Focused behavior slice for ImageSearchWindow."""
 # ruff: noqa: F405
 
 from .image_search_window_context import *  # noqa: F403
@@ -18,14 +17,15 @@ class ImageSearchWindowMixin4:
             )
             return
         try:
-            pil = Image.open(path)
-            pil.load()
+            with Image.open(path) as source:
+                source.load()
+                pil = source.copy()
         except Exception as e:
             QMessageBox.critical(self, _t("error", "Error"), str(e))
             return
 
         self._file_path = path
-        self._pil_original = pil.copy()
+        self._pil_original = pil
         self._pil_edited = pil.copy()
         self._hashes = {}
         self._search_urls = {}
@@ -77,6 +77,8 @@ class ImageSearchWindowMixin4:
         self._add_result_widget(wrapper)
 
     def _start_search(self) -> None:
+        if self._task_running("search"):
+            return
         if not self._pil_original:
             QMessageBox.information(
                 self,
@@ -115,15 +117,10 @@ class ImageSearchWindowMixin4:
         prog_lbl.setStyleSheet(f"color: {c['text_sec']}; padding: 8px;")
         self._add_result_widget(prog_lbl)
 
-        self._search_thread = QThread()
-        self._search_worker = SearchWorker(self._pil_original, selected)
-        self._search_worker.moveToThread(self._search_thread)
-        self._search_thread.started.connect(self._search_worker.run)
-        self._search_worker.finished.connect(self._on_search_done)
-        self._search_worker.error.connect(self._on_search_error)
-        self._search_worker.finished.connect(self._search_thread.quit)
-        self._search_worker.error.connect(self._search_thread.quit)
-        self._search_thread.start()
+        self._start_task(
+            "search", SearchWorker(self._pil_original.copy(), selected),
+            result=self._on_search_done, error=self._on_search_error,
+        )
 
     def _on_search_error(self, msg: str) -> None:
         if self._search_btn:
@@ -209,13 +206,7 @@ class ImageSearchWindowMixin4:
         )
         copy_btn.setFixedSize(28, 28)
         copy_btn.setToolTip(_t("is_copy_link_tooltip", "Copy link"))
-        copy_btn.clicked.connect(
-            lambda _, u=url: (
-                QApplication.clipboard().setText(u),
-                copy_btn.setText("✓"),
-                QTimer.singleShot(1500, lambda: copy_btn.setText("⎘")),
-            )
-        )
+        self._wire_copy_button(copy_btn, url)
         lay.addWidget(copy_btn)
         return card
 

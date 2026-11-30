@@ -1,5 +1,3 @@
-"""Stable provider API delegating to focused network adapters."""
-
 from __future__ import annotations
 
 from typing import Any

@@ -1,5 +1,3 @@
-"""Central definitions for immutable assets and writable runtime data."""
-
 from __future__ import annotations
 
 import os
@@ -35,7 +33,7 @@ TOS_FILE = SETTINGS_DIR / "tos_accepted.txt"
 LUA_PLUGIN_SETTINGS_FILE = SETTINGS_DIR / "lua_plugins.json"
 OSINT_CACHE_FILE = CACHE_DIR / "osint.sqlite"
 
-# Immutable packaged assets remain inside the installation tree.
+
 RESOURCES_DIR = PROJECT_ROOT / "resources"
 ICONS_DIR = RESOURCES_DIR / "icons"
 BUNDLED_THEMES_DIR = RESOURCES_DIR / "themes"
@@ -45,7 +43,7 @@ DEFAULT_BG_FILE = BUNDLED_BACKGROUND_DIR / "background0.gif"
 
 
 def ensure_runtime_dirs() -> None:
-    """Create every application-owned writable directory."""
+
     for directory in (
         SETTINGS_DIR,
         CACHE_DIR,

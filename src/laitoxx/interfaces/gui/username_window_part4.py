@@ -98,6 +98,18 @@ class UsernameOsintMixin4:
                 if path and os.path.exists(path):
                     self._avatar_paths[r.site_name] = path
 
+    def _cancel_account_correlation(self):
+        if self._correlation_worker:
+            worker = self._correlation_worker
+            worker.requestInterruption()
+            for signal in (worker.completed, worker.failed):
+                try:
+                    signal.disconnect()
+                except (TypeError, RuntimeError):
+                    pass
+            stop_and_detach_thread(worker)
+            self._correlation_worker = None
+
     def _show_account_correlation(self):
         found = [result for result in self._results if result.is_found]
         if len(found) < 2:
@@ -123,34 +135,35 @@ class UsernameOsintMixin4:
         QMessageBox.warning(self, _t("osint_accounts_compare", "Compare Accounts"), message)
 
     def _on_correlation_ready(self, comparisons, avatar_paths):
+        if self.sender() is not None and self.sender() is not self._correlation_worker:
+            return
+        self._account_comparisons = comparisons
         self._avatar_paths.update(avatar_paths)
         self._btn_correlate.setText(_t("osint_accounts_compare", "Compare Accounts"))
         self._btn_correlate.setEnabled(True)
         self._correlation_worker = None
         lines = [
             "Account correlation",
-            "Same username is treated only as a weak clue. Avatar evidence is used when a site exposes it.",
+            "Scores measure public association, not identity probability. Explicit profile links carry most weight.",
             "",
         ]
+        if comparisons and comparisons[0].get("coverage"):
+            lines.append("Comparison coverage: " + str(comparisons[0]["coverage"]))
+            lines.append("")
         for item in comparisons:
             first = item["first"]
             second = item["second"]
-            has_avatar_evidence = bool(first.get("avatar_hash") and second.get("avatar_hash"))
             score = item["score"]
-            if not has_avatar_evidence:
-                verdict = "INSUFFICIENT EVIDENCE - do not assume these are the same person"
-            elif score >= 60:
-                verdict = "LIKELY SAME PERSON"
-            elif score <= 48:
-                verdict = "LIKELY DIFFERENT PEOPLE"
-            else:
-                verdict = "UNCERTAIN"
+            verdict = item.get("verdict", "insufficient_evidence").replace("_", " ").upper()
             lines.extend(
                 (
                     f"{first['platform']}  ↔  {second['platform']}",
                     f"Verdict: {verdict}",
                     f"Correlation score: {score}/100",
                     "Signals: " + "; ".join(item.get("reasons", [])),
+                    "Conflicts: " + "; ".join(item.get("conflicts", [])),
+                    "Sources: " + "; ".join(first.get("provenance", []) + second.get("provenance", [])),
+                    item.get("limitations", ""),
                     "",
                 )
             )
@@ -212,6 +225,11 @@ class UsernameOsintMixin4:
                     "response_ms": round(result.response_time_ms),
                     "evidence": "; ".join(result.evidence),
                     "error": result.error_message or "",
+                    "observed_username": result.observed_username,
+                    "account_id": result.account_id,
+                    "display_name": result.display_name,
+                    "profile_links": "; ".join(result.profile_links),
+                    "profile_evidence": "; ".join(result.profile_evidence),
                 }
                 for result in self._results
             ]
@@ -226,6 +244,8 @@ class UsernameOsintMixin4:
                         "total": len(self._results),
                         "database": self._db.health_summary(),
                         "results": rows,
+                        "account_correlations": getattr(self, "_account_comparisons", []),
+                        "confidence_scope": "Account existence only; identity is assessed separately",
                     },
                 )
             elif path.endswith(".csv"):
@@ -243,6 +263,7 @@ class UsernameOsintMixin4:
                         "response_ms",
                         "evidence",
                         "error",
+                        "observed_username", "account_id", "display_name", "profile_links", "profile_evidence",
                     ],
                     rows,
                 )
@@ -277,7 +298,7 @@ class UsernameOsintMixin4:
         for r in found:
             cat = r.category
             if cat not in cat_nodes:
-                cn = Node.from_type(f"{CATEGORY_ICONS.get(cat, '')} {cat.capitalize()}", "Category")
+                cn = Node.from_type(cat.capitalize(), "Category")
                 cn.description = f"Category: {cat}"
                 graph.add_node(cn)
                 graph.add_edge(
@@ -295,6 +316,10 @@ class UsernameOsintMixin4:
             sn.description = r.url
             sn.metadata = {
                 "url": r.url,
+                "username": r.observed_username or username,
+                "account_id": r.account_id,
+                "identity_status": "unresolved",
+                "profile_links": "; ".join(r.profile_links),
                 "profile_url": r.profile_url or "",
                 "verdict": r.status,
                 "confidence": f"{r.confidence_pct}%",
@@ -314,15 +339,15 @@ class UsernameOsintMixin4:
 
         for v in self._nickname_variants[:10]:
             if v.lower() != username.lower():
-                an = Node.from_type(f"@{v}", "AltAccount")
-                an.description = f"Possible alt: {v}"
+                an = Node.from_type(f"@{v}", "Username")
+                an.description = f"Generated search variant, unverified: {v}"
                 graph.add_node(an)
                 graph.add_edge(
                     Edge(
                         central.id,
                         an.id,
-                        label="alt",
-                        edge_type="AltAccountOf",
+                        label="search variant (unverified)",
+                        edge_type="RelatedTo",
                         mermaid_line="-.->",
                     )
                 )
@@ -336,7 +361,7 @@ class UsernameOsintMixin4:
             idx = editor._dir_combo.findText(graph.direction)
             if idx >= 0:
                 editor._dir_combo.setCurrentIndex(idx)
-            # Defer refresh so WebEngine has time to initialize after show()
+
             QTimer.singleShot(150, editor._refresh_all)
             editor.exec()
         except Exception as e:
@@ -347,7 +372,5 @@ class UsernameOsintMixin4:
         for thread, worker in list(self._recheck_jobs):
             stop_and_detach_thread(thread, worker)
         self._recheck_jobs.clear()
-        if self._correlation_worker and self._correlation_worker.isRunning():
-            stop_and_detach_thread(self._correlation_worker)
-            self._correlation_worker = None
+        self._cancel_account_correlation()
         super().closeEvent(event)

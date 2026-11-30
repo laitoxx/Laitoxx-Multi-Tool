@@ -13,15 +13,7 @@ from .worker_io import (
     stop_and_detach_thread as stop_and_detach_thread,
 )
 
-# Global registry to keep references to stopped threads until they finish
-# naturally, preventing "QThread: Destroyed while thread is still running" crashes.
-# ---------------------------------------------------------------------------
-# Thread-local input override
-# ---------------------------------------------------------------------------
-# Each worker thread stores its input value here so that builtins.input can
-# be patched once globally and route to the correct per-thread value instead
-# of overwriting a shared global (which caused race conditions when two tools
-# ran concurrently).
+# I retain running threads until completion to prevent destruction during execution.
 from .worker_plugin import PluginExecutionMixin
 
 
@@ -29,7 +21,7 @@ class Worker(PluginExecutionMixin, QObject):
     finished = pyqtSignal()
     update = pyqtSignal(str)
     error = pyqtSignal(str)
-    graph_ready = pyqtSignal(str)  # emits graph file path
+    graph_ready = pyqtSignal(str)
 
     def __init__(
         self,
@@ -65,9 +57,6 @@ class Worker(PluginExecutionMixin, QObject):
         else:
             self._run_tool()
 
-    # ------------------------------------------------------------------
-    # Lua plugin runner
-    # ------------------------------------------------------------------
 
     def _run_lua_plugin(self):
         try:
@@ -80,6 +69,7 @@ class Worker(PluginExecutionMixin, QObject):
                 query=self.input_data or "",
                 output_callback=lambda msg: self._emit_update(msg),
                 graph_callback=lambda path: self.graph_ready.emit(path),
+                cancel_event=self._cancel_event,
             )
             if result:
                 self._emit_update(result)
@@ -89,9 +79,6 @@ class Worker(PluginExecutionMixin, QObject):
         finally:
             self.finished.emit()
 
-    # ------------------------------------------------------------------
-    # Tool runner
-    # ------------------------------------------------------------------
 
     def _run_tool(self):
         try:
@@ -118,7 +105,3 @@ class Worker(PluginExecutionMixin, QObject):
     def _run_with_input(self, func, input_data):
         with _InputOverride(input_data or ""):
             self._run_with_writer(func)
-
-    # ------------------------------------------------------------------
-    # Plugin runner
-    # ------------------------------------------------------------------

@@ -1,5 +1,3 @@
-"""Single localization service backed exclusively by JSON catalogs."""
-
 from __future__ import annotations
 
 import json
@@ -46,7 +44,8 @@ class Translator:
         value = TRANSLATIONS.get(self.lang, {}).get(key)
         if value is None:
             value = TRANSLATIONS.get("en", {}).get(key, key)
-        return value.format(**kwargs) if isinstance(value, str) else str(value)
+        text = value if isinstance(value, str) else str(value)
+        return text.format(**kwargs) if kwargs else text
 
 
 translator = Translator()

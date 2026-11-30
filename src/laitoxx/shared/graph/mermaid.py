@@ -1,5 +1,3 @@
-"""Generate Mermaid source for graph previews and exports."""
-
 from __future__ import annotations
 
 from laitoxx.shared.graph.model import SHAPE_ID_TO_TOKENS, Graph, Node

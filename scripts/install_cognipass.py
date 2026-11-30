@@ -1,5 +1,3 @@
-"""Build the pinned CogniPass source for the current CPU and install it locally."""
-
 from __future__ import annotations
 
 import argparse
@@ -10,10 +8,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.error
-import urllib.request
 import zipfile
 from pathlib import Path
+
+from requests import RequestException
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SOURCE_ROOT = PROJECT_ROOT / "src"
@@ -25,6 +23,7 @@ from laitoxx.core.external_tools import (  # noqa: E402
     normalize_external_tool_error,
     run_external_tool,
 )
+from laitoxx.core.settings.network_manager import NetworkManager, get_session  # noqa: E402
 
 COGNIPASS_REPOSITORY = "BadPrivacyclub/CogniPass"
 COGNIPASS_COMMIT = "1062c39102a8868e2a48a7496047eb24497d67bd"
@@ -36,10 +35,12 @@ ZIGLANG_PACKAGE = "ziglang==0.13.0.post1"
 
 
 def ensure_zig_toolchain() -> str:
-    """Install the supported bundled Zig toolchain when it is not available."""
+
     version_command = [sys.executable, "-m", "ziglang", "version"]
     probe = run_external_tool("Zig toolchain", version_command, capture_output=True, text=True)
     if probe.returncode != 0:
+        if NetworkManager.is_active():
+            raise RuntimeError("Install the Zig toolchain before enabling application proxy routing")
         print(f"Installing bundled Zig toolchain ({ZIGLANG_PACKAGE})...")
         run_external_tool(
             "Python package installer",
@@ -72,17 +73,17 @@ def _verified_archive_hash(path: Path) -> str:
 
 
 def _download_archive(destination: Path) -> None:
-    request = urllib.request.Request(
-        COGNIPASS_ARCHIVE_URL,
-        headers={"User-Agent": "Laitoxx-CogniPass-Builder/1.0"},
-    )
-    with urllib.request.urlopen(request, timeout=90) as response:  # noqa: S310
+    with get_session().get(COGNIPASS_ARCHIVE_URL, headers={"User-Agent": "Laitoxx-CogniPass-Builder/1.0"}, timeout=90, stream=True) as response:
+        response.raise_for_status()
         with destination.open("wb") as stream:
-            shutil.copyfileobj(response, stream)
+            for chunk in response.iter_content(1024 * 1024):
+                stream.write(chunk)
 
 
 def _clone_repository(destination: Path) -> Path:
-    """Clone through Git when Python's local TLS trust store rejects codeload."""
+    if NetworkManager.is_active():
+        raise RuntimeError("Git download fallback is disabled while proxy routing is active")
+
     run_external_tool(
         "Git",
         ["git", "clone", "--filter=blob:none", "--no-checkout", COGNIPASS_REPOSITORY_URL, str(destination)],
@@ -122,7 +123,7 @@ def _extract_safely(archive: Path, destination: Path) -> Path:
 
 
 def _apply_compatibility_patches(source_root: Path) -> list[str]:
-    """Keep CogniPass's 16 MiB I/O buffer without overflowing process stacks."""
+
     source = source_root / "src" / "main.zig"
     text = source.read_text(encoding="utf-8")
     original = """    var bw = std.io.BufferedWriter(16 * 1024 * 1024, @TypeOf(file.writer())){ .unbuffered_writer = file.writer() };
@@ -141,9 +142,9 @@ def _apply_compatibility_patches(source_root: Path) -> list[str]:
     raise RuntimeError("CogniPass buffered writer changed; refusing to apply an unsafe patch")
 
 
-def zig_build_command(source_root: Path, output_name: str = "cognipass") -> list[str]:
-    """Return the reproducible cpu-native build command used by both installers."""
-    del source_root  # The path is supplied as subprocess cwd, not as an argument.
+def zig_build_command(source_root: Path, output_name: str = "cognipass", cpu: str = "native") -> list[str]:
+
+    del source_root
     return [
         sys.executable,
         "-m",
@@ -152,7 +153,7 @@ def zig_build_command(source_root: Path, output_name: str = "cognipass") -> list
         "src/main.zig",
         "-O",
         "ReleaseFast",
-        "-mcpu=native",
+        f"-mcpu={cpu}",
         "-flto",
         "-fstrip",
         "--name",
@@ -161,7 +162,7 @@ def zig_build_command(source_root: Path, output_name: str = "cognipass") -> list
 
 
 def _probe_binary(binary: Path) -> None:
-    """Exercise one tiny deterministic generation; CogniPass has no read-only version flag."""
+
     with tempfile.TemporaryDirectory(prefix="laitoxx-cognipass-probe-") as temporary:
         probe_dir = Path(temporary)
         probe_name = "probe.txt"
@@ -185,7 +186,7 @@ def _probe_binary(binary: Path) -> None:
             raise RuntimeError(f"CogniPass failed its generation check: {detail}")
 
 
-def install_cognipass(destination: Path, archive: Path | None = None) -> Path:
+def install_cognipass(destination: Path, archive: Path | None = None, cpu: str = "native") -> Path:
     destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="laitoxx-cognipass-") as temporary:
@@ -204,7 +205,7 @@ def install_cognipass(destination: Path, archive: Path | None = None) -> Path:
             print(f"Downloading CogniPass source at {COGNIPASS_COMMIT[:12]}...")
             try:
                 _download_archive(local_archive)
-            except urllib.error.URLError as error:
+            except RequestException as error:
                 reason = getattr(error, "reason", None)
                 if isinstance(reason, OSError):
                     classified = normalize_external_tool_error(
@@ -236,8 +237,8 @@ def install_cognipass(destination: Path, archive: Path | None = None) -> Path:
                 source_root = _extract_safely(local_archive, temporary_path / "source")
         patches = _apply_compatibility_patches(source_root)
         version = ensure_zig_toolchain()
-        print(f"Building CogniPass with Zig {version}, ReleaseFast, native CPU and LTO...")
-        run_external_tool("Zig compiler", zig_build_command(source_root), cwd=source_root, check=True)
+        print(f"Building CogniPass with Zig {version}, ReleaseFast, {cpu} CPU and LTO...")
+        run_external_tool("Zig compiler", zig_build_command(source_root, cpu=cpu), cwd=source_root, check=True)
         built = source_root / ("cognipass.exe" if os.name == "nt" else "cognipass")
         if not built.is_file():
             raise missing_after_verification("CogniPass", built, "finish installation")
@@ -263,7 +264,7 @@ def install_cognipass(destination: Path, archive: Path | None = None) -> Path:
             "acquisition": acquisition,
             "zig_version": version,
             "optimization": "ReleaseFast",
-            "cpu": "native",
+            "cpu": cpu,
             "lto": True,
             "stripped": True,
             "patches": patches,
@@ -277,12 +278,14 @@ def install_cognipass(destination: Path, archive: Path | None = None) -> Path:
 
 
 def main() -> int:
+    NetworkManager.apply()
     parser = argparse.ArgumentParser()
     parser.add_argument("--dest", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--cpu", choices=("native", "baseline"), default="native")
     args = parser.parse_args()
     try:
-        install_cognipass(args.dest, args.archive)
+        install_cognipass(args.dest, args.archive, args.cpu)
     except (OSError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
         print(f"[ERROR] CogniPass installation failed: {error}", file=sys.stderr)
         return 1

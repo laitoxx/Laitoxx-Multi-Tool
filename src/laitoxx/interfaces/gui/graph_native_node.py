@@ -1,5 +1,3 @@
-"""Native Qt graphics item for a graph node."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -7,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QRadialGradient
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QRadialGradient
 from PyQt6.QtWidgets import (
     QGraphicsItem,
     QGraphicsObject,
@@ -22,13 +20,15 @@ if TYPE_CHECKING:
 
 
 class _NativeNodeItem(QGraphicsObject):
-    """A compact vector node with a literal tooltip, never HTML."""
+
 
     def __init__(self, node: Node, view: NativeGraphView, position: QPointF):
         super().__init__()
         self.node = node
         self.view = view
         self.radius = 25.0
+        self._edges = []
+        self._shape_paths = {}
         self.setPos(position)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
@@ -36,11 +36,24 @@ class _NativeNodeItem(QGraphicsObject):
         self.setAcceptHoverEvents(True)
         self.setZValue(2)
         self._hovered = False
+        self.setCacheMode(QGraphicsItem.CacheMode.DeviceCoordinateCache)
 
     def boundingRect(self) -> QRectF:
         if self.view._layout_mode == "hierarchy":
             return QRectF(-102, -34, 204, 68)
-        return QRectF(-82, -52, 164, 116)
+        return QRectF(-82, -52, 164, max(116, self.radius + 86))
+
+    def set_radius(self, radius: float) -> None:
+        if radius == self.radius:
+            return
+        self.prepareGeometryChange()
+        self.radius = radius
+        self._shape_paths.clear()
+        self.update()
+        for edge in self._edges:
+            previous = edge.sceneBoundingRect()
+            edge.update_path()
+            self.view.invalidate_scene_rect(previous.united(edge.sceneBoundingRect()))
 
     def _shape_name(self) -> str:
         value = str(self.node.mermaid_shape or "rect")
@@ -58,6 +71,11 @@ class _NativeNodeItem(QGraphicsObject):
 
     def _shape_path(self, radius: float) -> QPainterPath:
         shape = self._shape_name()
+        key = (shape, radius)
+        if key in self._shape_paths:
+            return self._shape_paths[key]
+        if len(self._shape_paths) >= 6:
+            self._shape_paths.clear()
         path = QPainterPath()
         if shape == "circle":
             path.addEllipse(QPointF(0, 0), radius, radius)
@@ -88,17 +106,19 @@ class _NativeNodeItem(QGraphicsObject):
             path.lineTo(radius * 0.72, radius * 0.82)
             path.lineTo(-radius, radius * 0.82)
             path.closeSubpath()
-        else:  # trapezoid
+        else:
             path.moveTo(-radius * 0.72, -radius * 0.82)
             path.lineTo(radius * 0.72, -radius * 0.82)
             path.lineTo(radius, radius * 0.82)
             path.lineTo(-radius, radius * 0.82)
             path.closeSubpath()
+        self._shape_paths[key] = path
         return path
 
     def paint(self, painter: QPainter, option, widget=None):
         color = self.view.node_color(self.node.node_type)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        economical = self.view._power_saving
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, not economical)
         selected = self.isSelected()
         is_target = bool(self.node.metadata.get("is_target"))
         accent = self.view.theme_color("accent_color", "#ffffff") if selected or is_target else color.lighter(120)
@@ -110,6 +130,9 @@ class _NativeNodeItem(QGraphicsObject):
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color)
             painter.drawRoundedRect(QRectF(-99, -29, 6, 58), 3, 3)
+            level = self.view.transform().m11()
+            if level < 0.18 and not (selected or is_target):
+                return
             painter.save()
             painter.translate(-69, 0)
             painter.setPen(QPen(color.lighter(145), 1.2))
@@ -121,53 +144,57 @@ class _NativeNodeItem(QGraphicsObject):
             paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
             painter.restore()
 
+            if level < (0.65 if economical else 0.45) and not (selected or is_target):
+                return
+
             label = self.node.label.replace("\n", " ")
             if len(label) > 25:
                 label = label[:24] + "…"
             painter.setPen(self.view.theme_color("text_primary_color", "#e5e7eb"))
-            font = QFont(self.view._theme.get("font_family", "Segoe UI"), 9)
-            font.setBold(selected)
-            painter.setFont(font)
+            painter.setFont(self.view.graph_font(9, selected))
             painter.drawText(
                 QRectF(-43, -21, 134, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, label
             )
             painter.setPen(self.view.theme_color("text_secondary_color", "#9ca3af"))
-            painter.setFont(QFont(self.view._theme.get("font_family", "Segoe UI"), 7))
+            painter.setFont(self.view.graph_font(7))
             painter.drawText(
                 QRectF(-43, 3, 134, 18), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, self.node.node_type
             )
         else:
             radius = self.radius
-            glow = QColor(accent)
-            glow.setAlpha(52 if selected or is_target or self._hovered else 22)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(glow)
-            painter.drawPath(self._shape_path(radius + (9 if is_target else 6)))
-            gradient = QRadialGradient(QPointF(-radius * 0.28, -radius * 0.32), radius * 1.45)
-            gradient.setColorAt(0.0, color.lighter(155))
-            gradient.setColorAt(0.58, color)
-            gradient.setColorAt(1.0, color.darker(145))
+            brush = QBrush(color)
+            if not economical and self.view._graph_glow:
+                glow = QColor(accent)
+                glow.setAlpha(52 if selected or is_target or self._hovered else 22)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(glow)
+                painter.drawPath(self._shape_path(radius + (9 if is_target else 6)))
+            if not economical and self.view._surface_gradients:
+                gradient = QRadialGradient(QPointF(-radius * 0.28, -radius * 0.32), radius * 1.45)
+                gradient.setColorAt(0.0, color.lighter(155))
+                gradient.setColorAt(0.58, color)
+                gradient.setColorAt(1.0, color.darker(145))
+                brush = QBrush(gradient)
             border = QPen(accent, 3.0 if selected or is_target else 1.6)
             border.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(border)
-            painter.setBrush(QBrush(gradient))
+            painter.setBrush(brush)
             painter.drawPath(self._shape_path(radius))
-            inner = QColor("#ffffff")
-            inner.setAlpha(42)
-            painter.setPen(QPen(inner, 1.0))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawPath(self._shape_path(max(5, radius - 5)))
+            if not economical:
+                inner = QColor("#ffffff")
+                inner.setAlpha(42)
+                painter.setPen(QPen(inner, 1.0))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawPath(self._shape_path(max(5, radius - 5)))
             painter.setPen(
                 QPen(QColor("#f8fafc"), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
             )
             paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
-            if self.view.show_labels or selected or self.view.transform().m11() >= 0.72:
+            if selected or is_target or self.view.transform().m11() >= (0.45 if self.view.show_labels else 0.72):
                 label = self.node.label.replace("\n", " ")
                 if len(label) > 22:
                     label = label[:21] + "…"
-                font = QFont(self.view._theme.get("font_family", "Segoe UI"), 8)
-                font.setBold(selected)
-                painter.setFont(font)
+                painter.setFont(self.view.graph_font(8, selected))
                 width = min(152.0, max(48.0, painter.fontMetrics().horizontalAdvance(label) + 18.0))
                 label_rect = QRectF(-width / 2, radius + 8, width, 23)
                 surface = self.view.theme_color("surface_raised_color", "#171923")
@@ -213,12 +240,12 @@ class _NativeNodeItem(QGraphicsObject):
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
-            for edge in self.view._edge_items.values():
-                if edge.source is self or edge.target is self:
-                    edge.update_path()
-            # Translucent antialiased paths can leave their old raster footprint
-            # on Windows unless the complete native viewport is invalidated.
-            self.view.viewport().update()
+            for edge in self._edges:
+                previous = edge.sceneBoundingRect()
+                edge.update_path()
+                # I invalidate both footprints and antialiasing margins to prevent trails during dragging.
+
+                self.view.invalidate_scene_rect(previous.united(edge.sceneBoundingRect()))
         return super().itemChange(change, value)
 
     def mouseReleaseEvent(self, event):

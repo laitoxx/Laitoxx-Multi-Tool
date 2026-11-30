@@ -1,5 +1,3 @@
-"""Public catalogue of theme-editor widgets."""
-
 from .theme_widget_alpha_bar import _AlphaBar as _AlphaBar
 from .theme_widget_color_history import _ColorHistory as _ColorHistory
 from .theme_widget_context import (

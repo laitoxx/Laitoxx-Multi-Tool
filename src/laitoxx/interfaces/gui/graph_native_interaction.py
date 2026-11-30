@@ -1,5 +1,3 @@
-"""Filtering, focus, zoom and input behavior for the native graph view."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -33,8 +31,8 @@ class NativeViewInteractionMixin:
             if (not self._query or self._query in haystack) and type_matches:
                 matches.add(identifier)
         visible = set(self._node_items) if not (self._query or self._type) else set(matches)
-        # Text-only searches retain their immediate graph context. A selected
-        # entity type is strict: excluded types must never return as neighbours.
+
+        # I preserve explicit type exclusions while expanding graph neighbours.
         if matches and self._query and not self._type:
             for edge in self._edge_items.values():
                 if edge.edge.source_id in matches or edge.edge.target_id in matches:
@@ -67,6 +65,7 @@ class NativeViewInteractionMixin:
             self.render_graph(self._graph)
 
     def fit_graph(self) -> None:
+        self._navigation.stop()
         visible = [item for item in self._node_items.values() if item.isVisible()]
         if not visible:
             return
@@ -77,6 +76,7 @@ class NativeViewInteractionMixin:
         self.fitInView(rect.adjusted(-80, -80, 80, 80), Qt.AspectRatioMode.KeepAspectRatio)
 
     def focus_root(self) -> None:
+        self._navigation.stop()
         if not self._node_items or self.viewport().width() <= 10:
             return
         self._focus_pending = False
@@ -86,6 +86,7 @@ class NativeViewInteractionMixin:
         self.centerOn(item.pos() + QPointF(180, 0) if self._layout_mode == "hierarchy" else item.pos())
 
     def focus_node(self, identifier: str) -> None:
+        self._navigation.stop()
         item = self._node_items.get(identifier)
         if not item:
             return
@@ -106,10 +107,10 @@ class NativeViewInteractionMixin:
             incident = identifier in {edge.edge.source_id, edge.edge.target_id}
             edge.setVisible(incident or self._show_secondary_edges or edge.edge.id in self._backbone_edge_ids)
             edge.setOpacity(1.0 if incident else 0.10)
-            edge.update_path()
+            edge.update_style()
 
     def emphasize_subgraph(self, node_ids: list[str], edge_ids: list[str]) -> None:
-        """Reveal and emphasize the result of a quick analysis algorithm."""
+
         selected_nodes = set(node_ids)
         selected_edges = set(edge_ids)
         self._emphasized_node = "analysis"
@@ -120,7 +121,7 @@ class NativeViewInteractionMixin:
             chosen = identifier in selected_edges
             item.setVisible(chosen or identifier in self._backbone_edge_ids)
             item.setOpacity(1.0 if chosen else 0.07)
-            item.update_path()
+            item.update_style()
         if selected_nodes:
             self.fit_items(selected_nodes)
 
@@ -131,7 +132,7 @@ class NativeViewInteractionMixin:
             item.setSelected(False)
         for item in self._edge_items.values():
             item.setOpacity(1.0)
-            item.update_path()
+            item.update_style()
         self._apply_filter(fit=False)
 
     def set_secondary_edges_visible(self, visible: bool) -> None:
@@ -140,6 +141,7 @@ class NativeViewInteractionMixin:
         self.clear_emphasis()
 
     def fit_items(self, identifiers: set[str]) -> None:
+        self._navigation.stop()
         visible = [self._node_items[value] for value in identifiers if value in self._node_items]
         if not visible:
             return
@@ -181,7 +183,7 @@ class NativeViewInteractionMixin:
         self._hover_card.move(x, 14)
 
     def zoom_graph(self, factor: float) -> None:
-        self.scale(float(factor), float(factor))
+        self._navigation.zoom(float(factor))
 
     def map_web_to_global(self, x: int, y: int) -> QPoint:
         return QPoint(x, y)
@@ -198,8 +200,7 @@ class NativeViewInteractionMixin:
     def apply_centrality_sizes(self, scores: dict[str, float]) -> None:
         maximum = max(scores.values(), default=0.0)
         for identifier, item in self._node_items.items():
-            item.radius = 25 + (18 * scores.get(identifier, 0.0) / maximum if maximum else 0)
-            item.update()
+            item.set_radius(25 + (18 * scores.get(identifier, 0.0) / maximum if maximum else 0))
 
     def filter_by_time_range(self, start: str, end: str) -> None:
         for _identifier, item in self._node_items.items():
@@ -212,7 +213,10 @@ class NativeViewInteractionMixin:
         self.fit_graph()
 
     def wheelEvent(self, event):
-        self.zoom_graph(1.18 if event.angleDelta().y() > 0 else 1 / 1.18)
+        delta = event.pixelDelta().y() or event.angleDelta().y()
+        if delta:
+            steps = max(-4.0, min(4.0, delta / 120.0))
+            self._navigation.zoom(1.18**steps, event.position().toPoint())
         event.accept()
 
     def resizeEvent(self, event):
@@ -222,6 +226,7 @@ class NativeViewInteractionMixin:
             self.focus_root()
 
     def mousePressEvent(self, event):
+        self._navigation.stop()
         item = self.itemAt(event.pos())
         if not isinstance(item, (_NativeNodeItem, _NativeEdgeItem)) and event.button() == Qt.MouseButton.LeftButton:
             self.clear_emphasis()

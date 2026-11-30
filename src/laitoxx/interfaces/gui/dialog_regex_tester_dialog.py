@@ -9,6 +9,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 
 
@@ -17,7 +19,7 @@ class RegexTesterDialog(QDialog):
 
     def __init__(self, parent=None, tool_name="Regex Tester"):
         super().__init__(parent)
-        self.setWindowTitle("Regex Tester")
+        self.setWindowTitle(translator.get("Regex Tester"))
         self.setMinimumWidth(540)
         layout = QVBoxLayout(self)
 
@@ -31,10 +33,10 @@ class RegexTesterDialog(QDialog):
         flags_layout.setContentsMargins(0, 0, 0, 0)
         self.flag_checks = {}
         for name in self._FLAGS:
-            cb = QCheckBox(name)
+            cb = QCheckBox(translator.get("regex_flag_" + name.lower()) if name != "ASCII" else "Latin letters only")
             self.flag_checks[name] = cb
             flags_layout.addWidget(cb)
-        form.addRow("Flags:", flags_widget)
+        form.addRow("Options:", flags_widget)
 
         self.text_input = QTextEdit()
         self.text_input.setPlaceholderText("Paste the text to test against...")

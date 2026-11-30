@@ -6,12 +6,12 @@ echo "========================================"
 echo "Laitoxx Linux/macOS Installer"
 echo "========================================"
 
-echo "Checking for a compatible Python version (>= 3.10 and <= 3.13)..."
+echo "Checking for a compatible Python version (>= 3.11 and <= 3.14)..."
 VALID_PYTHON=""
 
-for py in python3.13 python3.12 python3.11 python3.10 python3 python; do
+for py in python3.14 python3.13 python3.12 python3.11 python3 python; do
     if command -v $py >/dev/null 2>&1; then
-        IS_VALID=$($py -c 'import sys; print("1" if (sys.version_info.major == 3 and 10 <= sys.version_info.minor <= 13) else "0")')
+        IS_VALID=$($py -c 'import sys; print("1" if (sys.version_info.major == 3 and 11 <= sys.version_info.minor <= 14) else "0")')
         if [ "$IS_VALID" = "1" ]; then
             VALID_PYTHON=$py
             echo "Found valid Python: $($py --version)"
@@ -21,7 +21,7 @@ for py in python3.13 python3.12 python3.11 python3.10 python3 python; do
 done
 
 if [ -z "$VALID_PYTHON" ]; then
-    echo "Compatible Python not found. Python 3.14+ is known to cause issues with PyQt6 and dependencies at startup."
+    echo "Compatible Python not found. Supported versions are Python 3.11 through 3.14."
     echo "Attempting to install Python 3.13 automatically..."
     
     if command -v apt-get >/dev/null 2>&1; then
@@ -38,7 +38,7 @@ if [ -z "$VALID_PYTHON" ]; then
         VALID_PYTHON="python3.13"
     elif command -v pacman >/dev/null 2>&1; then
         echo "Detected Arch-based system. Installing via pacman..."
-        echo "Note: Arch uses the latest Python by default. We will try to install it but if it's 3.14+, you may need to use AUR (e.g. yay -S python313)."
+        echo "Note: Arch uses the latest Python by default. We will try to install it but if it's 3.15+, you may need to use AUR (e.g. yay -S python313)."
         sudo pacman -Sy --noconfirm python
         VALID_PYTHON="python3"
     elif command -v brew >/dev/null 2>&1; then
@@ -55,9 +55,9 @@ if [ -z "$VALID_PYTHON" ]; then
         exit 1
     fi
     
-    IS_VALID=$($VALID_PYTHON -c 'import sys; print("1" if (sys.version_info.major == 3 and 10 <= sys.version_info.minor <= 13) else "0")')
+    IS_VALID=$($VALID_PYTHON -c 'import sys; print("1" if (sys.version_info.major == 3 and 11 <= sys.version_info.minor <= 14) else "0")')
     if [ "$IS_VALID" != "1" ]; then
-        echo "Installed Python version is still not compatible (likely 3.14+). Please install Python 3.13 manually."
+        echo "Installed Python version is still not compatible (outside 3.11-3.14). Please install Python 3.13 manually."
         exit 1
     fi
 fi

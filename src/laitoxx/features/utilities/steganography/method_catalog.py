@@ -1,5 +1,3 @@
-"""User-facing image steganography method definitions."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -22,54 +20,54 @@ class StegMethod:
 
 IMAGE_METHODS = (
     StegMethod(
-        "LSB", "LSB (Least Significant Bit)", "ST3GG header with selectable channels and bit depth.", (".png", ".bmp")
+        "LSB", "Standard", "Hides the message in tiny colour changes; you can choose colours and strength.", (".png", ".bmp")
     ),
     StegMethod(
         "PVD",
-        "PVD (Pixel Value Differencing)",
-        "Embeds data in differences between neighbouring pixels.",
+        "Neighbour pixels",
+        "Hides the message in differences between neighbouring pixels.",
         (".png", ".bmp"),
     ),
     StegMethod(
         "DCT",
-        "DCT (Frequency domain)",
-        "Embeds data in 8×8 luminance frequency blocks.",
+        "Survives compression",
+        "Hides the message so it can survive saving as JPEG.",
         (".png", ".jpg", ".jpeg"),
         available=HAS_OPENCV,
-        unavailable_reason="OpenCV is not installed." if not HAS_OPENCV else "",
+        unavailable_reason="This method is not available on this computer." if not HAS_OPENCV else "",
     ),
     StegMethod(
         "SPREAD",
-        "Spread Spectrum (password-based)",
-        "Uses a password-derived permutation to distribute the ST3GG payload.",
+        "Spread with password",
+        "Scatters the message across the picture using your password.",
         (".png",),
         True,
     ),
-    StegMethod("PALETTE", "Palette (Color index)", "Encodes bits through palette-index parity.", (".png",)),
+    StegMethod("PALETTE", "Palette images", "Hides the message in images with a limited colour palette.", (".png",)),
     StegMethod(
         "CHROMA",
-        "Chroma (YCbCr)",
-        "Hides two bits per pixel in chroma parity.",
+        "Colour tone",
+        "Hides the message in colour tone, keeping brightness unchanged.",
         (".png", ".bmp"),
         available=HAS_OPENCV,
-        unavailable_reason="OpenCV is not installed." if not HAS_OPENCV else "",
+        unavailable_reason="This method is not available on this computer." if not HAS_OPENCV else "",
     ),
     StegMethod(
-        "PNGCHUNK", "PNG Chunks (Metadata)", "Stores a validated payload in a PNG ancillary text chunk.", (".png",)
+        "PNGCHUNK", "Hidden file note", "Stores the message as a hidden note inside the PNG file.", (".png",)
     ),
     StegMethod(
         "F5",
-        "F5 (JPEG domain)",
-        "Password-keyed JPEG coefficient extraction.",
+        "JPEG with password",
+        "Reads messages hidden in JPEG photos with a password.",
         (".jpg", ".jpeg"),
         True,
         available=False,
-        unavailable_reason="A lossless JPEG coefficient backend is not installed.",
+        unavailable_reason="This method is not available on this computer.",
     ),
     StegMethod(
         "TEXTOVERLAY",
-        "Text Overlay",
-        "Renders low-opacity text into pixels; extraction requires OCR.",
+        "Faint text",
+        "Draws barely visible text into the picture; it can only be read by eye.",
         (".png",),
         extractable=False,
     ),

@@ -1,11 +1,3 @@
-"""Public Telegram Gift to TON NFT resolution.
-
-The public Telegram collectible page describes the hosted gift, but it does
-not expose an NFT item address.  Exported gifts receive deterministic Fragment
-metadata and a TEP-62 item contract.  This module keeps those two states
-separate and resolves the on-chain object without a Telegram user session.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
@@ -29,7 +21,7 @@ from .provider.toncenter import OperationCancelled
 
 
 class GiftChainResolver(TonApiClientMixin):
-    """Resolve an exported Telegram Gift to its public TON contracts."""
+
 
     def __init__(
         self,
@@ -59,7 +51,7 @@ class GiftChainResolver(TonApiClientMixin):
             raise OperationCancelled("TONgue investigation cancelled")
 
     def resolve(self, gift: GiftIdentity, *, item_budget: int = 5000) -> GiftChainResolution:
-        """Resolve the gift, preserving the difference between hosted and exported."""
+
         slug = gift.slug.casefold()
         metadata_url = FRAGMENT_GIFT_METADATA.format(slug=slug)
         collection_slug = gift.collection_slug or slug.rsplit("-", 1)[0]

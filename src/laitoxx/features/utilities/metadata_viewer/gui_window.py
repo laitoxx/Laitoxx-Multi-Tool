@@ -1,4 +1,3 @@
-"""Composition root for MetadataViewerWindow."""
 # ruff: noqa: F405
 
 from .gui_window_context import *  # noqa: F403

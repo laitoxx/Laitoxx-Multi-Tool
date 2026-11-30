@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from .graph_ui_style import *  # noqa: F403
 
 
 def _dialog_ss() -> str:
-    """Build dialog stylesheet from current module-level tokens (updated at theme change)."""
+
     return f"""
     QDialog, QWidget {{
         background: {_BG_DEEP};
@@ -107,11 +106,6 @@ def _field_label(text: str) -> QLabel:
     return lbl
 
 
-# ===========================================================================
-# Node Dialog
-# ===========================================================================
-
-
 class NodeDialog(QDialog):
     def __init__(self, parent=None, node: Node | None = None, title="Add Node"):
         super().__init__(parent)
@@ -134,7 +128,7 @@ class NodeDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        # Header
+
         hdr = QLabel(title)
         hdr.setStyleSheet(
             f"font-size: 16px; font-weight: 700; color: {_ACCENT};"
@@ -195,7 +189,7 @@ class NodeDialog(QDialog):
 
         layout.addLayout(form)
 
-        # Style editor section
+
         se_hdr = QLabel(_t("ge_visual_style"))
         se_hdr.setStyleSheet(
             f"color: {_TEXT_SEC}; font-size: 11px; font-weight: 600;"
@@ -207,7 +201,7 @@ class NodeDialog(QDialog):
             self.style_editor.load_style(node.mermaid_style)
         layout.addWidget(self.style_editor)
 
-        # Metadata section
+
         meta_hdr = QLabel(_t("ge_metadata"))
         meta_hdr.setStyleSheet(
             f"color: {_TEXT_SEC}; font-size: 11px; font-weight: 600;"

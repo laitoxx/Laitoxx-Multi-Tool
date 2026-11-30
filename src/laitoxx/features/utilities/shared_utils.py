@@ -1,5 +1,3 @@
-"""Shared terminal colours for tool output captured by the GUI."""
-
 from colorama import Fore, init
 
 init(autoreset=True)

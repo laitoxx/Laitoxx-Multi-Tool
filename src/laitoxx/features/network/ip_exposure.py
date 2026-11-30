@@ -2,9 +2,9 @@ from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""  # https://www.abuseipdb.com/
-VIRUSTOTAL_API_KEY = ""  # https://www.virustotal.com/
-SHODAN_API_KEY = ""  # https://shodan.io/
+ABUSEIPDB_API_KEY = ""
+VIRUSTOTAL_API_KEY = ""
+SHODAN_API_KEY = ""
 
 TIMEOUT = 12
 from .ip_runtime import _end, _err, _row, _safe_get, _section, _warn
@@ -48,10 +48,10 @@ def _layer_asn(ip: str, geo_info: dict):
     _end()
 
 
-def _layer_ports(ip: str):
+def _layer_ports(ip: str, response=None):
     _section("L4 · Open ports & services")
 
-    r, err = _safe_get(f"https://internetdb.shodan.io/{ip}")
+    r, err = response if response is not None else _safe_get(f"https://internetdb.shodan.io/{ip}")
     if err or r is None:
         _err(f"Shodan InternetDB failed: {err}")
         _end()

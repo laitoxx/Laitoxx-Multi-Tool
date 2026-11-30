@@ -1,5 +1,3 @@
-"""Local, non-fetching attack-surface extraction from archive URL results."""
-
 from __future__ import annotations
 
 import re

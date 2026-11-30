@@ -1,5 +1,3 @@
-"""Public entry point for the Text Cipher transformation engine."""
-
 from __future__ import annotations
 
 from laitoxx.features.utilities.shared_utils import Color
@@ -33,7 +31,7 @@ _DEFAULT_OPTIONS = {
 
 
 def _transform_all(text: str) -> str:
-    """Render every applicable output, mirroring DenCode's result overview."""
+
     encoded, decoded = [], []
     for spec in SPECS:
         try:
@@ -51,7 +49,7 @@ def _transform_all(text: str) -> str:
 
 
 def _transform(mode: str, action: str, text: str, shift: int = 3, **options) -> str:
-    """Apply one transformation or render the all-method overview."""
+
     if mode == "all":
         return _transform_all(text)
     if mode == "leet":

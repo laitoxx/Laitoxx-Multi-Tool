@@ -1,17 +1,15 @@
-"""Passive SSL/TLS certificate and protocol inspection."""
-
-import socket
 import ssl
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 
+from laitoxx.core.settings.network_manager import create_connection
 from laitoxx.features.utilities.shared_utils import Color
 
 from .web_security_runtime import _TIMEOUT, _ensure_scheme, _fail, _ok, _row, _section, _warn
 
 
 def check_ssl_tls(url: str):
-    """Raw TLS inspection using stdlib ssl for full cert detail access."""
+
     parsed = urlparse(_ensure_scheme(url))
     host = parsed.hostname
     port = parsed.port or 443
@@ -24,28 +22,10 @@ def check_ssl_tls(url: str):
         return
 
     try:
-        from laitoxx.core.settings.network_manager import _orig_getaddrinfo
-
-        infos = _orig_getaddrinfo(host, port, socket.AF_UNSPEC, socket.SOCK_STREAM)
-        family, _, _, _, addr = infos[0]
-    except Exception:
-        try:
-            infos = socket.getaddrinfo(host, port, socket.AF_UNSPEC, socket.SOCK_STREAM)
-            family, _, _, _, addr = infos[0]
-        except Exception as e:
-            _fail(f"DNS resolution failed: {e}")
-            return
-
-    try:
-        from laitoxx.core.settings.network_manager import _orig_create_connection
-
-        raw = _orig_create_connection(addr, timeout=_TIMEOUT.total)
-    except Exception:
-        try:
-            raw = socket.create_connection(addr, timeout=_TIMEOUT.total)
-        except Exception as e:
-            _fail(f"TCP connection failed: {e}")
-            return
+        raw = create_connection((host, port), timeout=_TIMEOUT.total)
+    except OSError as error:
+        _fail(f"TCP connection failed: {error}")
+        return
 
     try:
         ctx = ssl.create_default_context()

@@ -1,5 +1,3 @@
-"""Evidence lifecycle, source corroboration and freshness handling."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -36,7 +34,7 @@ def relation_state(relation: Relation) -> str:
 
 
 def annotate_report(report: ScanReport, *, checked_at: str | None = None) -> None:
-    """Attach a stable lifecycle to every claim and propagate it to entities."""
+
     checked = checked_at or utc_now()
     entity_by_id = {entity.id: entity for entity in report.entities}
     incoming: dict[str, list[Relation]] = {}
@@ -73,7 +71,7 @@ def annotate_report(report: ScanReport, *, checked_at: str | None = None) -> Non
 
 
 def add_corroborated_relations(report: ScanReport) -> None:
-    """Add one aggregate claim when independent sources report the same edge."""
+
     groups: dict[tuple[str, str, str], list[Relation]] = {}
     for relation in report.relations:
         if relation.source_name in {"Correlation", "Evidence Broker"}:

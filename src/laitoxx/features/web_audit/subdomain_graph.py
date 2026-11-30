@@ -1,5 +1,3 @@
-"""Graph adapter for Domain Intelligence subdomain reports."""
-
 from __future__ import annotations
 
 from laitoxx.shared.graph.model import Edge, Graph, Node
@@ -8,7 +6,7 @@ from .subdomain_discovery import SubdomainDiscoveryReport
 
 
 def build_subdomain_graph(report: SubdomainDiscoveryReport) -> Graph:
-    """Convert a subdomain discovery report into graph entities."""
+
 
     graph = Graph(name=f"Domain Intelligence: {report.domain}", direction="LR")
     root = Node.from_type(report.domain, "Website")

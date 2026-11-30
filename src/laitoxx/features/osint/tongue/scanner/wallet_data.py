@@ -1,9 +1,9 @@
-"""TON Center data-access behavior for wallet scans."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+from laitoxx.shared.identifiers import ton_address, ton_friendly
 
 from ..domain.analysis import dedupe_dicts
 from ..domain.models import AddressIdentity
@@ -13,16 +13,11 @@ from ..provider.toncenter import TonCenterError
 
 class WalletDataMixin:
     def normalize_address(self, address: str) -> AddressIdentity:
-        payload = self.client.v2("detectAddress", {"address": address})
-        result = payload.get("result", {}) if isinstance(payload, Mapping) else {}
-        if not result:
-            raise TonCenterError(f"Address is not valid: {address}")
-        return AddressIdentity(
-            input=address,
-            raw=str(result.get("raw_form") or address),
-            bounceable=(result.get("bounceable") or {}).get("b64url"),
-            non_bounceable=(result.get("non_bounceable") or {}).get("b64url"),
-        )
+        canonical = ton_address(address)
+        if not canonical:
+            raise TonCenterError(f"Invalid mainnet TON address or checksum: {address}")
+        return AddressIdentity(input=address, raw=canonical, bounceable=ton_friendly(canonical),
+                               non_bounceable=ton_friendly(canonical, bounceable=False))
 
     def auto_select_public_wallet(
         self,
@@ -54,7 +49,7 @@ class WalletDataMixin:
         if not candidates:
             candidates = [w for w in wallets if isinstance(w, Mapping) and w.get("is_wallet") is True]
         if not candidates:
-            # Fallback: still return a public account; the later state report will show that it is a contract.
+
             return accounts[0], {"fallback": True, "rank_offset": top_offset}
 
         idx = min(max(candidate_index, 0), len(candidates) - 1)
@@ -91,9 +86,8 @@ class WalletDataMixin:
             params,
             recent_limit,
         )
-        # High-volume custodial wallets can burn through the entire budget in
-        # minutes. Reserve one row for the oldest transaction so the report
-        # still exposes the account's true historical lower bound.
+
+
         if start_lt <= 0 and self.tx_limit > 1 and len(transactions) >= recent_limit:
             payload = self.client.v3(
                 "transactions",

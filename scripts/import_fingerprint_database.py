@@ -1,5 +1,3 @@
-"""Import Divener's generated fingerprint database as immutable app resources."""
-
 from __future__ import annotations
 
 import argparse
@@ -35,7 +33,7 @@ def import_database(source: Path, destination: Path, allowed_sources: set[str] |
     imported = []
     runtime_imported = []
     for path in sorted(source.glob("*.json")):
-        # Validate before copying so a broken source never becomes a packaged asset.
+
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, list):
             raise RuntimeError(f"{path.name} must contain a JSON list")

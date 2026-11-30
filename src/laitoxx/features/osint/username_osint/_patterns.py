@@ -1,16 +1,7 @@
-"""
-_patterns.py - Compiled pattern constants for UsernameChecker.
-
-Extracted from checker.py to keep the main module focused on logic only.
-"""
-
 from __future__ import annotations
 
 import re
 
-# ---------------------------------------------------------------------------
-# False-Positive Indicators - strings that indicate a profile does NOT exist
-# ---------------------------------------------------------------------------
 from ._negative_phrases_extended import EXTENDED_NEGATIVE_PHRASES
 from ._negative_phrases_primary import PRIMARY_NEGATIVE_PHRASES
 
@@ -19,9 +10,7 @@ FALSE_POSITIVE_PHRASES: list[str] = [
     *EXTENDED_NEGATIVE_PHRASES,
 ]
 
-# ---------------------------------------------------------------------------
-# Title keywords - indicate a 404/error page
-# ---------------------------------------------------------------------------
+
 HARD_TITLE_404: tuple[str, ...] = (
     "404",
     "not found",
@@ -46,11 +35,9 @@ SOFT_TITLE_BAD: tuple[str, ...] = (
     "регистрация",
 )
 
-# ---------------------------------------------------------------------------
-# WAF / bot-protection markers - separate status: waf_blocked
-# ---------------------------------------------------------------------------
+
 WAF_MARKERS: tuple[str, ...] = (
-    # Cloudflare
+
     "cloudflare",
     "cf-ray",
     "attention required",
@@ -58,18 +45,18 @@ WAF_MARKERS: tuple[str, ...] = (
     "checking your browser",
     "just a moment",
     "ddos protection by cloudflare",
-    # hCaptcha / reCAPTCHA
+
     "hcaptcha",
     "recaptcha",
     "please verify you are a human",
     "verify you are human",
     "i'm not a robot",
     "i am not a robot",
-    # Imperva / Incapsula
+
     "incapsula",
     "imperva",
     "request unsuccessful",
-    # Generic bot checks
+
     "security check",
     "bot check",
     "please complete the security check",
@@ -80,11 +67,9 @@ WAF_MARKERS: tuple[str, ...] = (
     "suspicious activity",
 )
 
-# ---------------------------------------------------------------------------
-# Login-wall markers - status: login_required
-# ---------------------------------------------------------------------------
+
 LOGIN_WALL_MARKERS: tuple[str, ...] = (
-    # English
+
     "sign in to view",
     "log in to view",
     "login to view",
@@ -100,7 +85,7 @@ LOGIN_WALL_MARKERS: tuple[str, ...] = (
     "join to view",
     "login required",
     "authentication required",
-    # Russian
+
     "войдите чтобы просмотреть",
     "войдите, чтобы посмотреть",
     "войти для просмотра",
@@ -111,9 +96,7 @@ LOGIN_WALL_MARKERS: tuple[str, ...] = (
     "требуется вход",
 )
 
-# ---------------------------------------------------------------------------
-# JS / Meta redirect patterns
-# ---------------------------------------------------------------------------
+
 JS_REDIRECT_PATTERNS: tuple[re.Pattern, ...] = (
     re.compile(r'<meta[^>]+http-equiv=["\']refresh["\']', re.IGNORECASE),
     re.compile(r'window\.location\s*(?:\.href\s*)?=\s*["\']', re.IGNORECASE),
@@ -122,9 +105,7 @@ JS_REDIRECT_PATTERNS: tuple[re.Pattern, ...] = (
     re.compile(r'document\.location\s*(?:\.href\s*)?=\s*["\']', re.IGNORECASE),
 )
 
-# ---------------------------------------------------------------------------
-# Misc
-# ---------------------------------------------------------------------------
+
 DEFAULT_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )

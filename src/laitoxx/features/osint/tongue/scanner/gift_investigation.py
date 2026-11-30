@@ -1,5 +1,3 @@
-"""Bounded gift and NFT investigation behavior."""
-
 from __future__ import annotations
 
 from dataclasses import asdict
@@ -38,11 +36,7 @@ class GiftInvestigationMixin:
                 continue
             if item:
                 match = score_gift_nft(gift, item, context)
-                if match.confidence < 0.75:
-                    # The page explicitly linked this address; item contract validation is strong evidence.
-                    match.confidence = max(match.confidence, 0.78)
-                    match.status = "MATCH_STRONG"
-                    match.evidence.append("public page address resolves to an NFT item contract")
+                match.evidence.append("Publicly referenced address resolves to an NFT contract; this alone does not match the gift")
                 matches.append(match)
             else:
                 try:
@@ -134,7 +128,9 @@ class GiftInvestigationMixin:
                 by_nft[match.nft_address] = match
         matches = sorted(by_nft.values(), key=lambda x: x.confidence, reverse=True)
         nft_report = None
-        if matches and matches[0].confidence >= 0.55:
+        unambiguous = bool(matches and matches[0].confidence >= .75
+                           and (len(matches) == 1 or matches[0].confidence - matches[1].confidence >= .12))
+        if unambiguous:
             nft_report = self.investigate_nft(
                 matches[0].nft_address,
                 history_limit=history_limit,
@@ -169,7 +165,9 @@ class GiftInvestigationMixin:
             "public_profiles": gift.public_profiles,
             "ton_candidates": len(gift.ton_address_candidates),
             "nft_matches": len(matches),
-            "best_match": matches[0].nft_address if matches else None,
+            "best_match": matches[0].nft_address if unambiguous else None,
+            "best_candidate": matches[0].nft_address if matches else None,
+            "match_status": "strong_candidate" if unambiguous else "unresolved_or_ambiguous",
             "best_confidence": matches[0].confidence if matches else 0.0,
             "history_events": len((nft_report or {}).get("history") or []),
         }

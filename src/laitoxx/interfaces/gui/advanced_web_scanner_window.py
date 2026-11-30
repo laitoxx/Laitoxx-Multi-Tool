@@ -1,4 +1,3 @@
-"""Composition root for AdvancedWebScannerWindow."""
 # ruff: noqa: F405
 
 from .advanced_web_scanner_window_context import *  # noqa: F403

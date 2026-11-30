@@ -1,11 +1,11 @@
-"""Small, bounded second-stage banner probes for Masscan discoveries."""
-
 from __future__ import annotations
 
 import socket
 import ssl
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from laitoxx.core.settings.network_manager import create_connection
 
 from .fingerprints import fingerprint_banner
 from .models import ServiceObservation
@@ -34,8 +34,8 @@ def _recv(sock: socket.socket) -> bytes:
 
 
 def probe_banner(observation: ServiceObservation, timeout: float = 1.5) -> str:
-    """Read a greeting or send a harmless HTTP HEAD probe to an open TCP port."""
-    with socket.create_connection((observation.ip, observation.port), timeout=timeout) as raw:
+
+    with create_connection((observation.ip, observation.port), timeout=timeout) as raw:
         raw.settimeout(0.45)
         sock: socket.socket = raw
         if observation.port in TLS_PORTS:

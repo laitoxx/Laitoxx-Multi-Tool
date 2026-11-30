@@ -1,14 +1,9 @@
-"""
-algorithms.py - NetworkX-based graph algorithms for the Laitoxx Graph Editor.
-Provides shortest path finding and node centrality calculations.
-"""
-
 from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING
 
-import networkx as nx
+from .lazy_networkx import nx
 
 if TYPE_CHECKING:
     from laitoxx.shared.graph.model import Graph
@@ -29,7 +24,7 @@ def find_relevant_connections(
     *,
     limit: int = 12,
 ) -> dict[str, object]:
-    """Return a compact subgraph useful for common OSINT analysis pivots."""
+
     network = _network_from_graph(graph, max_nodes=1000, max_edges=4000)
     if not network:
         return {"nodes": [], "edges": [], "summary": "Graph is empty"}
@@ -114,7 +109,7 @@ def find_relevant_connections(
             for source, destination in zip(path, path[1:], strict=False):
                 selected_edges.update(edge.id for edge in edges_by_pair.get(frozenset((source, destination)), [])[:1])
         summary = f"Routes from target to {reached} relevant entities"
-    else:  # hubs
+    else:
         degree = nx.degree_centrality(network)
         sample = min(64, len(network))
         betweenness = nx.betweenness_centrality(
@@ -144,11 +139,7 @@ def find_relevant_connections(
 
 
 def get_shortest_path(graph: Graph, source_id: str, target_id: str) -> list[str]:
-    """
-    Find the shortest path between source_id and target_id using NetworkX.
-    Treats the graph as undirected to represent connectivity in general OSINT analysis.
-    Returns a list of node IDs forming the path. If no path is found, returns an empty list.
-    """
+
     G = nx.Graph()
     node_ids = {node.id for node in graph.nodes}
     for node in graph.nodes:
@@ -165,16 +156,7 @@ def get_shortest_path(graph: Graph, source_id: str, target_id: str) -> list[str]
 
 
 def calculate_centralities(graph: Graph, metric: str = "degree") -> dict[str, float]:
-    """
-    Calculate node centralities for nodes in the graph.
-    Supported metrics:
-    - 'degree': Degree Centrality (default)
-    - 'betweenness': Betweenness Centrality
-    - 'closeness': Closeness Centrality
-    - 'eigenvector': Eigenvector Centrality (falls back to degree if convergence fails)
 
-    Returns a dictionary mapping node IDs to their centrality scores.
-    """
     G = nx.Graph()
     node_ids = {node.id for node in graph.nodes}
     for node in graph.nodes:
@@ -193,7 +175,7 @@ def calculate_centralities(graph: Graph, metric: str = "degree") -> dict[str, fl
         try:
             return nx.eigenvector_centrality(G, max_iter=1000)
         except nx.PowerIterationFailedConvergence:
-            # Fallback to degree centrality if convergence fails in power iteration
+
             return nx.degree_centrality(G)
     else:
         raise ValueError(f"Unsupported centrality metric: '{metric}'")

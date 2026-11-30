@@ -1,4 +1,3 @@
-"""Focused behavior slice for ImageSearchWindow."""
 # ruff: noqa: F405
 
 from .image_search_window_context import *  # noqa: F403
@@ -172,6 +171,7 @@ class ImageSearchWindowMixin3:
             "hashes": self._ctx_hashes,
             "fingerprint": self._ctx_fingerprint,
             "forensics": self._ctx_forensics,
+            "geo": self._ctx_geo,
         }
         for key, panel in panels.items():
             panel.setVisible(key == tool)
@@ -185,6 +185,7 @@ class ImageSearchWindowMixin3:
             "hashes": self._show_hashes_note,
             "fingerprint": self._show_fingerprint_placeholder,
             "forensics": self._show_forensics_placeholder,
+            "geo": self._show_geo,
         }
         placeholder_map[tool]()
 
@@ -244,11 +245,22 @@ class ImageSearchWindowMixin3:
         self._add_result_widget(output)
 
     def _clear_results(self) -> None:
+        panel = getattr(self, "_location_panel", None)
+        if panel is not None:
+            panel.cancel()
+            self._location_panel = None
         self._search_btn = None
+        self._editor_status_lbl = None
+        workbench = getattr(self, "_geo_workbench", None)
         while self._results_layout.count() > 1:
             item = self._results_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            widget = item.widget()
+            if widget is None:
+                continue
+            if widget is workbench:
+                widget.hide()
+                continue
+            widget.deleteLater()
 
     def _add_result_widget(self, w: QWidget) -> None:
         self._results_layout.insertWidget(self._results_layout.count() - 1, w)
@@ -266,11 +278,14 @@ class ImageSearchWindowMixin3:
         if path:
             self._load_file(path)
 
-    def _cleanup_threads(self) -> None:
-        for prefix in ("_hash", "_search", "_forensics"):
-            t = getattr(self, f"{prefix}_thread", None)
-            w = getattr(self, f"{prefix}_worker", None)
-            if t:
-                stop_and_detach_thread(t, w)
-            setattr(self, f"{prefix}_thread", None)
-            setattr(self, f"{prefix}_worker", None)
+    def _cleanup_threads(self, *_):
+        from PyQt6 import sip
+
+        self._edit_timer.stop()
+        for task in self._tasks.values():
+            if not sip.isdeleted(task):
+                task.cancel()
+        self._tasks.clear()
+        for name in ("hash", "search", "forensics"):
+            setattr(self, f"_{name}_thread", None)
+            setattr(self, f"_{name}_worker", None)

@@ -13,7 +13,7 @@ from .models import ProviderResult, ScanReport, Target
 
 class ActiveValidationMixin:
     def _run_active_validation(self, report: ScanReport, target: Target):
-        """Run explicitly enabled local scanners with conservative budgets."""
+
         local_names = {
             "naabu": "Naabu Port Discovery",
             "httpx": "httpx Fingerprinting",
@@ -170,7 +170,7 @@ class ActiveValidationMixin:
         return list(dict.fromkeys(candidates))[: max(1, self.options.active_max_targets)]
 
     def _active_hosts(self, report: ScanReport, target: Target) -> list[str]:
-        """Return a small, in-scope host set for authorized port discovery."""
+
         if target.kind == "url":
             root = urlparse(target.value).hostname or ""
         elif target.kind in {"domain", "ip"}:

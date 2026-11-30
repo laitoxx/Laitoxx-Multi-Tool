@@ -1,5 +1,3 @@
-"""Graph type, shape, and style schema constants."""
-
 from __future__ import annotations
 
 NODE_TYPE_DEFAULTS: dict[str, dict] = {
@@ -127,7 +125,7 @@ NODE_TYPE_DEFAULTS: dict[str, dict] = {
         "shape": "round",
         "style": "fill:#34D399,stroke:#047857,stroke-width:2px,color:#052E2B",
     },
-    # Username OSINT node types
+
     "Username": {
         "shape": "round",
         "style": "fill:#FF6B6B,stroke:#C0392B,stroke-width:3px,color:#000",
@@ -169,7 +167,7 @@ EDGE_TYPES = [
     "LocatedAt",
     "MemberOf",
     "Custom",
-    # Username OSINT edge types
+
     "RegisteredOn",
     "SamePersonAs",
     "AltAccountOf",

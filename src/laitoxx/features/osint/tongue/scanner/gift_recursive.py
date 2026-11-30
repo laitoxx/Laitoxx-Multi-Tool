@@ -1,5 +1,3 @@
-"""Recursive evidence graph discovery behavior."""
-
 from __future__ import annotations
 
 import heapq

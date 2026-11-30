@@ -1,5 +1,3 @@
-"""Focused image steganalysis operations."""
-
 from __future__ import annotations
 
 import io
@@ -18,7 +16,7 @@ from .png_structure import PNG_MAGIC, png_parse_chunks
 
 
 def gif_analysis(data: bytes) -> dict[str, Any]:
-    """Analyze GIF files for steganography - comment blocks, palette LSB, disposal methods"""
+
     if not HAS_PIL:
         return {"error": "PIL not available"}
 
@@ -31,10 +29,10 @@ def gif_analysis(data: bytes) -> dict[str, Any]:
     }
 
     try:
-        # 1. Extract GIF comment extension blocks from raw data
+
         pos = 0
         while pos < len(data) - 2:
-            if data[pos] == 0x21 and data[pos + 1] == 0xFE:  # Comment extension
+            if data[pos] == 0x21 and data[pos + 1] == 0xFE:
                 pos += 2
                 comment = bytearray()
                 while pos < len(data) and data[pos] != 0:
@@ -42,7 +40,7 @@ def gif_analysis(data: bytes) -> dict[str, Any]:
                     pos += 1
                     comment.extend(data[pos : pos + block_len])
                     pos += block_len
-                pos += 1  # Skip terminator
+                pos += 1
                 try:
                     decoded = comment.decode("utf-8", errors="replace")
                     results["comment_blocks"].append(decoded)
@@ -53,7 +51,7 @@ def gif_analysis(data: bytes) -> dict[str, Any]:
                 continue
             pos += 1
 
-        # 2. Extract disposal method bits from GCE blocks
+
         pos = 0
         while pos < len(data) - 5:
             if data[pos] == 0x21 and data[pos + 1] == 0xF9 and data[pos + 2] == 0x04:
@@ -67,7 +65,7 @@ def gif_analysis(data: bytes) -> dict[str, Any]:
         if len(results["disposal_methods"]) > 1:
             results["findings"].append(f"Disposal methods: {results['disposal_methods'][:20]}")
 
-        # 3. Palette index LSB decode
+
         img = Image.open(io.BytesIO(data))
         if img.mode == "P":
             pixel_indices = list(img.getdata())
@@ -107,7 +105,7 @@ def gif_analysis(data: bytes) -> dict[str, Any]:
 
 
 def bmp_analysis(data: bytes) -> dict[str, Any]:
-    """Analyze BMP files for steganography - reserved header fields, trailing data, LSB"""
+
     results = {
         "found": False,
         "findings": [],
@@ -123,14 +121,14 @@ def bmp_analysis(data: bytes) -> dict[str, Any]:
         return {"error": "Not a BMP file", "found": False}
 
     try:
-        # Check reserved bytes at offset 6-9 (should be zero in clean BMPs)
+
         reserved = data[6:10]
         if reserved != b"\x00\x00\x00\x00":
             results["reserved_bytes"] = reserved.hex()
             results["found"] = True
             results["findings"].append(f"Non-zero reserved bytes: {reserved.hex()}")
 
-        # Check for trailing data after pixel data
+
         file_size = struct.unpack("<I", data[2:6])[0]
         actual_size = len(data)
         if actual_size > file_size:
@@ -142,7 +140,7 @@ def bmp_analysis(data: bytes) -> dict[str, Any]:
             results["found"] = True
             results["findings"].append(f"Trailing data: {actual_size - file_size} bytes after BMP end")
 
-        # LSB decode via PIL
+
         if HAS_PIL:
             img = Image.open(io.BytesIO(data)).convert("RGBA")
             pixels = list(img.getdata())
@@ -181,12 +179,12 @@ def bmp_analysis(data: bytes) -> dict[str, Any]:
 
 
 def png_filter_analysis(data: bytes) -> dict[str, Any]:
-    """Analyze PNG filter bytes for anomalies"""
+
     result = png_parse_chunks(data)
     if not result.get("valid"):
         return result
 
-    # Need to decompress IDAT to get filter bytes
+
     idat_data = b""
     ihdr_data = None
 
@@ -206,25 +204,25 @@ def png_filter_analysis(data: bytes) -> dict[str, Any]:
     except Exception:
         return {"error": "Failed to decompress IDAT"}
 
-    # Calculate bytes per row
+
     width = ihdr_data["width"]
     height = ihdr_data["height"]
     bit_depth = ihdr_data["bit_depth"]
     color_type = ihdr_data["color_type"]
 
-    # Samples per pixel based on color type
+
     samples = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type, 3)
     bytes_per_pixel = max(1, (samples * bit_depth) // 8)
-    row_bytes = 1 + width * bytes_per_pixel  # +1 for filter byte
+    row_bytes = 1 + width * bytes_per_pixel
 
-    # Extract filter bytes
+
     filter_bytes = []
     for row in range(height):
         offset = row * row_bytes
         if offset < len(decompressed):
             filter_bytes.append(decompressed[offset])
 
-    # Analyze filter distribution
+
     filter_counts = {}
     for f in filter_bytes:
         filter_counts[f] = filter_counts.get(f, 0) + 1
@@ -242,22 +240,22 @@ def png_filter_analysis(data: bytes) -> dict[str, Any]:
 
 
 def png_detect_embedded_png(data: bytes) -> dict[str, Any]:
-    """Detect PNG files embedded within PNG (nested steganography)"""
+
     results = {"found": False, "embedded_pngs": []}
 
-    # Look for PNG magic in various locations
-    search_start = 8  # Skip the outer PNG magic
+
+    search_start = 8
 
     while True:
         pos = data.find(PNG_MAGIC, search_start)
         if pos == -1:
             break
 
-        # Try to parse as PNG
+
         try:
             end_pos = data.find(b"IEND", pos)
             if end_pos != -1:
-                # IEND + length (0) + CRC = +8 bytes
+
                 end_pos += 12
                 embedded_size = end_pos - pos
 

@@ -1,5 +1,3 @@
-"""Stable vocabulary used by TON wallet and gift classification."""
-
 SERVICE_KEYWORDS = (
     "binance",
     "bybit",

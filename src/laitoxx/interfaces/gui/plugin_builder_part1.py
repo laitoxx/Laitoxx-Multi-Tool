@@ -34,7 +34,7 @@ class PluginBuilderMixin1:
         page = QWidget()
         layout = QVBoxLayout(page)
 
-        title = QLabel("Lua Plugin Builder")
+        title = QLabel("Plugin Builder")
         title.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
@@ -55,13 +55,13 @@ class PluginBuilderMixin1:
         form.addRow("Description:", self.meta_description)
 
         self.meta_type = QComboBox()
-        self.meta_type.addItem("Search - query external sources", "search")
-        self.meta_type.addItem("Processor - transform/enrich data", "processor")
-        self.meta_type.addItem("Formatter - format/export results", "formatter")
-        self.meta_type.addItem("Passive Scanner - analyze input", "passive_scanner")
+        self.meta_type.addItem("Search - looks up information online", "search")
+        self.meta_type.addItem("Processing - changes or adds to data", "processor")
+        self.meta_type.addItem("Formatting - prepares results for saving", "formatter")
+        self.meta_type.addItem("Check - examines what you enter", "passive_scanner")
         form.addRow("Plugin Type:", self.meta_type)
 
-        # OS checkboxes
+
         os_widget = QWidget()
         os_layout = QHBoxLayout(os_widget)
         os_layout.setContentsMargins(0, 0, 0, 0)
@@ -71,9 +71,12 @@ class PluginBuilderMixin1:
             cb.setChecked(True)
             self.os_checks[os_name] = cb
             os_layout.addWidget(cb)
-        form.addRow("Target OS:", os_widget)
+        form.addRow(self.translator.get("pb_works_on"), os_widget)
 
         layout.addLayout(form)
+        self.meta_modular = QCheckBox(self.translator.get("plugin_modular_project"))
+        self.meta_modular.setChecked(True)
+        layout.addWidget(self.meta_modular)
 
         btn_box = QDialogButtonBox()
         self.meta_continue_btn = btn_box.addButton(QDialogButtonBox.StandardButton.Ok)
@@ -108,7 +111,10 @@ class PluginBuilderMixin1:
         page = QWidget()
         layout = QVBoxLayout(page)
 
-        # Toolbar
+
+        project_toolbar = QHBoxLayout()
+        self._project_toolbar(project_toolbar)
+        layout.addLayout(project_toolbar)
         toolbar = QHBoxLayout()
 
         self.btn_snippets = QPushButton()
@@ -131,15 +137,15 @@ class PluginBuilderMixin1:
 
         layout.addLayout(toolbar)
 
-        # Splitter: editor | issues panel
+
         splitter = QSplitter(Qt.Orientation.Vertical)
 
-        # Code editor
+
         self.editor = LuaCodeEditor()
         self._highlighter = LuaSyntaxHighlighter(self.editor.document())
         splitter.addWidget(self.editor)
 
-        # Issues / output panel
+
         self.issues_area = QTextEdit()
         self.issues_area.setReadOnly(True)
         self.issues_area.setMaximumHeight(150)
@@ -153,7 +159,7 @@ class PluginBuilderMixin1:
         splitter.setSizes([500, 150])
         layout.addWidget(splitter)
 
-        # Tip bar
+
         self.tip_label = QLabel()
         self.tip_label.setWordWrap(True)
         self.tip_label.setStyleSheet("color: #5c6370; font-style: italic; padding: 4px;")
@@ -186,13 +192,13 @@ class PluginBuilderMixin1:
 
         self.issues_area.clear()
         if not issues:
-            self.issues_area.setHtml('<span style="color: #98c379;">&#10004; No issues found. Code looks good!</span>')
+            self.issues_area.setHtml('<span style="color: #98c379;">No syntax errors</span>')
             return
 
         html_parts = []
         for issue in issues:
             color = "#e06c75" if issue["severity"] == "error" else "#e5c07b"
-            icon = "&#10006;" if issue["severity"] == "error" else "&#9888;"
+            icon = "Error" if issue["severity"] == "error" else "Warning"
             html_parts.append(f'<span style="color:{color};">{icon} Line {issue["line"]}: {issue["message"]}</span>')
         self.issues_area.setHtml("<br>".join(html_parts))
 

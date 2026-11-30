@@ -1,6 +1,6 @@
-"""Focused behavior slice for NetworkInfoWindow."""
 # ruff: noqa: F405
 
+from .design_system import apply_stylesheet
 from .network_info_window_context import *  # noqa: F403
 
 
@@ -11,52 +11,36 @@ class NetworkInfoWindowMixin1:
         fg = td["text_primary_color"]
         bdr = td["border_subtle_color"]
 
-        # We'll use a glass-like semi-transparent styling for the button
-        self.setStyleSheet(f"QDialog {{ background-color: {bg}; color: {fg}; }}")
-        self.input_field.setStyleSheet(f"""
-            QLineEdit {{
-                background-color: rgba(30, 30, 30, 0.4);
-                color: {fg};
-                border: 1px solid {bdr};
-                border-radius: 6px;
-                padding: 8px;
-                font-size: 14px;
-            }}
-            QLineEdit:focus {{
-                border: 1px solid #777777;
-            }}
-        """)
-        self.search_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: rgba(60, 60, 60, 0.4);
-                color: {fg};
-                border: 1px solid {bdr};
-                border-radius: 6px;
-                padding: 8px 20px;
-                font-size: 14px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: rgba(90, 90, 90, 0.6);
-            }}
-            QPushButton:pressed {{
-                background-color: rgba(40, 40, 40, 0.8);
-            }}
-        """)
+
+        # I compose one stylesheet with object-name selectors, because each widget-level setStyleSheet restyles its subtree.
+        own = f"""
+QDialog {{ background-color: {bg}; color: {fg}; }}
+QLineEdit#NiInput {{ background-color: {td["surface_input_color"]}; color: {fg}; border: 1px solid {bdr};
+    border-radius: 6px; padding: 8px; font-size: 14px; }}
+QLineEdit#NiInput:focus {{ border: 1px solid {td["accent_color"]}; }}
+QPushButton#NiAction {{ background-color: {td["button_bg_color"]}; color: {fg}; border: 1px solid {bdr};
+    border-radius: 6px; padding: 8px 20px; font-size: 14px; font-weight: bold; }}
+QPushButton#NiAction:hover {{ background-color: {td["surface_hover_color"]}; }}
+QPushButton#NiAction:pressed {{ background-color: {td["surface_pressed_color"]}; }}
+QTextEdit#NiConsole {{ background-color: {td["surface_input_color"]}; color: {fg}; font-family: monospace;
+    font-size: 14px; border: 1px solid {bdr}; border-radius: 6px; padding: 10px; }}
+"""
+        self.input_field.setObjectName("NiInput")
+        self.search_btn.setObjectName("NiAction")
         if hasattr(self, "subdomain_btn"):
-            self.subdomain_btn.setStyleSheet(self.search_btn.styleSheet())
-        self.console_output.setStyleSheet(f"""
-            QTextEdit {{
-                background-color: rgba(20, 20, 20, 0.3);
-                color: #e0e0e0;
-                font-family: monospace;
-                font-size: 14px;
-                border: 1px solid {bdr};
-                border-radius: 6px;
-                padding: 10px;
-            }}
-        """)
-        self.setStyleSheet(self.styleSheet() + build_workspace_qss(td))
+            self.subdomain_btn.setObjectName("NiAction")
+        self.console_output.setObjectName("NiConsole")
+        base = own + build_workspace_qss(td)
+        if self.location is not None:
+            self.location.update_theme(self.theme_data)
+        if self.mode == "website":
+            from .secondary_windows import polish_window
+
+            polish_window(self, self.theme_data, base=base)
+            if self.overview is not None:
+                self.overview.set_theme(self.theme_data)
+        else:
+            apply_stylesheet(self, base)
 
     def update_theme(self, theme_data: dict):
         self.theme_data = theme_data or {}
@@ -89,17 +73,27 @@ class NetworkInfoWindowMixin1:
             probe_http=self.subdomain_http.isChecked(),
         )
 
+        control = self._subdomain_control
+
+        def emit(name, value):
+            if self._closed or self._subdomain_control is not control:
+                return
+            try:
+                getattr(self, name).emit(value)
+            except RuntimeError:
+                pass
+
         def worker():
             try:
                 report = discover_subdomains(
                     target,
                     config=config,
-                    progress=self.subdomain_progress.emit,
-                    control=self._subdomain_control,
+                    progress=lambda event: emit("subdomain_progress", event),
+                    control=control,
                 )
-                self.subdomain_ready.emit(report)
+                emit("subdomain_ready", report)
             except Exception as exc:
-                self.subdomain_failed.emit(str(exc))
+                emit("subdomain_failed", str(exc))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -108,6 +102,8 @@ class NetworkInfoWindowMixin1:
             self._subdomain_control.cancel()
 
     def _on_subdomain_progress(self, event):
+        if self._closed:
+            return
         if event.total > 0:
             self.subdomain_progress_bar.setRange(0, event.total)
             self.subdomain_progress_bar.setValue(event.completed)
@@ -119,6 +115,8 @@ class NetworkInfoWindowMixin1:
             self.subdomain_progress_bar.setFormat(event.message or event.phase)
 
     def _on_subdomain_ready(self, report):
+        if self._closed:
+            return
         self._subdomain_report = report
         self.subdomain_btn.setEnabled(True)
         self.subdomain_stop_btn.setEnabled(False)
@@ -133,6 +131,8 @@ class NetworkInfoWindowMixin1:
         self._populate_subdomain_table()
 
     def _on_subdomain_failed(self, message):
+        if self._closed:
+            return
         self.subdomain_btn.setEnabled(True)
         self.subdomain_stop_btn.setEnabled(False)
         self.subdomain_progress_bar.setRange(0, 1)
@@ -241,164 +241,37 @@ class NetworkInfoWindowMixin1:
         editor.exec()
 
     def _load_empty_map(self, lat=20.0, lon=0.0, zoom=2, marker_text=None, target_ip=""):
-        if marker_text is None:
-            marker_text = translator.get("ni_waiting")
-        if not self.map_view:
+        if self.location is None:
             return
-
-        # Create base map HTML
-        html = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Laitoxx Map</title>
-            <meta charset="utf-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-            <style>body, html, #map {{ height: 100vh; width: 100vw; margin: 0; padding: 0; background-color: transparent; }}
-            #overlay {{
-                display: block;
-                position: absolute; top: 10px; right: 10px; z-index: 1000;
-                background: rgba(20,20,20,0.85); color: #e0e0e0;
-                padding: 15px; border-radius: 8px; border: 1px solid #444;
-                font-family: sans-serif; font-size: 13px; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-                backdrop-filter: blur(4px);
-            }}
-            #legend {{
-                display: block;
-                position: absolute; bottom: 30px; left: 10px; z-index: 1000;
-                background: rgba(20,20,20,0.85); color: #e0e0e0;
-                padding: 10px; border-radius: 8px; border: 1px solid #444;
-                font-family: sans-serif; font-size: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-                backdrop-filter: blur(4px);
-            }}
-            .ov-row, .lg-row {{ margin-bottom: 5px; }}
-            .ov-icon {{ display: inline-block; width: 20px; }}
-            .lg-color {{ display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; vertical-align: middle; }}
-            </style>
-        </head>
-        <body>
-            <div id="map"></div>
-            <script>
-                var map = L.map('map', {{
-                    center: [{lat}, {lon}],
-                    zoom: {zoom},
-                    worldCopyJump: true,
-                    zoomControl: false
-                }});
-                L.control.zoom({{ position: 'bottomright' }}).addTo(map);
-
-                // Esri Dark Gray Canvas (free, no API key required) - default night tile
-                var esriDarkUrl = 'https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{{z}}/{{y}}/{{x}}';
-                var esriDayUrl  = 'https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}';
-
-                var defaultTile = L.tileLayer(esriDarkUrl, {{
-                    maxZoom: 16,
-                    attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>',
-                    errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-                }}).addTo(map);
-
-                var marker = L.marker([{lat}, {lon}]).addTo(map);
-                marker.bindPopup("<b style='color: black;'>{marker_text}</b>").openPopup();
-            </script>
-        </body>
-        </html>
-        """
-        self.map_view.setHtml(html, QUrl("http://localhost"))
+        if not lat or not lon or (lat, lon) == (20.0, 0.0):
+            self._shown_point = None
+            self.location.cancel()
+            self.location.map.clear_focus()
+            self.location.map.clear_area()
+            self.location.map.set_info(None)
+            self.location.map.set_layers([])
+            self.location.status.setText(marker_text or translator.get("ni_waiting"))
+            return
+        point = (round(float(lat), 4), round(float(lon), 4))
+        if getattr(self, "_shown_point", None) == point:
+            return
+        self._shown_point = point
+        self.location.show_location(
+            float(lat), float(lon), marker_text or target_ip or "",
+            details=target_ip, country_code=getattr(self, "country_code", ""), zoom=max(13, int(zoom) + 4),
+        )
 
     def _on_osint_data_ready(self, data):
+        if self._closed or data.get("generation") is not self._osint_cancel:
+            return
+        self.wloc_data = data.get("wloc_data", [])
         if hasattr(self, "progress_bar"):
             self.progress_bar.setVisible(False)
-
-        if not self.map_view:
+        if self.location is None:
             return
-
-        if "osmnx_error" in data:
-            self.console_output.append(f"\n[WARNING] OSMNX Map Overlay failed to load:\n{data['osmnx_error']}\n")
-            self.console_output.append(
-                "This usually happens on Windows if 'geopandas'/'fiona' or C++ Build Tools are missing, or if OpenStreetMap blocked the IP.\n"
-            )
-
-        js_code = f"""
-        (function() {{
-            var existing = document.getElementById('overlay');
-            if (existing) existing.remove();
-
-            var tz_id = '{data.get("tz_id", "UTC")}';
-            var localTime = "N/A";
-            try {{
-                localTime = new Date().toLocaleTimeString([], {{timeZone: tz_id, hour: '2-digit', minute:'2-digit'}}) + " (" + tz_id + ")";
-            }} catch(e) {{}}
-
-            var div = document.createElement('div');
-            div.innerHTML = `
-            <div id="overlay">
-                <div class="ov-row"><span class="ov-icon">🕒</span><span id="ov-time">${{localTime}}</span></div>
-                <div class="ov-row"><span class="ov-icon">⛅</span><span id="ov-weather">{data.get("weather", "N/A")}</span></div>
-                <div class="ov-row"><span class="ov-icon">💵</span><span id="ov-curr">{data.get("curr", "N/A")}</span></div>
-                <div class="ov-row"><span class="ov-icon">📞</span><span id="ov-phone">{data.get("phone", "N/A")}</span></div>
-            </div>
-
-            <div id="legend">
-                <div class="lg-row"><span class="lg-color" style="background:#00ccff;"></span> {translator.get("ni_residential")}</div>
-                <div class="lg-row"><span class="lg-color" style="background:#ffaa00;"></span> {translator.get("ni_cafes")}</div>
-                <div class="lg-row"><span class="lg-color" style="background:#55ff55;"></span> {translator.get("ni_parks")}</div>
-                <div class="lg-row"><span class="lg-color" style="background:#ff0055;"></span> {translator.get("ni_wifi")}</div>
-            </div>
-            `;
-            document.body.appendChild(div);
-
-            if ({"true" if data.get("is_day") else "false"}) {{
-                if (typeof defaultTile !== 'undefined') {{
-                    // Switch to Esri World Imagery for daytime (free, no API key)
-                    defaultTile.setUrl('https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}');
-                }}
-            }}
-
-            var geoJsonStr = {__import__("json").dumps(data.get("geojson"))};
-            if (geoJsonStr && typeof L !== 'undefined') {{
-                L.geoJSON(geoJsonStr, {{
-                    pointToLayer: function (feature, latlng) {{
-                        return L.circleMarker(latlng, {{ radius: 4 }});
-                    }},
-                    style: function(feature) {{
-                        var color = "#00ccff";
-                        var fill = "#00ccff";
-                        var p = feature.properties;
-                        if (p.amenity) {{
-                            color = "#ffaa00"; fill = "#ffaa00";
-                        }} else if (p.leisure) {{
-                            color = "#55ff55"; fill = "#55ff55";
-                        }} else if (p.building) {{
-                            color = "#00ccff"; fill = "#00ccff";
-                        }}
-                        return {{
-                            color: color,
-                            weight: 2,
-                            fillColor: fill,
-                            fillOpacity: 0.35
-                        }};
-                    }}
-                }}).addTo(map);
-            }}
-
-            // Plot WLOC WiFi Points if available
-            var wlocData = {__import__("json").dumps(getattr(self, "wloc_data", []))};
-            if (wlocData && wlocData.length > 0 && typeof L !== 'undefined') {{
-                wlocData.forEach(function(item) {{
-                    var circle = L.circleMarker([item.lat, item.lon], {{
-                        radius: 5,
-                        fillColor: "#ff0055",
-                        color: "#000",
-                        weight: 1,
-                        opacity: 1,
-                        fillOpacity: 0.9
-                    }}).addTo(map);
-                    circle.bindPopup("<b style='color:black;'>WiFi: " + item.mac + "</b>");
-                }});
-            }}
-
-        }})();
-        """
-        self.map_view.page().runJavaScript(js_code)
+        pins = [
+            {"role": "wifi", "name": item.get("mac", ""), "latitude": item["lat"], "longitude": item["lon"]}
+            for item in self.wloc_data
+            if item.get("lat") is not None and item.get("lon") is not None
+        ]
+        self.location.set_pins(pins, fit=False)

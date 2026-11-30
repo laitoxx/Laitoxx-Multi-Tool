@@ -1,12 +1,13 @@
-# Laitoxx Multi-Tool 3.0.0-rc.1
+# Laitoxx Multi-Tool 3.0.0
 
 [English](README.md) | [Русский](docs/README.ru.md) | [Українська](docs/README.uk.md) | [Türkçe](docs/README.tr.md)
 
-<img src="./screenshot.png" alt="Laitoxx Multi-Tool interface" width="100%"/>
+<img src="./docs/images/workspace-refresh.png" alt="Laitoxx Multi-Tool interface" width="100%"/>
 
-> **Release candidate:** 3.0.0-rc.1 is a preview of the next major release. It
-> contains substantial architecture, installer, scanning, graph, and OSINT
-> changes. Back up important reports and settings before upgrading from 2.x.
+> **Windows portable build:** download `Laitoxx-Portable-Windows-x64.zip` from the
+> [3.0.0 release](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.0.0),
+> extract the whole archive to a writable folder and run `Laitoxx.exe`. No Python
+> installation is needed. Back up important reports and settings before upgrading from 2.x.
 
 Laitoxx is a desktop OSINT and defensive-security workspace for collecting,
 correlating, and exporting public technical evidence. It combines focused
@@ -19,6 +20,31 @@ response, and legitimate security assessment. The developers are not
 responsible for misuse.
 
 ## What is new in 3.0
+
+- **Minecraft Nickname Search:** resolves a Java Edition nickname or UUID into
+  name history, servers played, server profiles, skins and capes, sanctions,
+  Discord links, server infrastructure and correlated accounts.
+- **Designed HTML and PDF reports:** every tool exports a report whose cover,
+  palette and layout are built for that report type.
+- **Stricter Lua sandbox:** time, instruction, output, HTTP and file budgets,
+  cancellation, SSRF protection on every redirect and manifest permissions.
+
+- **GUI stability and responsiveness:** repaired Google OSINT opening and image
+  result formatting, safe tool closure during background work, and TONgue tables
+  that render values on demand. Graph and JSON preparation runs in the background
+  when their tabs are opened; the complete report remains available for export.
+- **Theme compatibility:** all 14 bundled palettes use schema 2, including Dracula.
+  Legacy user themes migrate on load and retain explicit color overrides.
+
+- **Modular Lua plugins:** manifest-based projects, local `require`, a compact
+  HTTP/JSON SDK and a multi-file editor. Single-file plugins remain compatible.
+- **Flexible proxy routing:** shared HTTP/DNS/TCP policy, separate Lua plugin
+  rules, domain suffixes and IPv4/IPv6 networks. The default direct exceptions
+  for `.ru`, `.su`, `.cn` and RU/CN allocations can be disabled.
+- **Startup identity:** an inverted pentagram with LTX, a translucent splash
+  background and readable progress logs. A missing background is handled safely.
+- **Complete UI catalogs:** English, Russian, Ukrainian and Turkish share 1107
+  top-level keys, with nested theme fields and format placeholders checked in CI.
 
 - **Advanced Web Scanner:** correlates DNS, registration, certificates,
   routing, exposed services, threat intelligence, archives, and vulnerability
@@ -38,7 +64,7 @@ responsible for misuse.
   loading, centralized network policy, OS-specific runtime storage, safer Lua
   plugins, modular GUI controllers, and reusable graph/report primitives.
 
-See [CHANGELOG.md](CHANGELOG.md) for the complete 3.0.0-rc.1 change list and the
+See [CHANGELOG.md](CHANGELOG.md) for the complete 3.0.0 change list and the
 comparison baseline.
 
 ## Capabilities
@@ -60,6 +86,8 @@ comparison baseline.
   hashes, JWTs, and usernames.
 - TONgue investigations for Telegram, TON wallets, Gifts, NFTs, ownership
   history, movements, and public evidence.
+- Minecraft Nickname Search for Java Edition accounts: identity, name and skin
+  history, server sightings, profiles, capes, sanctions, Discord and alt leads.
 
 ### Web and network assessment
 
@@ -87,21 +115,25 @@ comparison baseline.
 
 ### Application platform
 
+- Compact loading window with progress and logs, theme-aware SVG icons, and
+  short interaction animations that respect performance mode.
+
 - PyQt6 desktop interface with themes, background customization, command
   palette, task controls, and four UI languages.
 - Lua plugin discovery, configuration, syntax tooling, restricted execution
   environment, and host APIs for graph and OSINT services.
-- Application-wide SOCKS5 routing. Direct DNS and socket access is blocked
-  while proxy protection is active so compatible tools cannot silently bypass
-  the configured route.
+- Shared HTTP, HTTPS CONNECT and SOCKS5 routing, including redirect decisions,
+  domain/CIDR exceptions and separate plugin rules. Unmanaged external Python
+  DNS/socket connections are blocked while proxy routing is active.
 - Structured reports, reusable evidence graphs, local caching, rate-limit
   tracking, cooperative cancellation, and partial-result handling.
+- HTML and PDF report export for every tool and plugin run, with a distinct
+  document design per report type.
 
 ## Requirements
 
 - Windows, Linux, or macOS on a supported x86/x64 or ARM64 platform.
-- Python **3.10 through 3.13**. Python 3.14 is not supported by this release
-  because parts of the PyQt/dependency stack are not yet compatible.
+- Python **3.11 through 3.14** (standard CPython builds with the GIL).
 - Internet access for dependency installation and online OSINT providers.
 - Git is recommended. It is also used as a verified fallback when a pinned
   source archive cannot be downloaded normally.
@@ -141,6 +173,10 @@ Run `install.bat` from Command Prompt or double-click it, then start the app:
 install.bat
 python start.py
 ```
+
+On Windows, double-click `start.pyw` to launch without a console. Startup
+progress and logs appear in a small loading window. Network checks continue
+in the background once the workspace is ready. See [visual update](docs/VISUAL_UPDATE.md).
 
 The installer creates `venv`, installs the Python requirements, builds
 CogniPass, installs verified standalone scanner releases, and builds the pinned
@@ -207,15 +243,35 @@ in reports. Technical details are documented in
 
 ## Plugins
 
-Laitoxx supports Lua plugins in `lua_plugins/`. The 3.0 runtime exposes a
-restricted environment and explicit host services instead of unrestricted Lua
-process access. Start with the bundled template and the development guide:
+Create a project in the plugin builder or place a directory containing
+`plugin.json`, `main.lua` and local modules in `lua_plugins/`. Use
+`require("lib.provider")` to split providers, parsing and presentation. The editor
+opens manifests, switches files, adds modules and checks all Lua sources with the
+Lua compiler. Existing single-file plugins and host APIs remain supported.
 
-- [Plugin template](lua_plugins/_template.lua)
-- [Plugin Development Guide](docs/pluginBuilding.en.md)
+- [Modular plugin guide and SDK](PLUGINS.md)
+- [Working modular IP Lookup](lua_plugins/ip_lookup/plugin.json)
+- [Legacy single-file template](lua_plugins/_template.lua)
 
-Plugin authors migrating from 2.x should review host API changes before loading
-an existing plugin in 3.0.0-rc.1.
+## Proxy settings
+
+Settings > Proxy provides separate Application and Plugins tabs. Each accepts
+always-proxy and always-direct domain suffixes and IPv4/IPv6 CIDRs. Plugin rules
+precede application rules; proxy rules win within a scope. Plugins can inherit
+application routing or use their own default route.
+
+By default, `.ru`, `.su`, `.cn` and the bundled RU/CN IP allocations bypass the
+proxy. One checkbox disables these defaults. The offline IP lists describe RIR
+registration countries, not guaranteed physical locations. A failed proxy never
+silently falls back to a direct destination connection.
+
+See [network routing](NETWORKING.md) for precedence, DNS behavior, source data,
+external-tool restrictions and the system-browser boundary.
+
+The startup window uses `src/laitoxx/interfaces/gui/bg.png` as a translucent
+background. Missing, corrupt or oversized images fall back to the dark background
+without interrupting startup. Logs remain on a dark panel. The SVG brand and
+Windows icon use the inverted pentagram with two upper points and LTX lettering.
 
 ## Architecture and validation
 
@@ -241,7 +297,10 @@ venv/bin/python scripts/check_structure.py
 venv/bin/python scripts/verify_architecture.py
 ```
 
-Runtime audit scripts for the core, GUI, workers, providers, text transforms,
+New documentation inside `/docs/` is ignored by Git. Previously tracked files
+remain tracked; the plugin and network guides live at the repository root.
+
+Runtime audit scripts for routing, plugins, translations, the core, GUI, workers, providers, text transforms,
 steganography, Web OSINT, and TONgue are available under `scripts/`.
 
 ## Release-candidate notes
@@ -253,7 +312,7 @@ steganography, Web OSINT, and TONgue are available under `scripts/`.
 - Online provider coverage depends on credentials, quotas, availability, and
   the target type. Partial results are expected and retained with their source
   state.
-- Local scanners are intentionally disabled while SOCKS proxy protection is
+- Local scanners are intentionally disabled while application proxy routing is
   enabled because raw/local tools cannot guarantee use of that route.
 
 ## Notices
@@ -261,3 +320,5 @@ steganography, Web OSINT, and TONgue are available under `scripts/`.
 Redistributable fingerprint data and third-party components retain their own
 licenses. Provenance, versions, and license texts are listed in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+[Public contact lookups: sources, status semantics and limits](docs/CONTACT_LOOKUP.md).

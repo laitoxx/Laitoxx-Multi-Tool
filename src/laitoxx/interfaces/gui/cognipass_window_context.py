@@ -1,5 +1,3 @@
-"""Theme-aware CogniPass targeted password candidate generator."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -19,7 +17,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QScrollArea,
     QSpinBox,
     QTableWidget,
@@ -38,6 +35,7 @@ from laitoxx.features.utilities.cognipass import (
 )
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 from laitoxx.interfaces.gui.external_tool_messages import external_tool_message
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 
 
 def _t(key: str, fallback: str, **kwargs) -> str:
@@ -72,7 +70,7 @@ class _CogniPassWorker(QThread):
             self.completed.emit(result)
         except CogniPassCancelled:
             self.cancelled.emit()
-        except Exception as error:  # noqa: BLE001 - worker boundary
+        except Exception as error:  # noqa: BLE001
             self.failed.emit(error)
 
 

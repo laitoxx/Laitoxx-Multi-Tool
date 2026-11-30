@@ -1,5 +1,3 @@
-"""Data models for the Username OSINT engine."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -7,13 +5,13 @@ from dataclasses import dataclass, field
 
 @dataclass
 class TokenActivation:
-    """Dynamic token activation configuration."""
 
-    method: str = ""  # Service identifier such as spotify or twitter.
-    marks: list[str] = field(default_factory=list)  # Strings that indicate token expiration.
-    url: str = ""  # Endpoint used to fetch a fresh token.
-    src: str = ""  # Field name in the token response.
-    dst: str = ""  # Header field that receives the token.
+
+    method: str = ""
+    marks: list[str] = field(default_factory=list)
+    url: str = ""
+    src: str = ""
+    dst: str = ""
 
     @classmethod
     def from_dict(cls, d: dict) -> TokenActivation:
@@ -30,12 +28,12 @@ class TokenActivation:
 
 @dataclass
 class SiteEntry:
-    """A single site definition from sites_db.json."""
+
 
     name: str
     url_template: str
     category: str
-    check_type: str = "status_code"  # Supported values: status_code, message, redirect and json_api.
+    check_type: str = "status_code"
     valid_status: list[int] = field(default_factory=lambda: [200])
     invalid_indicators: list[str] = field(default_factory=list)
     avatar_url: str | None = None
@@ -45,17 +43,17 @@ class SiteEntry:
     timeout: int = 10
     follow_redirects: bool = True
     redirect_detection: bool = False
-    # Provider specific account detection fields.
-    presense_strs: list[str] = field(default_factory=list)  # Strings that prove account presence.
-    absence_strs: list[str] = field(default_factory=list)  # Strings that prove account absence.
-    url_probe: str | None = None  # Optional API or probe endpoint.
-    regex_check: str | None = None  # Optional username format expression.
-    engine: str | None = None  # Optional CMS or provider engine identifier.
-    url_main: str | None = None  # Main site URL used for display.
-    disabled: bool = False  # Disabled entries are not requested.
-    activation: TokenActivation | None = None  # Dynamic token refresh configuration.
-    errors: dict[str, str] = field(default_factory=dict)  # Provider error explanations.
-    confidence_threshold: float = 0.0  # Minimum confidence accepted for a positive verdict.
+
+    presense_strs: list[str] = field(default_factory=list)
+    absence_strs: list[str] = field(default_factory=list)
+    url_probe: str | None = None
+    regex_check: str | None = None
+    engine: str | None = None
+    url_main: str | None = None
+    disabled: bool = False
+    activation: TokenActivation | None = None
+    errors: dict[str, str] = field(default_factory=dict)
+    confidence_threshold: float = 0.0
 
     @classmethod
     def from_dict(cls, name: str, d: dict) -> SiteEntry:
@@ -89,7 +87,7 @@ class SiteEntry:
 
 @dataclass
 class CheckResult:
-    """Result of checking a single site for a username."""
+
 
     site_name: str
     url: str
@@ -107,6 +105,14 @@ class CheckResult:
     evidence: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
 
+    observed_username: str = ""
+    account_id: str = ""
+    display_name: str = ""
+    bio: str = ""
+    profile_links: list[str] = field(default_factory=list)
+    profile_evidence: list[str] = field(default_factory=list)
+    identity_avatar_url: str = ""
+
     @property
     def is_found(self) -> bool:
         return self.status in {"confirmed", "probable"}
@@ -116,7 +122,6 @@ class CheckResult:
         return int(self.confidence * 100)
 
 
-# Canonical site categories.
 SITE_CATEGORIES = [
     "social",
     "development",
@@ -140,23 +145,23 @@ SITE_CATEGORIES = [
 ]
 
 CATEGORY_ICONS = {
-    "social": "\U0001f465",
-    "development": "\U0001f4bb",
-    "gaming": "\U0001f3ae",
-    "dating": "\u2764\ufe0f",
-    "professional": "\U0001f454",
-    "music": "\U0001f3b5",
-    "video": "\U0001f3ac",
-    "forums": "\U0001f4ac",
-    "blogging": "\u270d\ufe0f",
-    "crypto": "\U0001fa99",
-    "shopping": "\U0001f6d2",
-    "adult": "\U0001f51e",
-    "media": "\U0001f4f0",
-    "art": "\U0001f3a8",
-    "education": "\U0001f393",
-    "finance": "\U0001f4b0",
-    "government": "\U0001f3db\ufe0f",
-    "messaging": "\U0001f4e8",
-    "other": "\U0001f310",
+    "social": "user",
+    "development": "code",
+    "gaming": "play",
+    "dating": "heart",
+    "professional": "briefcase",
+    "music": "music",
+    "video": "image",
+    "forums": "message",
+    "blogging": "edit",
+    "crypto": "wallet",
+    "shopping": "wallet",
+    "adult": "shield",
+    "media": "image",
+    "art": "palette",
+    "education": "code",
+    "finance": "wallet",
+    "government": "briefcase",
+    "messaging": "message",
+    "other": "globe",
 }

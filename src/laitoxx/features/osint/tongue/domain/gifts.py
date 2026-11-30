@@ -1,5 +1,3 @@
-"""Gift slug, public profile and TON address normalization."""
-
 from __future__ import annotations
 
 import re
@@ -118,7 +116,7 @@ def extract_ton_address_candidates(text: str, links: Iterable[str]) -> list[dict
                 address = match.group(1)
                 if address in seen:
                     continue
-                # Friendly addresses have a CRC; false positives are later rejected by detectAddress.
+
                 if ":" not in address and not address.startswith(("E", "U", "k", "0")):
                     continue
                 seen.add(address)

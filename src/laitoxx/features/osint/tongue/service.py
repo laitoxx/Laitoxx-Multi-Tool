@@ -1,5 +1,3 @@
-"""Application-facing service for the bundled TONgue investigation engine."""
-
 from __future__ import annotations
 
 import os
@@ -15,6 +13,7 @@ from .chain_resolver import GiftChainResolver
 from .configuration import load_labels
 from .domain.chain import GiftChainError, GiftChainResolution
 from .domain.gifts import normalize_gift_slug
+from .flow_investigation import investigate_flows
 from .graph_adapter import _merge_primary_evidence
 from .integration import _attach_chain_resolution
 from .persistence.evidence import EvidenceDB
@@ -56,10 +55,16 @@ class TongueOptions:
     labels_path: str = ""
     output_dir: str = ""
     price_estimates: bool = True
+    trace_fund_flows: bool = True
+    public_service_labels: bool = True
+    flow_depth: int = 2
+    flow_wallet_budget: int = 8
+    flow_min_ton: float = 0.1
+    label_request_budget: int = 24
 
 
 def tongue_tool(_input_data=None) -> str:
-    """Registry placeholder; the desktop tool is opened by its input controller."""
+
     return "TONgue opens in a separate investigation workspace."
 
 
@@ -97,7 +102,7 @@ def run_investigation(
     progress: ProgressCallback | None = None,
     cancelled: CancelCheck | None = None,
 ) -> dict[str, Any]:
-    """Run one bounded investigation and return the structured report."""
+
     target = options.target.strip()
     kind = detect_target_kind(target) if options.target_kind == "auto" else options.target_kind
     if kind not in {"wallet", "nft", "gift", "telegram"}:
@@ -160,15 +165,15 @@ def run_investigation(
         engine = GiftCorrelationEngine(scanner)
 
         if options.target_kind == "auto" and kind == "wallet":
-            # TON wallet and NFT item addresses share the same address syntax.
-            # Probe the public NFT index so "auto" is semantic, not only regex-based.
+
+
             try:
                 identity = scanner.normalize_address(target)
                 indexed_item, _ = scanner.get_nft_item(identity.raw)
                 if indexed_item:
                     kind = "nft"
             except TonCenterError:
-                # The selected branch will produce the canonical validation error.
+
                 pass
 
         _emit(progress, f"Resolving {kind} target…")
@@ -227,15 +232,15 @@ def run_investigation(
             )
             seed_id = scanner.normalize_address(target).raw
         else:
-            base = scanner.scan(target)
+            base = scanner.scan(target, export=False)
             seed_id = str((base.get("summary") or {}).get("seed_raw") or target)
             _emit(progress, "Classifying Telegram collectibles and historical ownership…")
             engine.enrich_wallet_collectibles(
                 base,
                 public_profiles=options.public_profiles,
                 collectible_budget=min(100, max(10, options.nft_limit)),
-                # Public Telegram pages are verified individually.  Keep this
-                # cascade bounded so one wallet with many NFTs cannot stall UI.
+
+                # I bound recursive wallet expansion so a large NFT collection cannot stall the investigation.
                 public_profile_budget=min(12, max(0, options.profile_budget)),
             )
 
@@ -265,13 +270,8 @@ def run_investigation(
             _merge_primary_evidence(report, base)
             if kind == "gift" and chain_resolution:
                 _attach_chain_resolution(report, chain_resolution)
-            artifacts = engine.export(report)
-            report["artifacts"] = {name: str(path) for name, path in artifacts.items()}
         else:
             report = base
-            if kind in {"gift", "nft"}:
-                artifacts = engine.export(report)
-                report["artifacts"] = {name: str(path) for name, path in artifacts.items()}
 
         report["tongue"] = {
             "target_kind": kind,
@@ -283,6 +283,11 @@ def run_investigation(
         if telegram_data:
             telegram_report = discovery_report(telegram_data)
             report["telegram_discovery"] = telegram_data
+            report["tongue"]["selected_public_pivot"] = {
+                "target": target, "kind": kind,
+                "basis": "First publicly referenced candidate; not wallet ownership evidence",
+                "other_candidates_retained": True,
+            }
             report["summary"] = {
                 **(report.get("summary") or {}),
                 "telegram_seed": (telegram_data.get("profile") or {}).get("username"),
@@ -296,6 +301,16 @@ def run_investigation(
                     graph.setdefault("nodes", []).append(node)
                     known_nodes.add(str(node.get("id")))
             graph.setdefault("edges", []).extend((telegram_report.get("graph") or {}).get("edges") or [])
+        if options.trace_fund_flows:
+            investigate_flows(report, scanner, options, cancel_check, lambda text: _emit(progress, text))
+        if cancel_check():
+            raise OperationCancelled("TONgue investigation cancelled")
+        artifacts = (engine.export(report) if options.recursive or kind in {"gift", "nft"}
+                     else scanner.export_report(report))
+        report["artifacts"] = {name: str(path) for name, path in artifacts.items()}
+
+        import json
+        artifacts["json"].write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
         _emit(progress, "Investigation complete")
         return report
     finally:

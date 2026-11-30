@@ -1,13 +1,9 @@
-"""Native graph palette and vector glyph renderer."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QFont, QPainter, QPainterPath
-
-# raster surface and retain their bounded, inspectable Qt scene instead.
 
 _TYPE_PALETTE = {
     "Person": "#fbbf24",

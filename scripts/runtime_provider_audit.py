@@ -1,5 +1,3 @@
-"""Offline runtime checks for provider parsing and transport failures."""
-
 from __future__ import annotations
 
 from requests import HTTPError, Response, Timeout

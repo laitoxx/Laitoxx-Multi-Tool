@@ -1,5 +1,3 @@
-"""Verify that declared dependencies are used and represented in the license inventory."""
-
 from __future__ import annotations
 
 import ast
@@ -10,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 IMPORTS_BY_DISTRIBUTION = {
     "aiohttp": {"aiohttp"},
+    "babel": {"babel"},
+    "phonenumbers": {"phonenumbers"},
     "aiohttp-socks": {"aiohttp_socks"},
     "beautifulsoup4": {"bs4"},
     "binwalk": {"binwalk"},
@@ -28,7 +28,6 @@ IMPORTS_BY_DISTRIBUTION = {
     "olefile": {"olefile"},
     "oletools": {"oletools"},
     "opencv-python-headless": {"cv2"},
-    "osmnx": {"osmnx"},
     "paketlib": {"paketlib"},
     "pdfid": {"pdfid"},
     "pefile": {"pefile"},
@@ -41,13 +40,17 @@ IMPORTS_BY_DISTRIBUTION = {
     "pyqt6-webengine": {"PyQt6.QtWebEngineCore", "PyQt6.QtWebEngineWidgets"},
     "python-magic": {"magic"},
     "requests": {"requests"},
+    "sgp4": {"sgp4"},
     "tinytag": {"tinytag"},
     "truststore": {"truststore"},
     "xattr": {"xattr"},
 }
 
 INDIRECT_DEPENDENCIES = {
+    "h2": "enables HTTP/2 in the managed HTTPX client",
+    "socksio": "enables SOCKS routing in the managed HTTPX client",
     "pysocks": "enables SOCKS proxy support in requests",
+    "tzdata": "provides IANA zones to zoneinfo on Windows",
 }
 
 
@@ -88,6 +91,12 @@ def _license_packages() -> list[str]:
 
 def main() -> int:
     failures: list[str] = []
+    for raw_line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if line and not re.fullmatch(
+            r"[A-Za-z0-9_.-]+(?:\[[A-Za-z0-9_,.-]+\])?==[0-9][A-Za-z0-9_.+!-]*(?:\s*;.+)?", line
+        ):
+            failures.append(f"dependency must have an exact version pin: {line}")
     requirements = _requirements()
     if len(requirements) != len(set(requirements)):
         failures.append("requirements.txt contains duplicate distributions")

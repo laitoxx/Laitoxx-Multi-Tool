@@ -1,11 +1,6 @@
-"""Optional cryptography backend capability detection."""
-
 import subprocess
 import sys
 
-# Probe native bindings in a child process first: a broken Rust/OpenSSL wheel
-# can terminate the interpreter before Python gets a chance to raise an
-# exception.  Use the active interpreter so this also works in Windows venvs.
 HAS_CRYPTO = False
 Cipher = algorithms = default_backend = modes = padding = None
 try:

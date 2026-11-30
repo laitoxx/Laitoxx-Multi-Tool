@@ -1,8 +1,6 @@
-"""HTTP session and console presentation helpers for web audits."""
-
 import aiohttp
 
-from laitoxx.core.settings.network_manager import make_aiohttp_connector
+from laitoxx.core.settings.network_manager import make_aiohttp_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -11,9 +9,7 @@ _UA = "Mozilla/5.0 (Web-Security-Checker)"
 
 
 def _make_session() -> aiohttp.ClientSession:
-    connector = make_aiohttp_connector()
-    return aiohttp.ClientSession(
-        connector=connector,
+    return make_aiohttp_session(
         headers={"User-Agent": _UA},
         timeout=_TIMEOUT,
     )
@@ -31,7 +27,7 @@ def _section(title: str, width: int = 38):
 
 
 def _ok(msg: str):
-    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {msg}")
+    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {msg}")
 
 
 def _warn(msg: str):
@@ -39,7 +35,7 @@ def _warn(msg: str):
 
 
 def _fail(msg: str):
-    print(f"{Color.DARK_GRAY}  [{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} {msg}")
+    print(f"{Color.DARK_GRAY}  [{Color.RED}x{Color.DARK_GRAY}]{Color.RED} {msg}")
 
 
 def _row(label: str, value: str, color=None):

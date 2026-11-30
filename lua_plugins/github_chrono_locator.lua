@@ -12,7 +12,7 @@ local plugin = {
     },
 }
 
--- Вспомогательная функция для генерации sparkline
+
 local function generate_sparkline(data)
     local ticks = { " ", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
     local max_val = 0
@@ -33,7 +33,7 @@ local function generate_sparkline(data)
     return sparkline
 end
 
--- Генерация заголовков для API
+
 local function get_headers(token, is_search)
     local h = {}
     if token and token ~= "" then
@@ -55,7 +55,7 @@ local function safe_http_get(url, timeout, headers)
         
         if body and body:match('"message":%s*"API rate limit exceeded') then
             host:log("Rate limit exceeded: " .. url, "warn")
-            host:print("⚠️ Превышен лимит GitHub API. Ожидание сброса лимита (проверка каждую минуту)...")
+            host:print("Превышен лимит GitHub API. Ожидание сброса лимита (проверка каждую минуту)...")
             
             while true do
                 local rl_body = host:http_get("https://api.github.com/rate_limit", timeout, headers)
@@ -64,7 +64,7 @@ local function safe_http_get(url, timeout, headers)
                     if rl_data and rl_data.resources then
                         local limit_obj = is_search and rl_data.resources.search or rl_data.resources.core
                         if limit_obj and limit_obj.remaining > 0 then
-                            host:print("✅ Лимит API успешно сброшен! Продолжаем работу...")
+                            host:print("Лимит API успешно сброшен! Продолжаем работу...")
                             break
                         end
                     end
@@ -72,10 +72,10 @@ local function safe_http_get(url, timeout, headers)
                 host:sleep(60)
             end
         elseif body and body:match('"message":%s*"You have exceeded a secondary rate limit') then
-            host:print("⚠️ Сработал вторичный лимит (Secondary Rate Limit). Ожидаем 60 секунд...")
+            host:print("Сработал вторичный лимит (Secondary Rate Limit). Ожидаем 60 секунд...")
             host:sleep(60)
         elseif err and err:match("429") then
-            host:print("⚠️ Ошибка 429 (Слишком много запросов). Ожидаем 60 секунд...")
+            host:print("Ошибка 429 (Слишком много запросов). Ожидаем 60 секунд...")
             host:sleep(60)
         else
             return body, err
@@ -90,13 +90,13 @@ local function extract_from_patch(patch_body, unique_emails, found_emails, co_au
     if email and not email:match("noreply%.github%.com$") and not unique_emails[email] then
         unique_emails[email] = true
         table.insert(found_emails, email)
-        host:print("   📧 Найден новый email: " .. email)
+        host:print("   Найден новый email: " .. email)
     end
     
     for co_author in patch_body:gmatch("Co%-authored%-by:%s*[^\n<]*<([^>\n]+)>") do
         if not co_authors[co_author] and not co_author:match("noreply%.github%.com$") then
             co_authors[co_author] = true
-            host:print("   🤝 Найден соавтор (Co-author): " .. co_author)
+            host:print("   Найден соавтор (Co-author): " .. co_author)
         end
     end
 end
@@ -122,9 +122,9 @@ function plugin.search(query, options)
     local token = host:get_config("gh_token")
     local pages = tonumber(host:get_config("pages")) or 2
 
-    host:print("🔍 Запуск расширенного OSINT-анализа для: " .. extracted_username)
+    host:print("Запуск расширенного OSINT-анализа для: " .. extracted_username)
     host:print("==============================================================")
-    host:print("⏳ ЭТАП 1: Выкачиваем паттерны активности для хронолокации...")
+    host:print("ЭТАП 1: Выкачиваем паттерны активности для хронолокации...")
 
     local activity_by_hour = {}
     for i = 0, 23 do activity_by_hour[i] = 0 end
@@ -199,7 +199,7 @@ function plugin.search(query, options)
     end
 
     host:print("==============================================================")
-    host:print("⏳ ЭТАП 2: Сбор собственных публичных репозиториев...")
+    host:print("ЭТАП 2: Сбор собственных публичных репозиториев...")
 
     local repos = {}
     local r_page = 1
@@ -217,9 +217,9 @@ function plugin.search(query, options)
         r_page = r_page + 1
     end
 
-    host:print("📂 Найдено публичных репозиториев профиля: " .. #repos)
+    host:print("Найдено публичных репозиториев профиля: " .. #repos)
     host:print("==============================================================")
-    host:print("⏳ ЭТАП 3: Анализ коммитов в собственных репозиториях...")
+    host:print("ЭТАП 3: Анализ коммитов в собственных репозиториях...")
 
     local unique_emails = {}
     local found_emails = {}
@@ -250,7 +250,7 @@ function plugin.search(query, options)
     end
 
     host:print("==============================================================")
-    host:print("⏳ ЭТАП 4: Поиск следов в чужих (внешних) репозиториях...")
+    host:print("ЭТАП 4: Поиск следов в чужих (внешних) репозиториях...")
     
     local external_repos = {}
     local search_url_ext = string.format("https://api.github.com/search/commits?q=author:%s+-user:%s+is:public&per_page=100", username, username)
@@ -259,7 +259,7 @@ function plugin.search(query, options)
     if s_body_ext then
         local s_data_ext = host:json_decode(s_body_ext)
         if s_data_ext and s_data_ext.items then
-            host:print("🌐 Найдено внешних коммитов: " .. #s_data_ext.items)
+            host:print("Найдено внешних коммитов: " .. #s_data_ext.items)
             for _, item in ipairs(s_data_ext.items) do
                 if item.repository and item.repository.full_name then
                     external_repos[item.repository.full_name] = true
@@ -275,7 +275,7 @@ function plugin.search(query, options)
     end
 
     host:print("==============================================================")
-    host:print("⏳ ЭТАП 5: Рекурсивный поиск твинков и алиасов по Email...")
+    host:print("ЭТАП 5: Рекурсивный поиск твинков и алиасов по Email...")
     
     local aliases = {}
     for _, email in ipairs(found_emails) do
@@ -290,7 +290,7 @@ function plugin.search(query, options)
                         local alias = item.author.login
                         if not aliases[alias] then
                             aliases[alias] = true
-                            host:print("   👤 Найден связанный аккаунт (Алиас): " .. alias)
+                            host:print("   Найден связанный аккаунт (Алиас): " .. alias)
                         end
                     end
                     if item.repository and item.repository.full_name then
@@ -303,41 +303,41 @@ function plugin.search(query, options)
 
     local lines = {
         "╔════════════════════════════════════════════════════════════╗",
-        "║ 🕵️‍♂️ ПРОФИЛЬ GITHUB RECON: " .. string.format("%-33s", extracted_username) .. " ║",
+        "║  ПРОФИЛЬ GITHUB RECON: " .. string.format("%-33s", extracted_username) .. " ║",
         "╚════════════════════════════════════════════════════════════╝",
         "",
-        "📊 Всего проанализировано коммитов: " .. tostring(total_commits_checked),
+        " Всего проанализировано коммитов: " .. tostring(total_commits_checked),
         "",
-        "=== ⏱️ ХРОНОЛОКАЦИЯ (Анализ часового пояса) ==="
+        "=== ХРОНОЛОКАЦИЯ (Анализ часового пояса) ==="
     }
 
     if total_events > 0 then
         table.insert(lines, "Глубокая фаза неактивности (UTC): " .. string.format("%02d:00 - %02d:00", sleep_start_utc, (sleep_start_utc + 8) % 24))
-        table.insert(lines, "📍 ВЕРОЯТНЫЙ ЧАСОВОЙ ПОЯС:        " .. inferred_timezone)
+        table.insert(lines, " ВЕРОЯТНЫЙ ЧАСОВОЙ ПОЯС:        " .. inferred_timezone)
         table.insert(lines, "")
-        table.insert(lines, "=== 📈 СУТОЧНЫЙ ГРАФИК АКТИВНОСТИ (по UTC) ===")
+        table.insert(lines, "===  СУТОЧНЫЙ ГРАФИК АКТИВНОСТИ (по UTC) ===")
         table.insert(lines, "00h 04h 08h 12h 16h 20h 23h")
         table.insert(lines, " |   |   |   |   |   |   |")
         table.insert(lines, " " .. generate_sparkline(activity_by_hour))
     else
-        table.insert(lines, "⚠️ Недостаточно данных о недавних событиях для хронолокации.")
+        table.insert(lines, " Недостаточно данных о недавних событиях для хронолокации.")
     end
 
     table.insert(lines, "")
-    table.insert(lines, "=== 📧 ИЗВЛЕЧЕННЫЕ EMAIL АДРЕСА ===")
+    table.insert(lines, "===  ИЗВЛЕЧЕННЫЕ EMAIL АДРЕСА ===")
     if #found_emails > 0 then
         for i, email in ipairs(found_emails) do
             table.insert(lines, " -> " .. email)
         end
     else
-        table.insert(lines, "❌ Приватные email-адреса не найдены (или скрыты настройками noreply).")
+        table.insert(lines, " Приватные email-адреса не найдены (или скрыты настройками noreply).")
     end
 
     local aliases_list = {}
     for alias, _ in pairs(aliases) do table.insert(aliases_list, alias) end
     if #aliases_list > 0 then
         table.insert(lines, "")
-        table.insert(lines, "=== 👤 СВЯЗАННЫЕ АККАУНТЫ (Алиасы/Твинки) ===")
+        table.insert(lines, "===  СВЯЗАННЫЕ АККАУНТЫ (Алиасы/Твинки) ===")
         for _, alias in ipairs(aliases_list) do
             table.insert(lines, " -> " .. alias)
         end
@@ -347,7 +347,7 @@ function plugin.search(query, options)
     for ca, _ in pairs(co_authors) do table.insert(co_authors_list, ca) end
     if #co_authors_list > 0 then
         table.insert(lines, "")
-        table.insert(lines, "=== 🤝 СОАВТОРЫ (Связи) ===")
+        table.insert(lines, "===  СОАВТОРЫ (Связи) ===")
         for _, ca in ipairs(co_authors_list) do
             table.insert(lines, " -> " .. ca)
         end
@@ -357,7 +357,7 @@ function plugin.search(query, options)
     for repo, _ in pairs(external_repos) do table.insert(ext_repos_list, repo) end
     if #ext_repos_list > 0 then
         table.insert(lines, "")
-        table.insert(lines, "=== 🌐 ВНЕШНИЕ РЕПОЗИТОРИИ (Следы контрибьютов) ===")
+        table.insert(lines, "===  ВНЕШНИЕ РЕПОЗИТОРИИ (Следы контрибьютов) ===")
         for _, repo in ipairs(ext_repos_list) do
             table.insert(lines, " -> " .. repo)
         end

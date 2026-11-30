@@ -1,5 +1,3 @@
-"""Canonical product identity and conservative version reconciliation."""
-
 from __future__ import annotations
 
 import re
@@ -25,7 +23,7 @@ _VERSION_RE = re.compile(r"(?<!\d)(\d+(?:\.\d+){0,4}(?:[-+._][0-9A-Za-z.-]+)?)(?
 
 
 def normalize_technologies(report: ScanReport) -> None:
-    """Enrich technology/CPE nodes without inventing missing versions."""
+
     identities: dict[tuple[str, str], list[Entity]] = {}
     for entity in report.entities:
         if entity.kind not in {"technology", "cpe"}:

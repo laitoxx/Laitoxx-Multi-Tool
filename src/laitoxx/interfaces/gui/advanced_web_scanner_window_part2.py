@@ -1,30 +1,30 @@
-"""Focused behavior slice for AdvancedWebScannerWindow."""
 # ruff: noqa: F405
 
 from .advanced_web_scanner_window_context import *  # noqa: F403
+from .aws_display import confidence_text, humanize, source_title
 
 
 class AdvancedWebScannerWindowMixin2:
     def _apply_style(self):
-        self.theme_data = resolved_theme(self.theme_data)
-        bg = self.theme_data["surface_base_color"]
-        fg = self.theme_data["text_primary_color"]
-        secondary = self.theme_data["text_secondary_color"]
-        border = self.theme_data["border_subtle_color"]
-        field = self.theme_data["surface_input_color"]
-        panel = self.theme_data["surface_raised_color"]
-        accent = self.theme_data.get("accent_color", "#526eff")
-        warning_color = self.theme_data.get("warning_color", "#f9c74f")
-        button = self.theme_data.get("button_bg_color", "rgba(82, 110, 255, 0.28)")
-        button_hover = self.theme_data.get("button_hover_bg_color", "rgba(82, 110, 255, 0.5)")
-        button_pressed = self.theme_data.get("button_pressed_bg_color", button_hover)
-        button_border = self.theme_data.get("button_border_color", border)
-        button_text = self.theme_data.get("button_text_color", fg)
-        scrollbar = self.theme_data.get("scrollbar_handle_color", accent)
-        scrollbar_hover = self.theme_data.get("scrollbar_handle_hover_color", scrollbar)
-        radius = int(self.theme_data.get("border_radius", 8))
-        font_family = self.theme_data.get("font_family", "Segoe UI")
-        font_size = int(self.theme_data.get("font_size", 13))
+        td = resolved_theme(self.theme_data)
+        bg = td["surface_base_color"]
+        fg = td["text_primary_color"]
+        secondary = td["text_secondary_color"]
+        border = td["border_subtle_color"]
+        field = td["surface_input_color"]
+        panel = td["surface_raised_color"]
+        accent = td.get("accent_color", "#526eff")
+        warning_color = td.get("warning_color", "#f9c74f")
+        button = td.get("button_bg_color", "rgba(82, 110, 255, 0.28)")
+        button_hover = td.get("button_hover_bg_color", "rgba(82, 110, 255, 0.5)")
+        button_pressed = td.get("button_pressed_bg_color", button_hover)
+        button_border = td.get("button_border_color", border)
+        button_text = td.get("button_text_color", fg)
+        scrollbar = td.get("scrollbar_handle_color", accent)
+        scrollbar_hover = td.get("scrollbar_handle_hover_color", scrollbar)
+        radius = int(td.get("border_radius", 8))
+        font_family = td.get("font_family", "Segoe UI")
+        font_size = int(td.get("font_size", 13))
         self.setStyleSheet(f"""
             QDialog {{ background: {bg}; color: {fg}; font-family: '{font_family}'; font-size: {font_size}px; }}
             QLabel {{ color: {fg}; }}
@@ -62,6 +62,9 @@ class AdvancedWebScannerWindowMixin2:
             QToolTip {{ background: {panel}; color: {fg}; border: 1px solid {border}; padding: 5px; }}
         """)
         self.setStyleSheet(self.styleSheet() + build_workspace_qss(self.theme_data))
+        from .secondary_windows import polish_window
+
+        polish_window(self, self.theme_data)
         if hasattr(self, "graph_editor"):
             self.graph_editor.update_theme(self.theme_data)
 
@@ -181,7 +184,6 @@ class AdvancedWebScannerWindowMixin2:
         self.sources_tree.clear()
         self.source_details.clear()
         self.overview.clear()
-        self.raw_output.clear()
         self.timeline_table.setRowCount(0)
         self.graph_editor.set_graph(Graph(name=translator.get("ge_new_graph_name")))
         self.graph_projection_notice.clear()
@@ -268,7 +270,6 @@ class AdvancedWebScannerWindowMixin2:
         self._load_graph_projection()
         self._populate_timeline()
         self._populate_sources()
-        self.raw_output.setPlainText(json.dumps(report.to_dict(), ensure_ascii=False, indent=2, default=str))
 
     def _populate_timeline(self):
         self.timeline_table.setRowCount(len(self.report.timeline))
@@ -276,11 +277,11 @@ class AdvancedWebScannerWindowMixin2:
             values = (
                 event.event_time,
                 event.observed_at,
-                event.source,
-                event.relation,
+                source_title(event.source),
+                humanize(event.relation),
                 event.subject,
                 event.object,
-                event.confidence,
+                confidence_text(event.confidence),
             )
             for column, value in enumerate(values):
                 self.timeline_table.setItem(row, column, QTableWidgetItem(str(value)))
@@ -290,9 +291,8 @@ class AdvancedWebScannerWindowMixin2:
         for index, result in enumerate(self.report.providers):
             item = QTreeWidgetItem(
                 [
-                    result.name,
+                    source_title(result.name),
                     translator.get(f"aws_status_{result.status}"),
-                    f"{result.duration_ms} ms",
                 ]
             )
             item.setData(0, Qt.ItemDataRole.UserRole, index)
@@ -308,7 +308,5 @@ class AdvancedWebScannerWindowMixin2:
                 "auth_error": "#f94144",
             }.get(result.status, "#adb5bd")
             item.setForeground(1, QBrush(QColor(status_color)))
-            if result.error:
-                QTreeWidgetItem(item, [result.error])
             self.sources_tree.addTopLevelItem(item)
         self.sources_tree.resizeColumnToContents(0)

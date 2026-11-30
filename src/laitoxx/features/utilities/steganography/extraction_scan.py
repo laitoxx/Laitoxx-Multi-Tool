@@ -1,5 +1,3 @@
-"""Exhaustive, opt-in extraction across supported image methods."""
-
 from __future__ import annotations
 
 import base64
@@ -91,8 +89,8 @@ def _try(
             )
         )
     except Exception:
-        # Each algorithm is an isolation boundary: malformed carrier data and
-        # authentication failures must not abort the remaining scan.
+
+        # I continue scanning after authentication failures because later candidates may be valid.
         return
 
 
@@ -101,7 +99,7 @@ def scan_image(
     password: str = "",
     progress: ProgressCallback | None = None,
 ) -> ExtractionScan:
-    """Try all safe method/parameter combinations and return validated matches."""
+
     path = Path(image_path)
     scan = ExtractionScan()
     total = 360 + (120 if password else 0) + 1 + 9 + 1 + 1 + (3 if path.suffix.lower() == ".png" else 0)
@@ -115,8 +113,7 @@ def scan_image(
         opened.load()
         image = opened.copy()
 
-    # ST3GG LSB headers make false positives vanishingly unlikely.  Try every
-    # channel set, depth and non-keyed placement strategy.
+
     for channels in CHANNEL_PRESETS:
         for bits in range(1, 9):
             for strategy in ("interleaved", "sequential", "spread"):
@@ -129,7 +126,7 @@ def scan_image(
                 try:
                     payload, locked = _unwrap(raw, "LSB", password)
                 except Exception:
-                    # Legacy ST3GG payloads had no method envelope.
+
                     payload, locked = raw, False
                 scan.matches.append(
                     ExtractionMatch(

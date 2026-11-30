@@ -1,4 +1,3 @@
-"""Focused behavior slice for SteganographyWindow."""
 # ruff: noqa: F405
 
 from .steganography_window_context import *  # noqa: F403
@@ -10,7 +9,7 @@ class SteganographyWindowMixin1:
         main_layout.setContentsMargins(18, 14, 18, 16)
         main_layout.setSpacing(10)
 
-        # Compact common page header.
+
         header = QFrame()
         header.setObjectName("PageHeader")
         header.setFixedHeight(82)
@@ -47,7 +46,7 @@ class SteganographyWindowMixin1:
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setHandleWidth(10)
 
-        # --- LEFT PANEL ---
+
         self.left_panel = QScrollArea()
         self.left_panel.setWidgetResizable(True)
         self.left_panel.setFrameShape(QFrame.Shape.NoFrame)
@@ -58,7 +57,7 @@ class SteganographyWindowMixin1:
         left_layout.setSpacing(10)
         self.left_panel.setWidget(left_content)
 
-        # 1. Operation Details Card
+
         action_card = ModernCard(translator.get("Operation Details"))
 
         settings_grid = QGridLayout()
@@ -106,7 +105,7 @@ class SteganographyWindowMixin1:
 
         left_layout.addWidget(action_card)
 
-        # 2. Data & Inputs Card
+
         io_card = ModernCard(translator.get("Data & Inputs"))
 
         img_lbl = QLabel(translator.get("Cover Image:"))
@@ -147,7 +146,7 @@ class SteganographyWindowMixin1:
         payload_file_row.addWidget(self.payload_file_btn)
         io_card.layout.addLayout(payload_file_row)
 
-        # Password Container (Hidden by default, shown for F5)
+
         self.password_container = QWidget()
         pwd_layout = QVBoxLayout(self.password_container)
         pwd_layout.setContentsMargins(0, 10, 0, 0)
@@ -164,7 +163,7 @@ class SteganographyWindowMixin1:
 
         io_card.layout.addWidget(self.password_container)
 
-        # Capacity Container
+
         self.capacity_container = QWidget()
         cap_layout = QVBoxLayout(self.capacity_container)
         cap_layout.setContentsMargins(0, 10, 0, 0)
@@ -180,7 +179,7 @@ class SteganographyWindowMixin1:
 
         left_layout.addWidget(io_card)
 
-        # Process Button
+
         self.process_btn = QPushButton(translator.get("Hide Data"))
         self.process_btn.setMinimumHeight(44)
         font = self.process_btn.font()
@@ -192,6 +191,10 @@ class SteganographyWindowMixin1:
         apply_shadow(self.process_btn)
 
         left_layout.addWidget(self.process_btn)
+        from .report_export import report_button
+        from .window_reports import steganography_report
+
+        left_layout.addWidget(report_button(self, lambda: steganography_report(self)))
         self.scan_progress_bar = QProgressBar()
         self.scan_progress_bar.setTextVisible(True)
         self.scan_progress_bar.setFormat("%v / %m")
@@ -199,14 +202,13 @@ class SteganographyWindowMixin1:
         left_layout.addWidget(self.scan_progress_bar)
         left_layout.addStretch(1)
 
-        # --- RIGHT PANEL ---
+
         self.right_panel = QWidget()
         right_layout = QVBoxLayout(self.right_panel)
         right_layout.setContentsMargins(10, 0, 0, 0)
         right_layout.setSpacing(10)
 
-        # A single preview workspace keeps the compact window useful and avoids
-        # two large empty cards before an image has been selected.
+
         preview_card = ModernCard(translator.get("Preview"))
         self.preview_tabs = QTabWidget()
         self.preview_tabs.setDocumentMode(True)

@@ -1,5 +1,3 @@
-"""Wallet-centric TON scanner orchestration."""
-
 from __future__ import annotations
 
 import json
@@ -56,6 +54,7 @@ class TonScanner(WalletDataMixin, WalletAnalysisMixin, WalletReportMixin):
         target: str,
         incremental: bool = False,
         auto_selection: Mapping[str, Any] | None = None,
+        export: bool = True,
     ) -> dict[str, Any]:
         identity = self.normalize_address(target)
         seed = identity.raw
@@ -114,8 +113,9 @@ class TonScanner(WalletDataMixin, WalletAnalysisMixin, WalletReportMixin):
                 "jetton_transfers": new_jetton_transfers,
             },
         )
-        paths = self.export_report(report)
-        report["artifacts"] = {k: str(v) for k, v in paths.items()}
+        if export:
+            paths = self.export_report(report)
+            report["artifacts"] = {k: str(v) for k, v in paths.items()}
         self.db.finish_scan(scan_id, report.get("summary") or {})
         return report
 
@@ -148,8 +148,3 @@ class TonScanner(WalletDataMixin, WalletAnalysisMixin, WalletReportMixin):
             "counterparties_csv": counterparties_csv,
             "nfts_csv": nfts_csv,
         }
-
-
-# ---------------------------------------------------------------------------
-# Gift/NFT correlation and recursive discovery
-# ---------------------------------------------------------------------------

@@ -1,5 +1,3 @@
-"""Main window responsibility mixin."""
-
 from PyQt6.QtWidgets import (
     QApplication,
     QMessageBox,
@@ -44,14 +42,32 @@ class MainWindowExecutionMixin:
         info = self.tool_registry.get(tool_name)
         if not info:
             return
+        if info.input_type in {"contact_phone", "contact_email"}:
+            self.input_controller.collect(tool_name, info)
+            kind = info.input_type.removeprefix("contact_")
+            window = getattr(self, f"_contact_{kind}_window")
+            if window.worker is None:
+                window.input.setText(str(input_data or ""))
+                window.start_search()
+            return
         self.output_area.clear()
+        self._report_source = (tool_name, input_data, None)
         if info.threaded:
             self._run_threaded(tool_name, info.func, input_data)
         elif isinstance(input_data, dict):
             self._execute_dict_tool(info.func, input_data)
         else:
-            # Registry tools conventionally read simple input through input().
+
             self._execute_tool(info.func, input_data)
+
+    def _export_output_report(self):
+        from laitoxx.app.reporting import console_report
+        from laitoxx.interfaces.gui.report_export import export_report
+
+        self.output_area.flush_pending()
+        tool, input_data, plugin = getattr(self, "_report_source", (None, None, None))
+        text = self.output_area.toPlainText()
+        export_report(self, lambda: console_report(tool or "Results", input_data, text, plugin) if tool else None)
 
     def _add_output_to_graph(self):
         entities = extract_entities(self.output_area.toPlainText())
@@ -82,9 +98,6 @@ class MainWindowExecutionMixin:
         editor.raise_()
         self._append_output(f"\n[GRAPH] Added {added} entities.\n")
 
-    # ------------------------------------------------------------------
-    # Tool dispatchers
-    # ------------------------------------------------------------------
 
     def _run_tool_dispatcher(self, tool_name):
         self.output_area.clear()
@@ -99,6 +112,7 @@ class MainWindowExecutionMixin:
             return
         if input_data is ToolInputController.OPENED_WINDOW:
             return
+        self._report_source = (tool_name, input_data, None)
 
         if info.threaded:
             self._run_threaded(tool_name, info.func, input_data)
@@ -134,9 +148,6 @@ class MainWindowExecutionMixin:
     def _execute_dict_tool(self, func, data):
         self.execution_controller.execute_dict(func, data)
 
-    # ------------------------------------------------------------------
-    # Lua plugin dispatcher
-    # ------------------------------------------------------------------
 
     def _run_lua_plugin_dispatcher(self, plugin_meta):
         self.output_area.clear()
@@ -158,6 +169,7 @@ class MainWindowExecutionMixin:
             self._set_output(translator.get("input_empty"))
             return
 
+        self._report_source = (plugin_meta.name, query, plugin_meta)
         worker = Worker(
             None,
             query,

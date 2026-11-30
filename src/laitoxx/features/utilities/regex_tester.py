@@ -1,18 +1,3 @@
-"""
-Regex Tester - test a regular expression against a block of text.
-
-Output
-------
-  - All matches with span (line:col) and captured groups
-  - Named groups
-  - Match count summary
-  - Flags used
-
-GUI  → regex_tester_tool({"pattern": r"\\d+", "text": "abc 123 def 456",
-                           "flags": ["IGNORECASE", "MULTILINE"]})
-CLI  → regex_tester_tool()
-"""
-
 import re
 
 from laitoxx.features.utilities.shared_utils import Color
@@ -32,13 +17,13 @@ def regex_tester_tool(data=None):
         text = data.get("text", "")
         flag_names = data.get("flags", [])
     else:
-        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Regex Tester\n")
+        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Regex Tester\n")
         pattern = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Regex pattern: {Color.RESET}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Regex pattern: {Color.RESET}"
         )
         print(f"{Color.DARK_GRAY}  Flags (comma-separated): IGNORECASE, MULTILINE, DOTALL, VERBOSE, ASCII")
         flag_input = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
             f" Flags (leave empty for none): {Color.RESET}"
         ).strip()
         flag_names = [f.strip().upper() for f in flag_input.split(",") if f.strip()]
@@ -53,10 +38,10 @@ def regex_tester_tool(data=None):
         text = "\n".join(lines)
 
     if not pattern:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No pattern provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No pattern provided.")
         return
     if not text:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No text provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No text provided.")
         return
 
     flags = re.RegexFlag(0)
@@ -69,7 +54,7 @@ def regex_tester_tool(data=None):
     try:
         compiled = re.compile(pattern, flags)
     except re.error as e:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Invalid regex: {e}")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Invalid regex: {e}")
         return
 
     lines_list = text.splitlines()
@@ -77,7 +62,7 @@ def regex_tester_tool(data=None):
     pos = 0
     for line in lines_list:
         line_starts.append(pos)
-        pos += len(line) + 1  # +1 for '\n'
+        pos += len(line) + 1
 
     def _pos_to_linecol(idx: int):
         ln = 0
@@ -121,5 +106,5 @@ def regex_tester_tool(data=None):
 
     print(f"\n{Color.DARK_RED}└" + "─" * 45)
     print(
-        f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {len(matches)} match(es) found."
+        f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {len(matches)} match(es) found."
     )

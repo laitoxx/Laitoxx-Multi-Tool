@@ -1,5 +1,3 @@
-"""Background username-check worker independent from the dialog."""
-
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 
 from laitoxx.features.osint.username_osint.checker import UsernameChecker

@@ -1,12 +1,14 @@
+import ipaddress
 import socket
 
+from laitoxx.core.dns import query_dns
 from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""  # https://www.abuseipdb.com/
-VIRUSTOTAL_API_KEY = ""  # https://www.virustotal.com/
-SHODAN_API_KEY = ""  # https://shodan.io/
+ABUSEIPDB_API_KEY = ""
+VIRUSTOTAL_API_KEY = ""
+SHODAN_API_KEY = ""
 
 TIMEOUT = 12
 
@@ -26,44 +28,34 @@ from .ip_runtime import _is_private, _safe_get
 
 
 def get_ip(data=None):
-    """
-    Multi-layer IP intelligence:
-      L1   Geolocation & IP type
-      L1.5 Security & Context
-      L2   Reverse DNS / PTR
-      L3   ASN & BGP context
-      L4   Open ports & CVEs
-      L5   TLS certs & SAN domains
-      L6   Passive DNS
-      L7   Reputation / threat intel
-      L8   HTTP banner grab
-      L9   Subnet /24 hints
-      L10  Globalping Connectivity
 
-    GUI: get_ip({"ip": "1.2.3.4"})
-    CLI: get_ip()
-    """
     if data:
         ip_input = data.get("ip", "").strip()
     else:
         ip_input = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]"
             f"{Color.DARK_RED}Enter IP address or domain: {Color.RESET}"
         ).strip()
 
     if not ip_input:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No input provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No input provided.")
         return
 
     try:
-        ip = socket.gethostbyname(ip_input)
+        try:
+            ip = str(ipaddress.ip_address(ip_input))
+        except ValueError:
+            records = query_dns(ip_input, "A") or query_dns(ip_input, "AAAA")
+            if not records:
+                raise socket.gaierror("No address records") from None
+            ip = str(ipaddress.ip_address(records[0]))
         if ip != ip_input:
             print(
                 f"\n{Color.DARK_GRAY}[{Color.LIGHT_BLUE}i{Color.DARK_GRAY}]"
                 f"{Color.LIGHT_BLUE} Resolved {Color.WHITE}{ip_input}{Color.LIGHT_BLUE} → {Color.WHITE}{ip}{Color.RESET}"
             )
     except socket.gaierror:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Could not resolve: {ip_input}")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Could not resolve: {ip_input}")
         return
 
     if _is_private(ip):
@@ -74,7 +66,7 @@ def get_ip(data=None):
         return
 
     print(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]"
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]"
         f"{Color.LIGHT_BLUE} Starting multi-layer intelligence for "
         f"{Color.WHITE}{ip}{Color.RESET}\n"
     )
@@ -85,14 +77,14 @@ def get_ip(data=None):
     _layer_asn(ip, geo_info)
 
     port_data: dict = {}
-    r_ports, _ = _safe_get(f"https://internetdb.shodan.io/{ip}")
+    r_ports, ports_error = _safe_get(f"https://internetdb.shodan.io/{ip}")
     if r_ports:
         try:
             port_data = r_ports.json()
         except ValueError:
             pass
     open_ports = port_data.get("ports", [])
-    _layer_ports(ip)
+    _layer_ports(ip, (r_ports, ports_error))
 
     _layer_certs(ip, rdns)
     _layer_passive_dns(ip)

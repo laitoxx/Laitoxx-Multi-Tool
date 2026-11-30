@@ -1,5 +1,3 @@
-"""Advanced username OSINT entry point for GUI and CLI usage."""
-
 from __future__ import annotations
 
 from .avatar_downloader import AvatarDownloader
@@ -11,12 +9,7 @@ from .site_db import SiteDB
 
 
 def username_osint_tool(data=None):
-    """
-    CLI / TOOL_REGISTRY entry point.
 
-    When called from the GUI with ``data`` dict, uses ``data["username"]``.
-    When called from CLI (data is None), prompts for input.
-    """
     if data and isinstance(data, dict):
         username = data.get("username", "").strip()
     elif data and isinstance(data, str):
@@ -28,7 +21,7 @@ def username_osint_tool(data=None):
         print("[ERROR] Username cannot be empty.")
         return
 
-    # Load the validated standard provider profile.
+
     db = SiteDB()
     db.load()
     sites = db.select("standard")
@@ -56,11 +49,11 @@ def username_osint_tool(data=None):
         print(f"[INFO] No accounts found for '{username}'.")
         return
 
-    # Generate the evidence summary.
+
     portrait = DigitalPortrait(username, results)
     print(portrait.to_text())
 
-    # Generate candidate nickname variants without claiming identity.
+
     gen = NicknameGenerator(username, max_variants=50)
     variants = gen.generate_all()
     if len(variants) > 1:

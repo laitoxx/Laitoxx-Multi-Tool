@@ -1,5 +1,3 @@
-"""Shared semantic QSS for the Laitoxx desktop workspace."""
-
 from __future__ import annotations
 
 STYLE_MODES = {
@@ -9,6 +7,13 @@ STYLE_MODES = {
     "solid": "Solid",
 }
 from .theme_resolution import resolved_theme as resolved_theme
+
+
+def apply_stylesheet(widget, stylesheet: str) -> bool:
+    if widget.styleSheet() == stylesheet:
+        return False
+    widget.setStyleSheet(stylesheet)
+    return True
 
 
 def build_workspace_qss(theme: dict | None = None) -> str:
@@ -86,7 +91,7 @@ QFrame#WorkSurface, QFrame#EmptyState, QWidget#WorkSurface {{
     background: {t["surface_work_color"]}; border: 1px solid {t["border_subtle_color"]};
     border-radius: {radius}px;
 }}
-QLabel#Brand {{ font-size: 20px; font-weight: 700; color: {t["text_primary_color"]}; }}
+QLabel#Brand {{ font-size: 19px; font-weight: 700; letter-spacing: 3px; color: {t["text_primary_color"]}; }}
 QLabel#PageTitle {{ font-size: 28px; font-weight: 700; color: {t["text_primary_color"]}; }}
 QLabel#PageSubtitle, QLabel#Muted {{ color: {t["text_secondary_color"]}; }}
 QLabel#PanelTitle {{ font-size: 15px; font-weight: 650; color: {t["text_primary_color"]}; }}
@@ -96,7 +101,7 @@ QLabel#SectionLabel {{
     color: {t["text_muted_color"]}; font-size: 11px; font-weight: 700;
     padding: 8px 4px 3px 4px;
 }}
-QLabel#StatusDot {{ color: {t["success_color"]}; font-size: 12px; }}
+QLabel#StatusDot {{ font-weight: 600; color: {t["success_color"]}; font-size: 12px; }}
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
     min-height: 30px; background: {input_bg};
     border: {edge_width}px {edge_style} {panel_border}; border-radius: {small}px;
@@ -110,6 +115,11 @@ QPushButton {{
 }}
 QPushButton:hover {{ background: {t["surface_hover_color"]}; }}
 QPushButton:pressed {{ background: {t["surface_pressed_color"]}; }}
+QPushButton:focus {{ border: 1px solid {t["accent_color"]}; }}
+QPushButton:checked {{ background: {t["accent_soft_color"]}; border-color: {t["accent_color"]}; }}
+QLabel#CountBadge {{ background: {t["accent_soft_color"]}; color: {t["text_primary_color"]};
+    border: 1px solid {t["border_subtle_color"]}; border-radius: {small}px; padding: 6px 10px; }}
+QWidget#ActivityItem {{ background: {t["surface_raised_color"]}; border-radius: {small}px; }}
 QPushButton:disabled {{ color: {t["text_muted_color"]}; background: {t["surface_input_color"]}; }}
 QPushButton[variant="primary"] {{ background: {t["accent_color"]}; color: {t["accent_text_color"]}; }}
 QPushButton[variant="primary"]:hover {{ background: {t["accent_hover_color"]}; }}
@@ -121,7 +131,7 @@ QPushButton[nav="true"]:checked {{
     {nav_checked_border}
 }}
 QPushButton[toolCard="true"] {{
-    min-height: 40px; text-align: left; padding: 5px 10px;
+    min-height: 42px; text-align: left; padding: 5px 12px;
     background: {button_bg}; border: {edge_width}px {edge_style} {card_border};
     border-radius: {radius}px; font-size: {font_size}px;
 }}

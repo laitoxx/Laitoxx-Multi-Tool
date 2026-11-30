@@ -1,5 +1,3 @@
-"""Reusable widgets for the image-search workspace."""
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QWidget
@@ -43,7 +41,6 @@ class ScalableImageLabel(QLabel):
                     Qt.TransformationMode.SmoothTransformation,
                 )
             )
-            self.setText("")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

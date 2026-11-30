@@ -1,7 +1,8 @@
-"""Focused behavior slice for AdvancedWebScannerWindow."""
 # ruff: noqa: F405
 
 from .advanced_web_scanner_window_context import *  # noqa: F403
+from .aws_display import access_text, limit_text, reset_text, source_title
+from .secondary_windows import WindowHeader
 
 
 class AdvancedWebScannerWindowMixin1:
@@ -11,18 +12,9 @@ class AdvancedWebScannerWindowMixin1:
         root.setContentsMargins(18, 16, 18, 14)
         root.setSpacing(12)
 
-        self.hero_panel = QWidget()
-        hero = QHBoxLayout(self.hero_panel)
-        hero.setContentsMargins(0, 0, 0, 0)
-        hero_text = QVBoxLayout()
-        self.page_title = QLabel(translator.get("Advanced Web Scanner"))
-        self.page_title.setObjectName("pageTitle")
-        hero_text.addWidget(self.page_title)
-        subtitle = QLabel(translator.get("aws_window_subtitle"))
-        subtitle.setObjectName("secondaryText")
-        hero_text.addWidget(subtitle)
-        hero.addLayout(hero_text)
-        hero.addStretch()
+        self.hero_panel = WindowHeader(translator.get("Advanced Web Scanner"), translator.get("aws_window_subtitle"), "shield-scan")
+        self.page_title = self.hero_panel.title
+        hero = self.hero_panel.row
         self.keys_button = QPushButton(translator.get("aws_api_keys"))
         self.keys_button.setObjectName("secondaryButton")
         self.keys_button.clicked.connect(self._configure_api_keys)
@@ -43,7 +35,7 @@ class AdvancedWebScannerWindowMixin1:
         self.profile_combo.addItem(translator.get("aws_maximum_profile"), "maximum")
         header.addWidget(self.profile_combo)
         self.dns_combo = QComboBox()
-        self.dns_combo.addItem("DNS-over-HTTPS", "doh")
+        self.dns_combo.addItem(translator.get("aws_private_dns"), "doh")
         self.dns_combo.addItem(translator.get("aws_system_dns"), "system")
         header.addWidget(self.dns_combo)
         self.depth_spin = QSpinBox()
@@ -99,7 +91,6 @@ class AdvancedWebScannerWindowMixin1:
         self._build_timeline_tab()
         self._build_sources_tab()
         self._build_quotas_tab()
-        self._build_raw_tab()
         self.tabs.currentChanged.connect(self._update_workspace_chrome)
 
         self.actions_panel = QWidget()
@@ -109,6 +100,11 @@ class AdvancedWebScannerWindowMixin1:
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self._export_json)
         actions.addWidget(self.export_button)
+        from laitoxx.app.reporting import data_report
+
+        from .report_export import report_button
+
+        actions.addWidget(report_button(self, lambda: data_report("advanced_web_scanner", self.report.to_dict()) if self.report else None))
         self.graph_button = QPushButton(translator.get("aws_open_graph_editor"))
         self.graph_button.setEnabled(False)
         self.graph_button.clicked.connect(self._open_graph_editor)
@@ -151,10 +147,9 @@ class AdvancedWebScannerWindowMixin1:
         toolbar.addWidget(self.vulnerability_badge)
         toolbar.addStretch()
         layout.addLayout(toolbar)
-        self.graph_editor = GraphEditorWindow(self.graph_tab, theme_data=self.theme_data)
-        self.graph_editor.setWindowFlags(Qt.WindowType.Widget)
-        self.graph_editor.setModal(False)
-        self.graph_editor.set_embedded_analysis_mode(True)
+        from .embedded_graph import EmbeddedGraphSlot
+
+        self.graph_editor = EmbeddedGraphSlot(lambda: self.theme_data, self.graph_tab)
         layout.addWidget(self.graph_editor, 1)
         self.tabs.addTab(self.graph_tab, translator.get("aws_graph"))
 
@@ -202,7 +197,7 @@ class AdvancedWebScannerWindowMixin1:
         splitter = QSplitter(Qt.Orientation.Horizontal)
         self.sources_tree = QTreeWidget()
         self.sources_tree.setHeaderLabels(
-            [translator.get("aws_source"), translator.get("aws_status"), translator.get("aws_latency")]
+            [translator.get("aws_source"), translator.get("aws_status")]
         )
         self.sources_tree.itemSelectionChanged.connect(self._show_selected_source)
         splitter.addWidget(self.sources_tree)
@@ -212,14 +207,6 @@ class AdvancedWebScannerWindowMixin1:
         splitter.setSizes([360, 700])
         layout.addWidget(splitter)
         self.tabs.addTab(tab, translator.get("aws_sources"))
-
-    def _build_raw_tab(self):
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        self.raw_output = QTextEdit()
-        self.raw_output.setReadOnly(True)
-        layout.addWidget(self.raw_output)
-        self.tabs.addTab(tab, "JSON")
 
     def _build_quotas_tab(self):
         tab = QWidget()
@@ -246,11 +233,11 @@ class AdvancedWebScannerWindowMixin1:
         for row, spec in enumerate(active):
             status = ledger.status(spec.id)
             values = [
-                spec.name,
+                source_title(spec.id),
                 translator.get("aws_required" if spec.mandatory else "aws_extended"),
-                status.mode,
+                access_text(status.mode),
                 "-" if status.remaining is None else str(status.remaining),
-                status.label if not status.reset_at else status.reset_at.replace("T", " ")[:19] + " UTC",
+                limit_text(status.label) if not status.reset_at else reset_text(status.reset_at),
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)

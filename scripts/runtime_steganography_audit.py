@@ -1,5 +1,3 @@
-"""Round-trip and exhaustive extraction audit for image steganography."""
-
 from __future__ import annotations
 
 import tempfile
@@ -12,7 +10,7 @@ from laitoxx.features.utilities.steganography.service import StegOptions, servic
 
 
 def main() -> int:
-    payload = "ST3GG runtime - скрытые данные 👋".encode()
+    payload = "ST3GG runtime - скрытые данные \U0001f44b".encode()
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         cover = root / "cover.png"
@@ -51,7 +49,7 @@ def main() -> int:
         try:
             service.encode(str(cover), str(root / "f5"), payload, StegOptions(method="F5"), "secret")
         except RuntimeError as exc:
-            assert "coefficient backend" in str(exc)
+            assert "not available on this computer" in str(exc)
         else:
             raise AssertionError("F5 must not silently use a non-F5 fallback")
         print("PASS unavailable_f5_guard")

@@ -1,11 +1,3 @@
-"""Central application settings - persisted as a single JSON file.
-
-Paths for theme_path and background_path are stored as paths relative to the
-project root so the settings file remains portable when the archive is shared.
-Absolute paths that point outside the project tree (e.g. from a previous
-user's machine) are silently replaced with the appropriate default.
-"""
-
 from __future__ import annotations
 
 import json
@@ -21,16 +13,15 @@ from .paths import (
 
 
 class AppSettings:
-    """Singleton-style settings object. Call ``load()`` once at startup."""
+
 
     def __init__(self):
         self._data: dict = {}
         self.load()
 
-    # ── Persistence ────────────────────────────────────────────────────────────
 
     def load(self):
-        """Load settings from the application data directory."""
+
         if os.path.exists(APP_SETTINGS_FILE):
             try:
                 with open(APP_SETTINGS_FILE, encoding="utf-8") as f:
@@ -40,11 +31,13 @@ class AppSettings:
         else:
             on_disk = {}
 
-        # Merge with defaults so new keys appear automatically
-        self._data = _deep_merge(_DEFAULTS, on_disk)
 
-        # Validate resource paths - replace stale absolute paths from another
-        # machine with the project-relative defaults.
+        self._data = _deep_merge(_DEFAULTS, on_disk)
+        from .visual_effects import normalize_effects
+
+        self._data["visual_effects"] = normalize_effects(self._data.get("visual_effects"))
+
+
         for key, default in (
             ("theme_path", DEFAULT_THEME_FILE),
             ("background_path", DEFAULT_BG_FILE),
@@ -53,7 +46,7 @@ class AppSettings:
             if raw and not _is_allowed_asset_path(raw):
                 self._data[key] = _to_relative(default)
 
-        # Normalise to relative storage format
+
         for key in ("theme_path", "background_path"):
             if self._data.get(key):
                 self._data[key] = _to_relative(self._data[key])
@@ -61,9 +54,9 @@ class AppSettings:
         self.save()
 
     def save(self):
-        """Persist settings. Paths are stored as project-relative strings."""
+
         os.makedirs(os.path.dirname(APP_SETTINGS_FILE), exist_ok=True)
-        # Store a serialisable copy with relative paths
+
         data_to_write = dict(self._data)
         for key in ("theme_path", "background_path"):
             if data_to_write.get(key):
@@ -72,12 +65,11 @@ class AppSettings:
             json.dump(data_to_write, f, indent=4, ensure_ascii=False)
 
     def reset_to_defaults(self) -> list[str]:
-        """Replace persisted settings with a clean defaults copy."""
+
         self._data = deepcopy(_DEFAULTS)
         self.save()
         return []
 
-    # ── Accessors ──────────────────────────────────────────────────────────────
 
     @property
     def open_website_on_startup(self) -> bool:
@@ -98,6 +90,19 @@ class AppSettings:
         self.save()
 
     @property
+    def visual_effects(self) -> dict:
+        from .visual_effects import normalize_effects
+
+        return normalize_effects(self._data.get("visual_effects"))
+
+    @visual_effects.setter
+    def visual_effects(self, value: dict):
+        from .visual_effects import normalize_effects
+
+        self._data["visual_effects"] = normalize_effects(value)
+        self.save()
+
+    @property
     def language(self) -> str:
         return self._data.get("language", "en")
 
@@ -108,7 +113,7 @@ class AppSettings:
 
     @property
     def theme_path(self) -> str:
-        """Absolute path to the active theme file."""
+
         raw = self._data.get("theme_path", "")
         return _to_absolute(raw) if raw else DEFAULT_THEME_FILE
 
@@ -119,7 +124,7 @@ class AppSettings:
 
     @property
     def background_path(self) -> str:
-        """Absolute path to the active background file."""
+
         raw = self._data.get("background_path", "")
         return _to_absolute(raw) if raw else ""
 
@@ -201,6 +206,15 @@ class AppSettings:
         self.save()
 
     @property
+    def integrations(self) -> dict:
+        return dict(self._data.get("integrations", {}))
+
+    @integrations.setter
+    def integrations(self, value: dict):
+        self._data["integrations"] = dict(value)
+        self.save()
+
+    @property
     def tongue(self) -> dict:
         return dict(self._data.get("tongue", {}))
 
@@ -250,7 +264,7 @@ class AppSettings:
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
-    """Recursively merge *override* into a copy of *base*."""
+
     result = deepcopy(base)
     for k, v in override.items():
         if k in result and isinstance(result[k], dict) and isinstance(v, dict):

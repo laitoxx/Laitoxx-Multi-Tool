@@ -3,26 +3,36 @@ import io
 import re
 import threading
 
-from PyQt6.QtCore import QThread
+from PyQt6 import sip
+from PyQt6.QtCore import QObject, QThread
 
-# Global registry to keep references to stopped threads until they finish
-# naturally, preventing "QThread: Destroyed while thread is still running" crashes.
+# I retain running threads until completion to prevent destruction during execution.
 
 _zombie_threads = []
 
 
 def stop_and_detach_thread(thread: QThread, worker=None):
-    """Safely stops a thread without blocking the GUI."""
-    global _zombie_threads
-    if thread and thread.isRunning():
-        if worker and hasattr(worker, "cancel"):
-            worker.cancel()
-        thread.quit()
-        thread.setParent(None)
+    if thread is None or sip.isdeleted(thread):
+        return
+    if worker is not None and hasattr(worker, "cancel") and (not isinstance(worker, QObject) or not sip.isdeleted(worker)):
+        worker.cancel()
+    if not thread.isRunning():
+        return
+    thread.requestInterruption()
+    thread.quit()
+    thread.setParent(None)
+    if thread not in _zombie_threads:
+        thread._detached_worker = worker
         _zombie_threads.append(thread)
+        thread.finished.connect(lambda: _release_thread(thread))
 
-    # Clean up finished zombies
-    _zombie_threads = [t for t in _zombie_threads if t.isRunning()]
+
+def _release_thread(thread):
+    if thread in _zombie_threads:
+        _zombie_threads.remove(thread)
+    thread._detached_worker = None
+    if not sip.isdeleted(thread):
+        thread.deleteLater()
 
 
 def remove_ansi_codes(text):
@@ -45,7 +55,7 @@ builtins.input = _thread_local_input
 
 
 class _InputOverride:
-    """Context manager: sets per-thread input value and restores it on exit."""
+
 
     def __init__(self, value):
         self._value = value

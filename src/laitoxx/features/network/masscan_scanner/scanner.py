@@ -1,5 +1,3 @@
-"""Bounded Masscan subprocess orchestration and result enrichment."""
-
 from __future__ import annotations
 
 import ipaddress

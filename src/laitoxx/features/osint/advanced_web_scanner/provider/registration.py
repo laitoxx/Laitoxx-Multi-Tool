@@ -1,5 +1,3 @@
-"""Registration Data Access Protocol provider."""
-
 from __future__ import annotations
 
 import ipaddress

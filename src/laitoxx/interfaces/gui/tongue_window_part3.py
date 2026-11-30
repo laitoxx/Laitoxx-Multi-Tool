@@ -1,4 +1,3 @@
-"""Focused behavior slice for TongueWindow."""
 # ruff: noqa: F405
 
 from .tongue_window_context import *  # noqa: F403
@@ -64,6 +63,7 @@ class TongueWindowMixin3:
             telegram_summary = (
                 f"<h3>Telegram profile</h3><p><b>{title}</b> {username}</p>"
                 f"<p>{description}</p><p>{escape(pivot_text)}</p>"
+                f"<p>{escape(str(discovery.get('message') or ''))}</p>"
             )
         self.summary.setHtml(
             f"<h2>{escape(str(primary_summary.get('title') or primary_summary.get('seed') or summary.get('seed') or summary.get('seed_raw') or 'TONgue'))}</h2>"
@@ -72,26 +72,19 @@ class TongueWindowMixin3:
             f"{coverage}"
             f"<table cellspacing='8'>{cards}</table>"
         )
-        self.raw_json.setPlainText(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+        self.flow_panel.populate(report)
         self._populate_entities()
         self._populate_timeline()
-        graph, omitted_nodes, omitted_edges = report_to_graph(report)
-        notice = ""
-        if omitted_nodes or omitted_edges:
-            notice = _t(
-                "tongue_graph_limited",
-                "Safety projection omitted {nodes} entities and {edges} relations; full data remains in JSON.",
-                nodes=omitted_nodes,
-                edges=omitted_edges,
-            )
-        self.graph_notice.setText(notice)
-        self.graph_editor.set_graph(graph, notice or _t("tongue_graph_ready", "Evidence graph ready"))
+        self._metric_nodes.value.setText(str(node_count))
+        self._metric_edges.value.setText(str(edge_count))
+        self._metric_events.value.setText(str(self.timeline.rowCount()))
+        self._invalidate_report_views()
 
     def _populate_chain_overview(self, primary: dict, chain: dict) -> None:
         status = str(chain.get("status") or "not_checked")
         discovery = (self.report or {}).get("telegram_discovery") or {}
         if discovery and not chain and not (discovery.get("gift_candidates") or discovery.get("ton_candidates")):
-            status = "telegram_only"
+            status = "telegram_only" if discovery.get("status") == "found" else "not_checked"
         labels = {
             "exported": (_t("tongue_exported", "Exported to TON"), "ON-CHAIN", "ton"),
             "not_exported": (_t("tongue_not_exported", "Hosted in Telegram only"), "TELEGRAM ONLY", "telegram"),
@@ -152,6 +145,7 @@ class TongueWindowMixin3:
         sources.extend(discovery.get("sources") or [])
         self.source_table.setRowCount(len(sources))
         for row_index, source in enumerate(sources):
+            tooltip = json.dumps(source, ensure_ascii=False, indent=2, default=str)
             detail = source.get("url") or source.get("message") or ""
             if source.get("items_checked"):
                 detail = f"{detail} · {source['items_checked']} items"
@@ -163,7 +157,7 @@ class TongueWindowMixin3:
                 )
             ):
                 item = QTableWidgetItem(str(value))
-                item.setToolTip(json.dumps(source, ensure_ascii=False, indent=2, default=str))
+                item.setToolTip(tooltip)
                 self.source_table.setItem(row_index, column, item)
         self.source_table.resizeColumnToContents(0)
         self.source_table.resizeColumnToContents(1)
@@ -187,20 +181,7 @@ class TongueWindowMixin3:
 
     def _populate_entities(self):
         rows = list(((self.report or {}).get("graph") or {}).get("nodes") or [])
-        self.entities.setSortingEnabled(False)
-        self.entities.setRowCount(len(rows))
-        for index, row in enumerate(rows):
-            details = row.get("details") or {}
-            confidence = row.get("confidence", details.get("confidence", "-"))
-            evidence = row.get("evidence") or details.get("evidence") or ""
-            if not isinstance(evidence, str):
-                evidence = json.dumps(evidence, ensure_ascii=False, default=str)
-            values = (row.get("type", ""), row.get("label") or row.get("id", ""), confidence, evidence)
-            for column, value in enumerate(values):
-                item = QTableWidgetItem(str(value))
-                item.setToolTip(json.dumps(row, ensure_ascii=False, indent=2, default=str))
-                self.entities.setItem(index, column, item)
-        self.entities.setSortingEnabled(True)
+        self.entities.set_rows(rows)
         self.entities.resizeColumnsToContents()
 
     def _timeline_rows(self) -> list[dict]:
@@ -247,69 +228,19 @@ class TongueWindowMixin3:
                 out_usd=outgoing_usd,
             )
         )
-        self.timeline.setSortingEnabled(False)
-        self.timeline.setRowCount(len(rows))
-        for index, row in enumerate(rows):
-            direction = str(row.get("direction") or "")
-            event = str(row.get("event_type") or row.get("relation") or "")
-            if direction == "in":
-                flow = _t("tongue_flow_in", "IN")
-                counterparty = str(row.get("source") or "")
-            elif direction == "out":
-                flow = _t("tongue_flow_out", "OUT")
-                counterparty = str(row.get("destination") or "")
-            else:
-                flow = event
-                old_owner = str(row.get("old_owner") or "")
-                new_owner = str(row.get("new_owner") or "")
-                counterparty = f"{old_owner} → {new_owner}".strip(" →")
-            amount_ton = row.get("amount_ton")
-            if amount_ton is None:
-                amount_ton = row.get("price_ton")
-            ton_text = f"{float(amount_ton):,.6f}" if amount_ton is not None else "-"
-            amount_usd = row.get("amount_usd")
-            usd_text = f"≈ ${float(amount_usd):,.2f}" if amount_usd is not None else "-"
-            evidence = row.get("comment") or row.get("classification") or row.get("evidence") or ""
-            if not isinstance(evidence, str):
-                evidence = " · ".join(map(str, evidence))
-            values = (
-                row.get("transaction_time") or row.get("created_at") or "",
-                flow,
-                counterparty,
-                ton_text,
-                usd_text,
-                row.get("timeline_asset") or row.get("nft_address") or evidence,
-            )
-            for column, value in enumerate(values):
-                if not isinstance(value, str):
-                    value = json.dumps(value, ensure_ascii=False, default=str)
-                item = QTableWidgetItem(value)
-                item.setToolTip(json.dumps(row, ensure_ascii=False, indent=2, default=str))
-                self.timeline.setItem(index, column, item)
-        self.timeline.setSortingEnabled(True)
+        self.timeline.set_rows(rows)
 
     def _filter_entities(self, text: str):
-        needle = text.casefold().strip()
-        for row in range(self.entities.rowCount()):
-            haystack = " ".join(
-                self.entities.item(row, column).text()
-                for column in range(self.entities.columnCount())
-                if self.entities.item(row, column)
-            ).casefold()
-            self.entities.setRowHidden(row, bool(needle and needle not in haystack))
+        self.entities.proxy.setFilterFixedString(text.strip())
 
     def _investigate_entity_row(self, row: int, _column: int) -> None:
-        item = self.entities.item(row, 1)
-        type_item = self.entities.item(row, 0)
-        if item is None or type_item is None:
+        index = self.entities.model().index(row, 1)
+        if not index.isValid():
             return
-        try:
-            entity = json.loads(item.toolTip()) if item.toolTip() else {}
-        except (TypeError, ValueError):
-            entity = {}
-        entity_type = str(entity.get("type") or type_item.text()).casefold()
+        entity = index.data(Qt.ItemDataRole.UserRole) or {}
+        entity_type = str(entity.get("type") or "").casefold()
         entity_id = str(entity.get("id") or "")
-        value = str(entity.get("label") or item.text()).strip()
+        value = str(entity.get("label") or index.data()).strip()
         if entity_id.startswith(("gift:", "ton:", "wallet:")):
             value = entity_id.split(":", 1)[1]
         kinds = {

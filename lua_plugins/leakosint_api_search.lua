@@ -6,7 +6,7 @@ local plugin = {
     version     = "2.1",
     type        = "search",
 
-    -- Configurable parameters (accessible via right-click -> Plugin Settings)
+
     config_schema = {
         { key = "token", label = "API Токен (команда /api в боте)", type = "string", default = "" },
         { key = "limit", label = "Лимит результатов (10 - 10000)", type = "number", default = 100 },
@@ -26,11 +26,11 @@ local plugin = {
         { key = "graph_filter_junk", label = "Граф: фильтровать мусорные email", type = "boolean", default = true },
     },
 
-    ---------------------------------------------------------------------------
-    -- Graph node style configuration (plugin developers may customize)
-    ---------------------------------------------------------------------------
+
+
+
     graph_styles = {
-        -- node_type = { shape, fill_color, stroke_color, text_color }
+
         query       = { shape = "round",   fill = "#FFD700", stroke = "#8B4513", text = "#000" },
         db          = { shape = "rect",    fill = "#C7D2FE", stroke = "#4338CA", text = "#000" },
         record      = { shape = "rect",    fill = "#E5E7EB", stroke = "#6B7280", text = "#000" },
@@ -46,7 +46,7 @@ local plugin = {
         other       = { shape = "rect",    fill = "#CCCCCC", stroke = "#555555", text = "#000" },
     },
 
-    -- Edge (connection line) styles
+
     edge_styles = {
         primary     = { line = "-->",  style = "stroke:#4A90D9,stroke-width:2px" },
         secondary   = { line = "-.->", style = "stroke:#888,stroke-width:1px" },
@@ -56,11 +56,7 @@ local plugin = {
     },
 }
 
----------------------------------------------------------------------------
--- Helper functions
----------------------------------------------------------------------------
 
--- Normalize key: take last dot-separated segment, lowercase, strip special chars
 local function key_tail(full_key)
     local tail = full_key:match("([^.]+)$") or full_key
     tail = string.lower(tostring(tail))
@@ -69,7 +65,7 @@ local function key_tail(full_key)
     return tail
 end
 
--- Extract record ID from a key: everything before the last dot
+
 local function record_id(full_key)
     return full_key:match("^(.*)%.") or ""
 end
@@ -89,7 +85,7 @@ local DOB_KEYS = {
     data_rozhdeniya = true, data_rojdeniya = true,
 }
 
--- Keys for generic dates (not necessarily birth dates)
+
 local DATE_KEYS = {
     date = true, regdate = true, reg_date = true, registration_date = true,
     created = true, created_at = true, createdat = true,
@@ -97,7 +93,7 @@ local DATE_KEYS = {
     last_login = true, lastlogin = true, last_seen = true,
 }
 
--- Keys for gender fields
+
 local GENDER_KEYS = {
     gender = true, sex = true, pol = true,
 }
@@ -369,7 +365,7 @@ local function add_unique_value(list, set, value, max_len)
     list[#list + 1] = value
 end
 
--- Blocklist of junk/test email addresses (lowercase patterns)
+
 local JUNK_EMAIL_PATTERNS = {
     "^test@", "^test%d*@", "^example@", "^user@", "^admin@", "^info@example%.",
     "^no%-?reply@", "^noreply@", "^null@", "^root@", "^postmaster@",
@@ -388,7 +384,7 @@ local function is_junk_email(value)
     local v = string.lower(value)
     local domain = v:match("@(.+)$")
     if domain and JUNK_EMAIL_DOMAINS[domain] then return true end
-    -- Check pattern blocklist
+
     for _, pat in ipairs(JUNK_EMAIL_PATTERNS) do
         if v:match(pat) then return true end
     end
@@ -415,33 +411,33 @@ end
 local function is_phone_value(value)
     if not value or value == "" then return false end
     local v = tostring(value)
-    -- Phone must start with +, 8, 7 or contain parentheses/dashes
-    -- First rule out IP addresses (four dot-separated groups)
+
+
     if v:match("^%d+%.%d+%.%d+%.%d+$") then return false end
-    -- Rule out dates (digits separated by dots/slashes in date format)
+
     if v:match("^%d%d[%./-]%d%d[%./-]%d%d%d?%d?$") then return false end
     if v:match("^%d%d%d%d[%./-]%d%d[%./-]%d%d$") then return false end
-    -- Phone: starts with +, or contains parentheses/dashes, or is 10-15 raw digits
+
     local digits = v:gsub("%D", "")
     if #digits < 7 or #digits > 15 then return false end
-    -- Starts with + → almost certainly a phone number
+
     if v:match("^%+") then return true end
-    -- Contains typical phone formatting: parentheses, dashes, spaces between digits
+
     if v:match("%(%d+%)") or v:match("%d[%-%s]%d") then return true end
-    -- Raw digits only: accept 10-15 digits (7-9 without formatting is too ambiguous - could be an ID)
+
     if v:match("^%d+$") then
         if #digits >= 10 and #digits <= 15 then return true end
-        -- 7-9 digits with no formatting - too risky to classify as phone
+
         return false
     end
-    -- Starts with 8 or 7 followed by a separator (Russian format)
+
     if v:match("^[78]%D?%d") and #digits >= 10 then return true end
     return false
 end
 
 local function is_date_value(value)
     if not value or value == "" then return false end
-    -- Strict date format matching with calendar validation.
+
     local d, m, y
     local function valid_ymd(year, month, day)
         if not year or not month or not day or year < 1900 or year > 2030 or month < 1 or month > 12 or day < 1 then
@@ -451,25 +447,25 @@ local function is_date_value(value)
         if year % 400 == 0 or (year % 4 == 0 and year % 100 ~= 0) then days[2] = 29 end
         return day <= days[month]
     end
-    -- DD.MM.YYYY
+
     d, m, y = value:match("^(%d%d)%.(%d%d)%.(%d%d%d%d)$")
     if d then
         d, m, y = tonumber(d), tonumber(m), tonumber(y)
         if valid_ymd(y, m, d) then return true end
     end
-    -- YYYY-MM-DD
+
     y, m, d = value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
     if y then
         d, m, y = tonumber(d), tonumber(m), tonumber(y)
         if valid_ymd(y, m, d) then return true end
     end
-    -- DD/MM/YYYY
+
     d, m, y = value:match("^(%d%d)/(%d%d)/(%d%d%d%d)$")
     if d then
         d, m, y = tonumber(d), tonumber(m), tonumber(y)
         if valid_ymd(y, m, d) then return true end
     end
-    -- YYYY/MM/DD
+
     y, m, d = value:match("^(%d%d%d%d)/(%d%d)/(%d%d)$")
     if y then
         d, m, y = tonumber(d), tonumber(m), tonumber(y)
@@ -482,7 +478,7 @@ local function is_ip_value(value)
     if not value or value == "" then return false end
     local a, b, c, d = value:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
     if not a then
-        -- IPv4 with port (e.g. 192.168.1.1:8080)
+
         a, b, c, d = value:match("^(%d+)%.(%d+)%.(%d+)%.(%d+):%d+$")
     end
     if not a then
@@ -606,39 +602,39 @@ end
 local function is_name_value(value)
     if not value or value == "" then return false end
     local v = tostring(value)
-    -- Names must not contain digits, @, or slashes
+
     if v:find("%d") or v:find("@") or v:find("/") then return false end
-    -- Not an email, IP, or URL (single word ending with dots)
+
     if v:find("%.%a%a+$") and not v:find("%s") then return false end
-    -- Count words (for Cyrillic, #w counts bytes; one Cyrillic char = 2 bytes)
+
     local words = {}
     for w in v:gmatch("%S+") do
         if #w >= 2 then
             words[#words + 1] = w
         end
     end
-    -- Full name: 1-4 words (single word is allowed for surnames / first names)
+
     if #words < 1 or #words > 4 then return false end
-    -- Each word must start with a letter (upper or lower case)
-    -- Lowercase is permitted - leaks often have "alexey shevtsov"
+
+
     for _, w in ipairs(words) do
         local b1 = string.byte(w, 1)
-        -- Latin letter A-Z or a-z
+
         if (b1 >= 65 and b1 <= 90) or (b1 >= 97 and b1 <= 122) then
-            -- OK
-        -- Cyrillic (UTF-8: first byte is D0 or D1)
+
+
         elseif b1 == 0xD0 or b1 == 0xD1 then
-            -- OK - Cyrillic character
+
         else
             return false
         end
     end
-    -- Value is too short (< 3 bytes) - treat as junk
+
     if #v < 3 then return false end
     return true
 end
 
--- Strict check: value is a full name (2+ words composed of letters)
+
 local function is_fio_value(value)
     if not is_name_value(value) then return false end
     local words = {}
@@ -648,19 +644,19 @@ local function is_fio_value(value)
     return #words >= 2
 end
 
--- Check whether a value looks like an address or location
+
 local function is_address_value(value)
     if not value or value == "" then return false end
     local v = tostring(value)
-    if v:match("^%d+$") then return false end -- bare number
-    if #v < 4 then return false end -- too short ("UA", "nsk")
+    if v:match("^%d+$") then return false end
+    if #v < 4 then return false end
     if is_email_value(v) or is_ip_value(v) then return false end
-    -- 2-3 letter country codes (US, RU, UA, USA) - too generic to be useful
+
     if v:match("^%a%a%a?$") then return false end
     return true
 end
 
--- Check whether a value looks like a username or login
+
 local function is_username_value(value)
     if not value or value == "" then return false end
     local v = tostring(value)
@@ -672,7 +668,7 @@ local function is_username_value(value)
     return true
 end
 
--- Build a CSS style string for a node from the style table
+
 local function make_node_style(style_entry)
     if not style_entry then
         style_entry = plugin.graph_styles.other
@@ -683,7 +679,7 @@ local function make_node_style(style_entry)
     )
 end
 
--- UTF-8-safe string truncation (string.sub cuts by byte and corrupts Cyrillic)
+
 utf8_truncate = function(s, max_chars)
     if not s then return "" end
     local len = 0
@@ -708,7 +704,7 @@ utf8_truncate = function(s, max_chars)
     return s
 end
 
--- UTF-8-safe filename builder: keep ASCII chars, space -> "_", preserve UTF-8 sequences
+
 local function safe_filename_from(text, fallback)
     local safe_parts = {}
     local i = 1
@@ -735,17 +731,17 @@ local function safe_filename_from(text, fallback)
     return safe
 end
 
--- Check whether a value is a date/time in any supported format (for regdate, created_at, etc.)
+
 local function is_datetime_value(value)
     if not value or value == "" then return false end
-    -- Strict date formats (is_date_value already handles these)
+
     if is_date_value(value) then return true end
-    -- YYYY-MM-DD HH:MM:SS (with optional milliseconds)
+
     if value:match("^%d%d%d%d%-%d%d%-%d%d%s+%d%d:%d%d") then return true end
-    -- Unix timestamp in milliseconds (13 digits) or seconds (10 digits)
+
     if value:match("^%d%d%d%d%d%d%d%d%d%d%d?%d?%d?$") then
         local n = tonumber(value)
-        -- 946684800 = 2000-01-01, sanity range
+
         if n and ((n > 946684800 and n < 2000000000) or (n > 946684800000 and n < 2000000000000)) then
             return true
         end
@@ -753,7 +749,7 @@ local function is_datetime_value(value)
     return false
 end
 
--- Check whether a value represents a gender
+
 local function is_gender_value(value)
     if not value or value == "" then return false end
     local v = string.lower(tostring(value))
@@ -762,30 +758,30 @@ local function is_gender_value(value)
         or v == "муж" or v == "жен"
 end
 
--- Check whether a value is junk and should be excluded from the graph
+
 local function is_junk_value(value)
     if not value or value == "" then return true end
     local v = tostring(value)
     local vl = string.lower(v)
-    -- Known junk/placeholder strings
+
     if vl == "0" or vl == "null" or vl == "none" or vl == "n/a" or vl == "-"
        or vl == "nan" or vl == "undefined" or vl == "true" or vl == "false" then
         return true
     end
-    -- 1-3 digit numbers (IDs, ages, indices) with no context are too ambiguous
+
     if v:match("^%d%d?%d?$") then return true end
     return false
 end
 
--- Detect data type by field key + value (strict heuristics, applied in priority order)
+
 detect_data_type = function(key, value)
     local k = key_tail(tostring(key))
     local v = tostring(value)
 
-    -- 0) Junk values - skip immediately
+
     if is_junk_value(v) then return "other" end
 
-    -- Credential and identity-document keys are authoritative.
+
     if PASSWORD_KEYS[k] then return "password" end
     if CARD_SECRET_KEYS[k] then return "password" end
     if CARD_KEYS[k] then
@@ -807,59 +803,59 @@ detect_data_type = function(key, value)
     end
     if SOURCE_KEYS[k] then return "source" end
 
-    -- 1) IP - checked FIRST, before phone (otherwise IPs get mis-classified as phones)
+
     if is_ip_value(v) then return "ip" end
 
     if is_url_value(v) then return "url" end
 
-    -- 2) Email - strict format check on the value itself
+
     if is_email_value(v) then return "email" end
 
-    -- 3) Date of birth - DOB key + valid date format
+
     if DOB_KEYS[k] and is_date_value(v) then return "dob" end
 
-    -- 4) Other dates (regdate, created_at) - DATE key + datetime format
+
     if DATE_KEYS[k] and is_datetime_value(v) then return "date" end
 
-    -- 5) Gender
+
     if GENDER_KEYS[k] and is_gender_value(v) then return "gender" end
 
-    -- 6) Phone - matching key + format, OR starts with + (international) without a key
+
     if PHONE_KEYS[k] and is_phone_value(v) then return "phone" end
     if not PHONE_KEYS[k] and v:match("^%+%d") and is_phone_value(v) then return "phone" end
 
-    -- 7) Full name - USERNAME/NAME key + value looks like a full name (2+ words)
-    --    Priority: if the value looks like a full name, classify as "name" even if the key says "username"
+
+
     if is_fio_value(v) and (NAME_KEYS[k] or USERNAME_KEYS[k]) then return "name" end
 
-    -- 8) Name by key (single word also accepted - surname, firstname)
+
     if NAME_KEYS[k] and is_name_value(v) then return "name" end
 
-    -- 9) Address - matching key + non-junk value
+
     if ADDRESS_KEYS[k] and is_address_value(v) then return "address" end
 
-    -- 10) Username - matching key + login-like value (full names already handled above)
+
     if USERNAME_KEYS[k] and is_username_value(v) then return "username" end
 
-    -- 11) Password - key match only
+
     if PASSWORD_KEYS[k] and v ~= "" then return "password" end
 
-    -- 12) Source - key match only
+
     if SOURCE_KEYS[k] and v ~= "" then return "source" end
 
-    -- A recognized key with an invalid value must not fall through to another type.
+
     if EMAIL_KEYS[k] or PHONE_KEYS[k] or DOB_KEYS[k] or DATE_KEYS[k] or IP_KEYS[k] or URL_KEYS[k] then
         return "other"
     end
 
-    -- 13) Value-only fallback (no key match)
+
     if is_date_value(v) then return "date" end
-    -- Full name without a matching key - not inferred (too many false positives)
+
 
     return "other"
 end
 
--- Map data_type -> node_type for the graph model (Person, Email, Phone, etc.)
+
 local function data_type_to_node_type(dt)
     local map = {
         email    = "Email",
@@ -938,7 +934,7 @@ local function detect_query_type(query)
     return "other"
 end
 
--- Send a single request to the LeakOSINT API
+
 local function do_search(query_text, token, limit, lang, report_type)
     local payload_table = {
         token   = token,
@@ -966,7 +962,7 @@ local function do_search(query_text, token, limit, lang, report_type)
     return data
 end
 
--- Recursively extract key=value pairs from nested tables
+
 local function extract_fields(tbl, prefix, results)
     prefix = prefix or ""
     results = results or {}
@@ -975,7 +971,7 @@ local function extract_fields(tbl, prefix, results)
         return results
     end
 
-    -- Iterate whether array (1-based) or dictionary
+
     for k, v in pairs(tbl) do
         local full_key = prefix ~= "" and (prefix .. "." .. tostring(k)) or tostring(k)
 
@@ -992,7 +988,7 @@ local function extract_fields(tbl, prefix, results)
     return results
 end
 
--- Extract values suitable for follow-up searches (depth level 1)
+
 local function extract_searchable(fields, max_queries, allow_name_only)
     local searchable = {}
     local seen = {}
@@ -1017,7 +1013,7 @@ local function extract_searchable(fields, max_queries, allow_name_only)
         t[#t + 1] = value
     end
 
-    -- 1) Collect high-confidence email/phone values (with junk filtering)
+
     for _, f in ipairs(fields) do
         if f.key:find("%.Data%.") then
             local v = f.value
@@ -1031,7 +1027,7 @@ local function extract_searchable(fields, max_queries, allow_name_only)
         end
     end
 
-    -- 2) Collect full names and dates of birth grouped by record
+
     for _, f in ipairs(fields) do
         if f.key:find("%.Data%.") then
             local tail = key_tail(f.key)
@@ -1046,7 +1042,7 @@ local function extract_searchable(fields, max_queries, allow_name_only)
         end
     end
 
-    -- 3) Combine full name + date of birth within the same record
+
     for rid, names in pairs(names_by_record) do
         local dobs = dobs_by_record[rid]
         if dobs and #dobs > 0 then
@@ -1072,12 +1068,8 @@ local function extract_searchable(fields, max_queries, allow_name_only)
 end
 
 
----------------------------------------------------------------------------
--- Main search function
----------------------------------------------------------------------------
-
 function plugin.search(query, options)
-    -- 1. Validate query
+
     if not query or query == "" then
         return nil, "Введите поисковый запрос (телефон, email, ФИО, номер авто и т.д.)."
     end
@@ -1088,7 +1080,7 @@ function plugin.search(query, options)
         return nil, "LeakOSINT не поддерживает поиск по номеру карты; PAN не был отправлен в API."
     end
 
-    -- 2. Read and validate API token
+
     local token = host:get_config("token")
     if not token or token == "" then
         return nil, "API-токен не указан! Получите его в боте LeakOSINT (/api) и впишите в настройках плагина (ПКМ -> Настройки)."
@@ -1128,7 +1120,7 @@ function plugin.search(query, options)
     host:print(string.format("Параметры: лимит=%d, язык=%s, тип=%s", limit, lang, report_type))
     host:print("")
 
-    -- 3. Primary search (level 0)
+
     host:print("▶ [Уровень 0] Поиск по: " .. query)
     local data, err = do_search(api_query, token, limit, lang, report_type)
     if not data then
@@ -1147,21 +1139,21 @@ function plugin.search(query, options)
         end
     end
 
-    -- Depth 0: return raw result without building a graph
+
     if depth == 0 then
         host:print("Поиск завершён (глубина 0, граф не создаётся)")
         return data
     end
 
-    -----------------------------------------------------------------------
-    -- Build relationship graph (depth >= 1)
-    -----------------------------------------------------------------------
+
+
+
     host:print("")
     host:print("▶ Создание графа связей...")
 
     local graph_id = host:graph_create("LeakOSINT - " .. query, "LR")
 
-    -- Central node representing the original query
+
     local query_type = detect_query_type(query)
     local style = plugin.graph_styles[query_type] or plugin.graph_styles.query
     local center_id = host:graph_add_node(
@@ -1170,11 +1162,11 @@ function plugin.search(query, options)
         "Исходный запрос"
     )
 
-    -- Extract fields from primary results (used for depth search)
+
     local fields = extract_fields(data)
     host:print(string.format("  Найдено %d полей данных", #fields))
 
-    -- Value map for deduplication
+
     local value_node_map = {}
 
     local function add_value_node(val, dt, key, map)
@@ -1200,7 +1192,7 @@ function plugin.search(query, options)
         return tostring(value)
     end
 
-    -- Determine whether a field value should be skipped as junk
+
     local function should_skip_value(key, value)
         local tail = key_tail(tostring(key))
         if PASSWORD_KEYS[tail] or CARD_SECRET_KEYS[tail] then return true end
@@ -1209,7 +1201,7 @@ function plugin.search(query, options)
         local v = tostring(value)
         if is_junk_value(v) then return true end
         if is_junk_email(v) then return true end
-        -- Skip values that simply repeat the key name (e.g. value="Address" key="address")
+
         local v_lower = string.lower(v)
         local key_as_value_ru = {
             address = "адрес", city = "город", country = "страна",
@@ -1279,8 +1271,8 @@ function plugin.search(query, options)
                             )
 
                             if graph_compact_fields then
-                                -- Compact mode: group fields into buckets
-                                -- For addresses, merge all related sub-fields into a single label
+
+
                                 local buckets = {}
                                 local bucket_sets = {}
 
@@ -1293,7 +1285,7 @@ function plugin.search(query, options)
                                                 buckets[bucket] = {}
                                                 bucket_sets[bucket] = {}
                                             end
-                                            -- For addresses: store "key: value" pairs so the label stays readable
+
                                             if bucket == "address" then
                                                 local tail = key_tail(tostring(k))
                                                 add_unique_value(buckets[bucket], bucket_sets[bucket], tail .. ": " .. sv, 80)
@@ -1306,13 +1298,13 @@ function plugin.search(query, options)
 
                                 for bucket, values in pairs(buckets) do
                                     if #values > 0 then
-                                        -- For addresses: use field values as label instead of "Addresses (N)"
+
                                         local label
                                         if bucket == "address" then
-                                            -- Concatenate all address sub-fields into a single line
+
                                             local addr_parts = {}
                                             for _, av in ipairs(values) do
-                                                -- Strip "key: " prefix for the display label
+
                                                 local clean = av:match("^[^:]+:%s*(.+)$") or av
                                                 addr_parts[#addr_parts + 1] = clean
                                             end
@@ -1397,9 +1389,9 @@ function plugin.search(query, options)
     local db_count, rec_count, field_count = build_graph_from_data(center_id, data)
     host:print(string.format("  Граф: БД=%d, записей=%d, полей=%d", db_count, rec_count, field_count))
 
-    -----------------------------------------------------------------------
-    -- Depth 1: follow-up searches on extracted data values
-    -----------------------------------------------------------------------
+
+
+
     if depth >= 1 then
         local searchable = extract_searchable(fields, depth_max_queries, depth_name_only)
         host:print(string.format("\n▶ [Уровень 1] Найдено %d запросов для углублённого поиска", #searchable))
@@ -1407,7 +1399,7 @@ function plugin.search(query, options)
         for i, sq in ipairs(searchable) do
             host:print(string.format("  [%d/%d] Поиск по: %s (%s)", i, #searchable, sq.query, sq.type))
 
-            -- Brief pause between requests to avoid overloading the API
+
             if i > 1 then host:sleep(1) end
 
             local sub_data, sub_err = do_search(sq.query, token, limit, lang, report_type)
@@ -1453,9 +1445,9 @@ function plugin.search(query, options)
         end
     end
 
-    -----------------------------------------------------------------------
-    -- Save graph to file
-    -----------------------------------------------------------------------
+
+
+
     local safe_query = safe_filename_from(query, "graph")
     local filename = "LeakOSINT_" .. safe_query .. ".graph.json"
     local filepath, save_err = host:graph_save(graph_id, filename)
@@ -1469,7 +1461,7 @@ function plugin.search(query, options)
         host:print("[ОШИБКА] Не удалось сохранить граф: " .. tostring(save_err))
     end
 
-    -- Return primary data so it is displayed as JSON in the output area
+
     return data
 end
 

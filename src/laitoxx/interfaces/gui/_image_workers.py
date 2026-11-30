@@ -1,17 +1,9 @@
-"""
-_image_workers.py - Background QObject workers for ImageSearchWindow.
-
-Each worker is designed to run in a dedicated QThread:
-  - SearchWorker   - uploads image, builds reverse-search URLs
-  - HashWorker     - computes cryptographic and perceptual hashes
-  - ForensicsWorker - runs EXIF / ELA / clone / noise / color analysis
-"""
-
 from __future__ import annotations
 
 import base64
 import hashlib
 import io
+import threading
 from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -39,20 +31,12 @@ except ImportError:
 
 
 def pil_to_qpixmap(pil_img: Image.Image):
-    """Convert a PIL image into a QPixmap."""
+
+    from PIL.ImageQt import ImageQt
     from PyQt6.QtGui import QPixmap
 
-    buf = io.BytesIO()
-    pil_img.convert("RGBA").save(buf, "PNG")
-    buf.seek(0)
-    px = QPixmap()
-    px.loadFromData(buf.read())
-    return px
+    return QPixmap.fromImage(ImageQt(pil_img.convert("RGBA")))
 
-
-# ---------------------------------------------------------------------------
-# SearchWorker
-# ---------------------------------------------------------------------------
 
 _SEARCH_ENGINE_MAP: dict[str, str] = {
     "Yandex": "https://yandex.ru/images/search?rpt=imageview&url={enc}",
@@ -68,8 +52,17 @@ _SEARCH_ENGINE_MAP: dict[str, str] = {
 }
 
 
-class SearchWorker(QObject):
-    finished = pyqtSignal(dict)  # {engine: url}
+class ImageWorker(QObject):
+    def __init__(self):
+        super().__init__()
+        self.cancelled = threading.Event()
+
+    def cancel(self):
+        self.cancelled.set()
+
+
+class SearchWorker(ImageWorker):
+    finished = pyqtSignal(dict)
     error = pyqtSignal(str)
 
     def __init__(self, pil_img: Image.Image, engines: list[str]) -> None:
@@ -81,11 +74,17 @@ class SearchWorker(QObject):
         import traceback
         import urllib.parse
 
+        if self.cancelled.is_set():
+            self.finished.emit({})
+            return
         try:
             buf = io.BytesIO()
             self._img.convert("RGB").save(buf, "JPEG", quality=90)
             b64 = base64.b64encode(buf.getvalue()).decode()
 
+            if self.cancelled.is_set():
+                self.finished.emit({})
+                return
             upload_url = ""
             if HAS_REQUESTS:
                 try:
@@ -98,21 +97,25 @@ class SearchWorker(QObject):
                         },
                         timeout=15,
                     )
-                    upload_url = resp.json().get("url", "")
+                    resp.raise_for_status()
+                    payload = resp.json()
+                    upload_url = payload.get("url", "") if isinstance(payload, dict) else ""
+                    parsed = urllib.parse.urlsplit(upload_url)
+                    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                        raise ValueError("Upload service returned no valid image URL")
                 except Exception as e:
                     self.error.emit(f"Ошибка загрузки: {e}")
                     return
 
+            if self.cancelled.is_set():
+                self.finished.emit({})
+                return
             enc = urllib.parse.quote(upload_url, safe="")
             urls = {eng: tpl.format(enc=enc) for eng, tpl in _SEARCH_ENGINE_MAP.items() if eng in self._engines}
             self.finished.emit(urls)
         except Exception:
             self.error.emit(traceback.format_exc())
 
-
-# ---------------------------------------------------------------------------
-# HashWorker
-# ---------------------------------------------------------------------------
 
 _CRYPTO_HASHES: tuple[tuple[str, Any], ...] = (
     ("MD5", hashlib.md5),
@@ -125,7 +128,7 @@ _CRYPTO_HASHES: tuple[tuple[str, Any], ...] = (
 _PERCEPTUAL_HASHES: tuple[str, ...] = ("pHash", "aHash", "dHash", "wHash")
 
 
-class HashWorker(QObject):
+class HashWorker(ImageWorker):
     finished = pyqtSignal(dict)
 
     def __init__(self, path: str, pil_img: Image.Image) -> None:
@@ -137,13 +140,21 @@ class HashWorker(QObject):
         result: dict[str, str] = {}
 
         try:
+            hashes = {name: fn() for name, fn in _CRYPTO_HASHES}
             with open(self._path, "rb") as fh:
-                data = fh.read()
-            for name, fn in _CRYPTO_HASHES:
-                result[name] = fn(data).hexdigest()
+                for block in iter(lambda: fh.read(1024 * 1024), b""):
+                    if self.cancelled.is_set():
+                        self.finished.emit({})
+                        return
+                    for digest in hashes.values():
+                        digest.update(block)
+            result.update((name, digest.hexdigest()) for name, digest in hashes.items())
         except Exception as e:
             result["error_crypto"] = str(e)
 
+        if self.cancelled.is_set():
+            self.finished.emit({})
+            return
         if HAS_IMAGEHASH and self._img:
             try:
                 result["pHash"] = str(_imagehash.phash(self._img))
@@ -160,15 +171,10 @@ class HashWorker(QObject):
         self.finished.emit(result)
 
 
-# ---------------------------------------------------------------------------
-# ForensicsWorker
-# ---------------------------------------------------------------------------
-
-
 from ._image_forensics import ImageForensicsMixin
 
 
-class ForensicsWorker(ImageForensicsMixin, QObject):
+class ForensicsWorker(ImageForensicsMixin, ImageWorker):
     finished = pyqtSignal(dict)
     progress = pyqtSignal(int)
 
@@ -198,6 +204,7 @@ class ForensicsWorker(ImageForensicsMixin, QObject):
             self.progress.emit(int(step / total * 100))
 
         _check_map = {
+            "authenticity": self._analyze_authenticity,
             "exif": self._analyze_exif,
             "ela": self._analyze_ela,
             "clone": self._analyze_clone,
@@ -206,6 +213,9 @@ class ForensicsWorker(ImageForensicsMixin, QObject):
         }
 
         for key, analyzer in _check_map.items():
+            if self.cancelled.is_set():
+                self.finished.emit({})
+                return
             if self._checks.get(key) and HAS_PIL:
                 try:
                     report[key] = analyzer()

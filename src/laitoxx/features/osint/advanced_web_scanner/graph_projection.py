@@ -1,5 +1,3 @@
-"""Bounded, de-duplicated graph data safe for WebEngine renderers."""
-
 from __future__ import annotations
 
 from collections import Counter
@@ -42,7 +40,7 @@ def project_for_graph(
     max_entities: int = 90,
     max_relations: int = 150,
 ) -> GraphProjection:
-    """Keep the most useful connected evidence while bounding renderer input."""
+
     unique_entities: dict[str, Entity] = {}
     for entity in report.entities:
         existing = unique_entities.get(entity.id)

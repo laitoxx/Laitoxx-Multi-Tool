@@ -75,7 +75,7 @@ def _get_input_url(data) -> str:
     if data:
         return data.get("url", "").strip()
     return input(
-        f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Enter URL to fingerprint: {Color.RESET}"
+        f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Enter URL to fingerprint: {Color.RESET}"
     ).strip()
 
 
@@ -100,27 +100,21 @@ def _fetch_response(url: str):
 
 
 def tech_detector(data=None):
-    """
-    Passive technology fingerprinting: server, CDN, WAF, CMS,
-    JS frameworks, security headers. No injection -- GET only.
 
-    GUI  -> tech_detector({"url": "https://example.com"})
-    CLI  -> tech_detector()
-    """
     url = _get_input_url(data)
     if not url:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No URL provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No URL provided.")
         return
 
     url = _normalize_url(url)
 
     print()
-    print(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Fingerprinting: {Color.WHITE}{url}")
+    print(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Fingerprinting: {Color.WHITE}{url}")
     print()
 
     response, error = _fetch_response(url)
     if error:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Connection error: {error}")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Connection error: {error}")
         return
 
     headers = response.headers
@@ -145,7 +139,7 @@ def tech_detector(data=None):
     for name, sigs in CDN_SIGNATURES.items():
         if any(s.lower() in headers_lower for s in sigs):
             detected_cdns.append(name)
-            print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {name}")
+            print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {name}")
     if not detected_cdns:
         print(f"{Color.DARK_GRAY}  - {Color.WHITE}No known CDN detected")
 
@@ -156,7 +150,7 @@ def tech_detector(data=None):
         try:
             if checker(headers_lower, html_lower):
                 detected_wafs.append(name)
-                print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {name}")
+                print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {name}")
         except Exception:
             pass
     if not detected_wafs:
@@ -177,7 +171,7 @@ def tech_detector(data=None):
         if re.search(pattern, html, re.IGNORECASE) and cms_name not in cms_found:
             cms_found.append(cms_name)
             print(
-                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {cms_name} (HTML markers)"
+                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {cms_name} (HTML markers)"
             )
 
     cookie_names = [c.name.lower() for c in response.cookies]
@@ -185,7 +179,7 @@ def tech_detector(data=None):
         if checker(cookie_names) and cms_name not in cms_found:
             cms_found.append(cms_name)
             print(
-                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {cms_name} (cookie evidence)"
+                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {cms_name} (cookie evidence)"
             )
 
     if not cms_found:
@@ -197,7 +191,7 @@ def tech_detector(data=None):
     for fw_name, pattern in FW_PATTERNS.items():
         if re.search(pattern, html, re.IGNORECASE):
             found_fws.append(fw_name)
-            print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {fw_name}")
+            print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {fw_name}")
     if not found_fws:
         print(f"{Color.DARK_GRAY}  - {Color.WHITE}No common JS frameworks detected")
 
@@ -208,14 +202,14 @@ def tech_detector(data=None):
         if val:
             display = val if len(val) < 70 else val[:67] + "..."
             print(
-                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {label:<28}{Color.WHITE}{display}"
+                f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {label:<28}{Color.WHITE}{display}"
             )
         else:
-            print(f"{Color.DARK_GRAY}  [{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} {label:<28}{Color.DARK_GRAY}missing")
+            print(f"{Color.DARK_GRAY}  [{Color.RED}x{Color.DARK_GRAY}]{Color.RED} {label:<28}{Color.DARK_GRAY}missing")
 
     print()
     print(f"{Color.DARK_RED}└" + "─" * 45)
-    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Fingerprinting complete.")
+    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Fingerprinting complete.")
 
 
 def _hdr(label: str, value):

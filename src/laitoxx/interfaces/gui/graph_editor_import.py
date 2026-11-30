@@ -1,4 +1,3 @@
-"""Focused GraphEditorWindow responsibility mixin."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -68,7 +67,7 @@ class GraphEditorImportMixin:
             ".sys",
         }
 
-        # Validate file extensions
+
         for fp in filepaths:
             ext = os.path.splitext(fp)[1].lower()
             if ext not in supported_extensions:
@@ -103,7 +102,7 @@ class GraphEditorImportMixin:
             meta_str = {str(k): str(v) for k, v in metadata.items()}
             doc_label = os.path.basename(fp)
 
-            # Find or create Document node
+
             doc_node = None
             for node in self._graph.nodes:
                 if node.label == doc_label and node.node_type == "Document":
@@ -118,7 +117,7 @@ class GraphEditorImportMixin:
             else:
                 doc_node.metadata.update(meta_str)
 
-            # Authors
+
             author_names = set()
             for k in ["Author", "Creator", "Producer", "OwnerName"]:
                 val = metadata.get(k)
@@ -146,7 +145,7 @@ class GraphEditorImportMixin:
                     self._graph.add_node(person_node)
                     imported_nodes.append(person_node)
 
-                # Find or create edge from Person to Document
+
                 edge_found = None
                 for edge in self._graph.edges:
                     if (
@@ -167,7 +166,7 @@ class GraphEditorImportMixin:
                     self._graph.add_edge(new_edge)
                     imported_edges.append(new_edge)
 
-            # Software
+
             software_names = set()
             for k in ["EXIF:Software", "Software", "Tika:creator", "Hachoir:Software"]:
                 val = metadata.get(k)
@@ -196,7 +195,7 @@ class GraphEditorImportMixin:
                     self._graph.add_node(software_node)
                     imported_nodes.append(software_node)
 
-                # Find or create edge from Document to Software
+
                 edge_found = None
                 for edge in self._graph.edges:
                     if (
@@ -217,11 +216,11 @@ class GraphEditorImportMixin:
                     self._graph.add_edge(new_edge)
                     imported_edges.append(new_edge)
 
-        # The native scene owns its item lifecycle; rebuilding here avoids
-        # stale links after importing a document-derived subgraph.
+        # I rebuild native scene items after restoring positions to avoid stale object references.
+
         self._refresh_view()
 
-        # Sync Python lists and stats
+
         self._refresh_nodes_list()
         self._refresh_edges_list()
         self._raw_code.setPlainText(generate_mermaid(self._graph))

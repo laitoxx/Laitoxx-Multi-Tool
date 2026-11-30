@@ -1,5 +1,3 @@
-"""Application adapter for the locally compiled CogniPass generator."""
-
 from __future__ import annotations
 
 import os
@@ -153,7 +151,7 @@ def validate_profile(profile: CogniPassProfile) -> CogniPassProfile:
 
 
 def build_interactive_input(profile: CogniPassProfile, temporary_name: str) -> str:
-    """Build the exact stdin sequence expected by CogniPass v1.0."""
+
     spouse = bool(profile.spouse_first_name or profile.spouse_last_name or profile.spouse_birth_date)
     lines = [
         profile.first_name,
@@ -232,7 +230,7 @@ def generate_candidates(
                 stdout, stderr = process.communicate(input=build_interactive_input(profile, temporary_path.name))
                 captured["stdout"] = stdout or ""
                 captured["stderr"] = stderr or ""
-            except BaseException as error:  # retained and raised on the caller thread
+            except BaseException as error:
                 communication_error.append(error)
 
         communicator = threading.Thread(

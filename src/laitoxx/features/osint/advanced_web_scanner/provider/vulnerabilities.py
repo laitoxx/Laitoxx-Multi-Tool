@@ -1,9 +1,3 @@
-"""Vulnerability intelligence providers.
-
-This module owns CVE lookups and version-to-vulnerability matching. Network,
-shared cache and quota primitives live in provider_common.
-"""
-
 from __future__ import annotations
 
 import json
@@ -85,7 +79,7 @@ def osv(cve: str) -> ProviderResult:
 
 
 def github_advisories(cve: str) -> ProviderResult:
-    """Query GitHub's public, global advisory database for one CVE."""
+
     cve = cve.upper()
 
     def load():
@@ -168,7 +162,7 @@ def _vulncheck_index(cve: str, index: str, namespace: str, name: str) -> Provide
 
 
 def vulncheck_nvd(cve: str) -> ProviderResult:
-    # nist-nvd2 is the Community index. vulncheck-nvd2 is a paid product.
+
     return _vulncheck_index(cve, "nist-nvd2", "vulncheck_nvd", "VulnCheck NVD Community")
 
 

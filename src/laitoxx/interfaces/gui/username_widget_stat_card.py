@@ -1,9 +1,10 @@
 # ruff: noqa: F405
+from .icon_label import IconLabel
 from .username_window_base import *  # noqa: F403
 
 
 class _StatCard(QFrame):
-    """Small stat card: icon + value + label."""
+
 
     def __init__(self, icon: str, value: str, label: str, color: str = _ACCENT, parent=None):
         super().__init__(parent)
@@ -21,7 +22,7 @@ class _StatCard(QFrame):
 
         top = QHBoxLayout()
         top.setSpacing(4)
-        icon_lbl = QLabel(icon)
+        icon_lbl = IconLabel(name=icon)
         icon_lbl.setStyleSheet(f"font-size: 14px; color: {color}; background: transparent;")
         top.addWidget(icon_lbl)
         self._value = QLabel(value)

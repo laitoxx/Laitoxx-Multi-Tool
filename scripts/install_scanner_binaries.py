@@ -1,23 +1,13 @@
-"""Install standalone Advanced Web Scanner binaries using only Python stdlib.
-
-The installer resolves an exact, pinned GitHub release, selects the archive for
-the current OS/CPU, verifies the SHA-256 published by GitHub, and extracts only
-the expected executable.  No Go, Ruby, package manager, or shell pipeline is
-required.
-"""
-
 from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
@@ -33,6 +23,7 @@ from laitoxx.core.external_tools import (  # noqa: E402
     normalize_external_tool_error,
     run_external_tool,
 )
+from laitoxx.core.settings.network_manager import NetworkManager, get_session  # noqa: E402
 
 TOOLS = {
     "nuclei": ("projectdiscovery/nuclei", "v3.11.0"),
@@ -42,12 +33,12 @@ TOOLS = {
 USER_AGENT = "Laitoxx-Scanner-Binary-Installer/1.0"
 
 
-def _request(url: str) -> urllib.request.Request:
+def _headers(url: str) -> dict:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": USER_AGENT}
     token = os.getenv("GITHUB_TOKEN", "").strip()
     if token and urlparse(url).hostname == "api.github.com":
         headers["Authorization"] = f"Bearer {token}"
-    return urllib.request.Request(url, headers=headers)
+    return headers
 
 
 def platform_slug() -> tuple[str, str]:
@@ -71,8 +62,9 @@ def platform_slug() -> tuple[str, str]:
 
 def release_metadata(repository: str, version: str) -> dict:
     url = f"https://api.github.com/repos/{repository}/releases/tags/{version}"
-    with urllib.request.urlopen(_request(url), timeout=30) as response:
-        return json.load(response)
+    with get_session().get(url, headers=_headers(url), timeout=30) as response:
+        response.raise_for_status()
+        return response.json()
 
 
 def select_asset(metadata: dict, tool: str, version: str, system: str, machine: str) -> dict:
@@ -86,8 +78,9 @@ def select_asset(metadata: dict, tool: str, version: str, system: str, machine: 
 
 def _download(url: str, destination: Path) -> str:
     digest = hashlib.sha256()
-    with urllib.request.urlopen(_request(url), timeout=90) as response, destination.open("wb") as output:
-        while chunk := response.read(1024 * 1024):
+    with get_session().get(url, headers=_headers(url), timeout=90, stream=True) as response, destination.open("wb") as output:
+        response.raise_for_status()
+        for chunk in response.iter_content(1024 * 1024):
             output.write(chunk)
             digest.update(chunk)
     return digest.hexdigest()
@@ -182,6 +175,7 @@ def install_tool(tool: str, destination: Path) -> Path:
 
 
 def main() -> int:
+    NetworkManager.apply()
     parser = argparse.ArgumentParser()
     parser.add_argument("--dest", type=Path, required=True, help="venv bin/Scripts directory")
     parser.add_argument("--tools", nargs="+", choices=tuple(TOOLS), default=tuple(TOOLS))

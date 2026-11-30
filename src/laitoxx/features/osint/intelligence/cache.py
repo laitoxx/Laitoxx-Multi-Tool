@@ -1,5 +1,3 @@
-"""Local TTL cache for normalized OSINT results."""
-
 from __future__ import annotations
 
 import hashlib
@@ -85,7 +83,7 @@ class OSINTCache:
             return cursor.rowcount
 
     def clear_namespace_prefix(self, prefix: str) -> int:
-        """Delete one feature's cache without touching other OSINT data."""
+
         normalized = prefix.strip().lower()
         if not normalized:
             raise ValueError("Cache namespace prefix must not be empty")

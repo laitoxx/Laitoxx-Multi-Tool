@@ -1,5 +1,3 @@
-"""Execution pipeline for user-defined plugins."""
-
 from __future__ import annotations
 
 import contextlib
@@ -11,6 +9,8 @@ import re
 import subprocess
 import sys
 import time
+
+from laitoxx.core.settings.network_manager import network_scope
 
 from .worker_io import _InputOverride, remove_ansi_codes
 
@@ -55,7 +55,7 @@ class PluginExecutionMixin:
                     current_input = self._resolve_input(step, outputs)
                     step_successful, step_output = self._execute_step(step, current_input, plugin_data)
                     if step_output is None:
-                        return  # fatal error already emitted
+                        return
 
                 outputs[step_id] = step_output
 
@@ -137,6 +137,10 @@ class PluginExecutionMixin:
         return False, ""
 
     def _run_shell_step(self, step, action_type, action_value, current_input, plugin_path):
+        from laitoxx.core.settings.network_manager import NetworkManager
+        if NetworkManager.is_active():
+            self.error.emit("External plugin processes cannot enforce proxy routing; use the Lua HTTP API")
+            return False, "External plugin processes cannot enforce proxy routing; use the Lua HTTP API"
         script_path = os.path.join(plugin_path, action_value)
         if action_type == "command":
             command = action_value.replace("{input}", current_input)
@@ -177,6 +181,10 @@ class PluginExecutionMixin:
         return True, result.stdout.strip()
 
     def _run_python_script_step(self, action_value, current_input, plugin_path):
+        from laitoxx.core.settings.network_manager import NetworkManager
+        if NetworkManager.is_active():
+            self.error.emit("External plugin processes cannot enforce proxy routing; use the Lua HTTP API")
+            return False, "External plugin processes cannot enforce proxy routing; use the Lua HTTP API"
         script_path = os.path.join(plugin_path, action_value)
         if not os.path.isfile(script_path):
             self.error.emit(f"Error: Python script '{action_value}' not found.")
@@ -199,6 +207,7 @@ class PluginExecutionMixin:
             return False, result.stdout.strip()
         return True, result.stdout.strip()
 
+    @network_scope("plugin")
     def _run_function_step(self, action_value, current_input):
         if not self.tool_info or action_value not in self.tool_info:
             self.error.emit(f"Error: Built-in function '{action_value}' not found.")

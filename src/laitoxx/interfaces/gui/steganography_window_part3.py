@@ -1,4 +1,3 @@
-"""Focused behavior slice for SteganographyWindow."""
 # ruff: noqa: F405
 
 from .steganography_window_context import *  # noqa: F403
@@ -289,6 +288,9 @@ class SteganographyWindowMixin3:
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
         """)
         self.setStyleSheet(self.styleSheet() + build_workspace_qss(td))
+        from .secondary_windows import polish_window
+
+        polish_window(self, self.theme_data)
         self._update_capacity()
-        # Preserve the blue extract action when themes are reapplied.
+
         self._on_mode_changed()

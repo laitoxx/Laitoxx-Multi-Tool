@@ -1,8 +1,3 @@
-"""LeakIX evidence sanitization rules.
-
-Raw banners and credential values must never leave the provider boundary.
-"""
-
 from __future__ import annotations
 
 import re
@@ -21,7 +16,7 @@ def redact_text(value: Any, limit: int = 2000) -> str:
 
 
 def compact_event(event: dict) -> dict:
-    """Keep investigation evidence while excluding raw leaked credentials."""
+
     service = event.get("service") or {}
     credentials = service.get("credentials") or {}
     software = service.get("software") or {}

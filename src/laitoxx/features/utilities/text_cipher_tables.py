@@ -1,5 +1,3 @@
-"""Static Morse and leetspeak translation tables."""
-
 _MORSE_ENC = {
     "A": ".-",
     "B": "-...",

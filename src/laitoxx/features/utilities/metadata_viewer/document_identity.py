@@ -1,5 +1,3 @@
-"""Identity and IOC extraction from local documents without external calls."""
-
 from __future__ import annotations
 
 import hashlib

@@ -1,9 +1,8 @@
-"""Classical ciphers exposed by the transformer."""
-
 from __future__ import annotations
 
 import math
 import string
+from functools import lru_cache
 
 ENIGMA_ROTORS = {
     "I": ("EKMFLGDQVZNTOWYHXUSPAIBRCJ", "Q"),
@@ -15,38 +14,33 @@ ENIGMA_ROTORS = {
 ENIGMA_REFLECTORS = {"B": "YRUHQSLDPXNGOKMIEBFZCWVJAT", "C": "FVPJIAOYEDRZXWGCTKUQSBNMHL"}
 
 
+@lru_cache(maxsize=26)
+def _caesar_table(shift):
+    alphabet = string.ascii_uppercase + string.ascii_lowercase
+    target = "".join(chr(base + (index + shift) % 26) for base in (65, 97) for index in range(26))
+    return str.maketrans(alphabet, target)
+
+
 def caesar(text: str, shift: int) -> str:
-    output = []
-    for char in text:
-        if "A" <= char <= "Z":
-            output.append(chr((ord(char) - 65 + shift) % 26 + 65))
-        elif "a" <= char <= "z":
-            output.append(chr((ord(char) - 97 + shift) % 26 + 97))
-        else:
-            output.append(char)
-    return "".join(output)
+    return text.translate(_caesar_table(shift % 26))
+
+
+_ROT18 = {**_caesar_table(13), **str.maketrans("0123456789", "5678901234")}
+_ROT47 = {value: 33 + (value - 33 + 47) % 94 for value in range(33, 127)}
+_ATBASH = str.maketrans(string.ascii_uppercase + string.ascii_lowercase,
+                      string.ascii_uppercase[::-1] + string.ascii_lowercase[::-1])
 
 
 def rot18(text: str) -> str:
-    return "".join(
-        chr((ord(char) - 48 + 5) % 10 + 48) if char.isascii() and char.isdigit() else caesar(char, 13) for char in text
-    )
+    return text.translate(_ROT18)
 
 
 def rot47(text: str) -> str:
-    return "".join(chr(33 + (ord(char) - 33 + 47) % 94) if 33 <= ord(char) <= 126 else char for char in text)
+    return text.translate(_ROT47)
 
 
 def atbash(text: str) -> str:
-    output = []
-    for char in text:
-        if "A" <= char <= "Z":
-            output.append(chr(155 - ord(char)))
-        elif "a" <= char <= "z":
-            output.append(chr(219 - ord(char)))
-        else:
-            output.append(char)
-    return "".join(output)
+    return text.translate(_ATBASH)
 
 
 def affine(action: str, text: str, options: dict) -> str:
@@ -108,16 +102,25 @@ def rail_fence(action: str, text: str, options: dict) -> str:
     rails = int(options.get("rails", 3))
     if rails < 2 or rails >= max(2, len(text)):
         return text
-    pattern = list(range(rails)) + list(range(rails - 2, 0, -1))
-    indices = [pattern[index % len(pattern)] for index in range(len(text))]
+    period = 2 * rails - 2
+    indices = [min(index % period, period - index % period) for index in range(len(text))]
     if action == "encode":
-        return "".join(text[index] for rail in range(rails) for index, value in enumerate(indices) if value == rail)
-    counts = [indices.count(rail) for rail in range(rails)]
-    buckets, offset = [], 0
+        buckets = [[] for _ in range(rails)]
+        for rail, char in zip(indices, text, strict=True):
+            buckets[rail].append(char)
+        return "".join("".join(bucket) for bucket in buckets)
+    counts = [0] * rails
+    for rail in indices:
+        counts[rail] += 1
+    positions, offset = [], 0
     for count in counts:
-        buckets.append(list(text[offset : offset + count]))
+        positions.append(offset)
         offset += count
-    return "".join(buckets[rail].pop(0) for rail in indices)
+    output = []
+    for rail in indices:
+        output.append(text[positions[rail]])
+        positions[rail] += 1
+    return "".join(output)
 
 
 def scytale(action: str, text: str, options: dict) -> str:

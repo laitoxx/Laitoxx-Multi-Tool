@@ -1,5 +1,3 @@
-"""Structured website crawler feature."""
-
 from __future__ import annotations
 
 import json
@@ -9,7 +7,7 @@ from .service import WebCrawlerService, crawl_website
 
 
 def web_crawler(value: str | dict | None = None) -> dict:
-    """Run a bounded crawl and print its structured report."""
+
 
     config = (
         CrawlConfig(**value)

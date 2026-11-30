@@ -1,24 +1,3 @@
-"""
-username_osint_window.py - Modern Username OSINT dialog for LAITOXX.
-
-Layout:
-  ┌──────────────────────────────────────────┐
-  │  [ @username _______________]  [SEARCH]  │  ← hero input
-  │  first ___  last ___   [Nicks] [Graph]   │
-  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░  42/382 | Found: 7 │  ← progress
-  ├────────┬─────────────────────────────────┤
-  │ FILTER │  live results / dashboard       │
-  │ cats▼  │  ┌──────────────────────┐       │
-  │ status │  │ card  card  card     │       │
-  │        │  │ card  card  card     │       │
-  │ NICKS  │  └──────────────────────┘       │
-  │  list  │            ── OR ──             │
-  │        │  PORTRAIT (after search done)   │
-  └────────┴─────────────────────────────────┘
-
-Design tokens reused from graph_editor.py for visual consistency.
-"""
-
 from __future__ import annotations
 
 import json
@@ -44,7 +23,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QRadioButton,
     QScrollArea,
     QSplitter,
@@ -67,6 +45,8 @@ from laitoxx.features.osint.username_osint.site_db import SiteDB
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 from laitoxx.interfaces.gui.username_osint_worker import CheckWorker as _CheckWorker
 from laitoxx.interfaces.gui.worker import stop_and_detach_thread
+
+from .motion import AnimatedButton as QPushButton
 
 _ACCENT = "#c084fc"
 

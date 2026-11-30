@@ -33,7 +33,7 @@ class MainWindow(
     MainWindowTasksMixin,
     QMainWindow,
 ):
-    def __init__(self):
+    def __init__(self, progress=None):
         super().__init__()
         logging.info("MainWindow.__init__ started.")
         self.tool_registry = TOOL_REGISTRY
@@ -54,12 +54,18 @@ class MainWindow(
         NetworkManager.apply(settings.proxy)
         translator.set_language(settings.language)
 
+        report = progress or (lambda _value, _key: None)
+        report(42, "startup_theme")
         self.load_initial_theme()
+        report(52, "startup_workspace")
         self._build_ui()
+        available = self.screen().availableGeometry()
+        self.resize(min(1440, available.width()), min(900, available.height()))
         self._command_palette_shortcut = QShortcut(QKeySequence("Ctrl+K"), self)
         self._command_palette_shortcut.activated.connect(self._open_command_palette)
-        self.load_lua_plugins()
+        report(68, "startup_tools")
         self.retranslate_ui()
+        report(88, "startup_background")
         self._load_and_set_initial_background()
         self._last_schedule_hour: int = -1
         self._schedule_timer = QTimer(self)
@@ -68,12 +74,9 @@ class MainWindow(
         logging.info("MainWindow.__init__ finished.")
 
     def closeEvent(self, event):
-        """Close owned top-level helpers before the main window disappears."""
+
+        self.background_container.release_media()
         terminal = self._terminal_window
         if terminal is not None:
             terminal.close()
         super().closeEvent(event)
-
-    # ------------------------------------------------------------------
-    # UI construction
-    # ------------------------------------------------------------------

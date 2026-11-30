@@ -1,5 +1,3 @@
-"""Validated envelope shared by non-LSB image methods."""
-
 from __future__ import annotations
 
 import struct

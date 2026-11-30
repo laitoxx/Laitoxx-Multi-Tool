@@ -1,5 +1,3 @@
-"""Public Telegram discovery feeding identities into TONgue."""
-
 from __future__ import annotations
 
 import queue
@@ -69,21 +67,32 @@ def discover_telegram(
     web: PublicWebClient | None = None,
     cancelled: CancelCheck | None = None,
 ) -> dict[str, Any]:
-    """Collect bounded public profile metadata and extract TON pivots."""
+
     target, kind = normalize_telegram_target(value)
     if cancelled and cancelled():
         raise RuntimeError("Telegram discovery cancelled")
     if kind == "id":
+        from ..contact_lookup.models import Page
+        from ..contact_lookup.telegram_gifts import lookup_telegram_gifts
+
+        def fetch(url):
+            from ..contact_lookup.transport import FetchError
+
+            try:
+                text, final, status = web.get_text(url)
+            except PublicWebError as error:
+                raise FetchError("network_error") from error
+            return Page(final, status, text)
+
+        result, profile, stats = lookup_telegram_gifts(
+            target, cancelled=cancelled, get_page=fetch if web else None)
         return {
-            "query": value,
-            "target": target,
-            "kind": kind,
-            "status": "needs_api",
-            "message": "A numeric Telegram ID cannot be resolved from public web pages without an authenticated Telegram API session.",
-            "profile": {"id": target},
-            "gift_candidates": [],
-            "ton_candidates": [],
-            "sources": [],
+            "query": value, "target": target, "kind": kind,
+            "status": result.status,
+            "message": "\n".join(result.information) or result.reason,
+            "profile": profile, "sent_gifts": stats,
+            "gift_candidates": [], "ton_candidates": [],
+            "sources": [result.to_dict()],
         }
 
     owns_web = web is None
@@ -170,6 +179,8 @@ def discovery_report(discovery: dict[str, Any]) -> dict[str, Any]:
             "seed": username,
             "target_type": "telegram",
             "telegram_status": discovery.get("status"),
+            "telegram_sent_gifts": (discovery.get("sent_gifts") or {}).get("sent_count"),
+            "telegram_sent_gifts_complete": (discovery.get("sent_gifts") or {}).get("complete"),
             "gift_candidates": len(discovery.get("gift_candidates") or []),
             "ton_candidates": len(discovery.get("ton_candidates") or []),
             "next_step": "Select a discovered Gift or TON entity for blockchain investigation"

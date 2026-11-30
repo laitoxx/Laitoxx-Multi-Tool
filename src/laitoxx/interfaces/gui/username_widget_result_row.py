@@ -1,5 +1,7 @@
 # ruff: noqa: F405
 from .username_window_base import *  # noqa: F403
+from .vector_icons import CATEGORY_ICONS as VECTOR_CATEGORIES
+from .vector_icons import icon, set_icon
 
 
 class _ResultRow(QFrame):
@@ -28,27 +30,27 @@ class _ResultRow(QFrame):
         layout.setContentsMargins(8, 0, 8, 0)
         layout.setSpacing(6)
 
-        # Status indicator
-        dot = QLabel("\u25cf")
-        dot.setStyleSheet(f"color: {color}; font-size: 10px; background: transparent;")
-        dot.setFixedWidth(12)
+
+        dot = QLabel()
+        dot.setStyleSheet(f"background: {color}; border-radius: 3px;")
+        dot.setFixedSize(6, 6)
         layout.addWidget(dot)
 
-        # Site name (bold)
+
         name = QLabel(result.site_name)
         name.setStyleSheet(f"color: {_TEXT_PRI}; font-size: 12px; font-weight: 600; background: transparent;")
         name.setFixedWidth(130)
         layout.addWidget(name)
 
-        # Category icon
-        cat_icon = CATEGORY_ICONS.get(result.category, "")
-        cat = QLabel(cat_icon)
+
+        cat = QLabel()
+        cat.setPixmap(icon(VECTOR_CATEGORIES.get(result.category, "globe")).pixmap(16, 16))
         cat.setFixedWidth(18)
         cat.setToolTip(result.category.capitalize())
         cat.setStyleSheet("background: transparent;")
         layout.addWidget(cat)
 
-        # URL or status
+
         if result.is_found:
             url_btn = QPushButton(result.url[:50])
             url_btn.setFlat(True)
@@ -71,7 +73,7 @@ class _ResultRow(QFrame):
             s_lbl.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 11px; background: transparent;")
             layout.addWidget(s_lbl, 1)
 
-        # Confidence
+
         if result.is_found and result.confidence > 0:
             pct = result.confidence_pct
             c = _GREEN if pct >= 70 else (_ORANGE if pct >= 40 else _RED)
@@ -84,9 +86,10 @@ class _ResultRow(QFrame):
             cl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(cl)
 
-        # WAF
+
         if result.waf_detected:
-            w = QLabel("\U0001f6e1")
+            w = QLabel()
+            w.setPixmap(icon("shield", _ORANGE).pixmap(14, 14))
             w.setFixedWidth(14)
             w.setToolTip("WAF")
             w.setStyleSheet("background: transparent; font-size: 10px;")
@@ -99,19 +102,21 @@ class _ResultRow(QFrame):
             layout.addWidget(health)
 
         if result.is_found:
-            retry_button = QPushButton("R")
+            retry_button = QPushButton()
+            set_icon(retry_button, "refresh")
             retry_button.setFixedSize(18, 18)
             retry_button.setToolTip(_t("uo_recheck_provider", "Recheck this provider"))
             retry_button.clicked.connect(lambda: self._recheck_provider())
             layout.addWidget(retry_button)
 
-            report_button = QPushButton("!")
+            report_button = QPushButton()
+            set_icon(report_button, "warning")
             report_button.setFixedSize(18, 18)
             report_button.setToolTip(_t("uo_false_positive", "Save a local false positive diagnostic"))
             report_button.clicked.connect(lambda: self._report_false_positive())
             layout.addWidget(report_button)
 
-        # Time
+
         t = QLabel(f"{result.response_time_ms:.0f}ms")
         t.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 9px; background: transparent;")
         t.setFixedWidth(38)

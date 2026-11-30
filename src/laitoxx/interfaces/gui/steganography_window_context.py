@@ -60,16 +60,17 @@ class ExtractionScanWorker(QThread):
 
 
 def apply_shadow(widget):
-    shadow = QGraphicsDropShadowEffect(widget)
-    shadow.setBlurRadius(22)
-    shadow.setXOffset(0)
-    shadow.setYOffset(4)
-    shadow.setColor(QColor(0, 0, 0, 55))
-    widget.setGraphicsEffect(shadow)
+    from PyQt6.QtCore import QPointF
+
+    from laitoxx.core.settings.app_settings import settings
+    from laitoxx.interfaces.gui.power_saving import sync_shadow
+
+    widget._saved_shadow = (22, QPointF(0, 4), QColor(0, 0, 0, 55))
+    sync_shadow(widget, settings.performance_mode)
 
 
 class ImageDropLabel(QLabel):
-    """Preview surface that also accepts local image files."""
+
 
     imageDropped = pyqtSignal(str)
     SUPPORTED_EXTENSIONS = {".png", ".bmp", ".jpg", ".jpeg"}
@@ -112,7 +113,7 @@ class ModernCard(QFrame):
         self.layout.setContentsMargins(14, 12, 14, 14)
         self.layout.setSpacing(9)
 
-        # Title
+
         self.title_lbl = QLabel(title)
         font = self.title_lbl.font()
         font.setBold(True)
@@ -120,7 +121,7 @@ class ModernCard(QFrame):
         self.title_lbl.setFont(font)
         self.title_lbl.setObjectName("PanelTitle")
 
-        # Title separator
+
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
         line.setFrameShadow(QFrame.Shadow.Sunken)

@@ -1,5 +1,3 @@
-"""ST3GG container format and configuration value objects."""
-
 from __future__ import annotations
 
 import struct
@@ -8,15 +6,13 @@ from enum import Enum, IntEnum
 
 import numpy as np
 
-# ============== CONSTANTS ==============
-
-MAGIC_BYTES = b"STEG"  # Magic signature
-FORMAT_VERSION = 3  # Current format version
-HEADER_SIZE = 32  # Fixed header size in bytes
+MAGIC_BYTES = b"STEG"
+FORMAT_VERSION = 3
+HEADER_SIZE = 32
 
 
 class Channel(IntEnum):
-    """Color channels - IntEnum for direct numpy indexing"""
+
 
     R = 0
     G = 1
@@ -25,27 +21,24 @@ class Channel(IntEnum):
 
 
 class EncodingStrategy(Enum):
-    """Different strategies for embedding data"""
-
-    SEQUENTIAL = "sequential"  # Fill pixels in order
-    INTERLEAVED = "interleaved"  # Cycle through channels per pixel
-    SPREAD = "spread"  # Spread across image evenly
-    RANDOMIZED = "randomized"  # Pseudo-random order (seeded)
 
 
-# ============== CONFIGURATION ==============
+    SEQUENTIAL = "sequential"
+    INTERLEAVED = "interleaved"
+    SPREAD = "spread"
+    RANDOMIZED = "randomized"
 
 
 @dataclass
 class StegConfig:
-    """Configuration for steganography operations"""
+
 
     channels: list[Channel] = field(default_factory=lambda: [Channel.R, Channel.G, Channel.B])
     bits_per_channel: int = 1
     bit_offset: int = 0
     use_compression: bool = True
     strategy: EncodingStrategy = EncodingStrategy.INTERLEAVED
-    seed: int | None = None  # For randomized strategy
+    seed: int | None = None
 
     @property
     def bits_per_pixel(self) -> int:
@@ -56,7 +49,7 @@ class StegConfig:
         return np.array([c.value for c in self.channels], dtype=np.uint8)
 
     def to_bytes(self) -> bytes:
-        """Serialize config to bytes for header"""
+
         flags = 0
         flags |= (1 << 0) if self.use_compression else 0
         flags |= (self.strategy.value == "interleaved") << 1
@@ -69,7 +62,7 @@ class StegConfig:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> StegConfig:
-        """Deserialize config from bytes"""
+
         channel_mask, bits_per_ch, bit_offset, flags, seed = struct.unpack(">BBBB I", data)
 
         channels = [Channel(i) for i in range(4) if channel_mask & (1 << i)]
@@ -94,7 +87,6 @@ class StegConfig:
         )
 
 
-# Channel presets
 CHANNEL_PRESETS = {
     "R": [Channel.R],
     "G": [Channel.G],
@@ -115,24 +107,17 @@ CHANNEL_PRESETS = {
 
 
 def get_channel_preset(name: str) -> list[Channel]:
-    """Get channel list from preset name"""
+
     return CHANNEL_PRESETS.get(name.upper(), [Channel.R, Channel.G, Channel.B])
 
 
 def derive_magic(password: str) -> bytes:
-    """Derive 4-byte magic from password using HMAC-SHA256.
 
-    When a password is provided, the STEG header magic is derived from
-    the password instead of using the fixed 'STEG' bytes. This means
-    the header is undetectable without the password - no fixed signature
-    to scan for.
-    """
     import hmac
 
     return hmac.new(password.encode("utf-8"), b"ST3GG-MAGIC-V3", "sha256").digest()[:4]
 
 
-# ============== HEADER FORMAT ==============
 """
 Header Format (32 bytes):
   [0:4]   - Magic bytes: 'STEG'
@@ -152,7 +137,7 @@ Header Format (32 bytes):
 
 @dataclass
 class StegHeader:
-    """Header for encoded data"""
+
 
     version: int = FORMAT_VERSION
     config: StegConfig = field(default_factory=StegConfig)
@@ -161,11 +146,7 @@ class StegHeader:
     crc32: int = 0
 
     def to_bytes(self, password: str | None = None) -> bytes:
-        """Serialize header to 32 bytes.
 
-        If password is provided, the magic bytes are derived from the password
-        using HMAC-SHA256, making the header undetectable without the password.
-        """
         config_bytes = self.config.to_bytes()
 
         header = bytearray(HEADER_SIZE)
@@ -180,11 +161,7 @@ class StegHeader:
 
     @classmethod
     def from_bytes(cls, data: bytes, password: str | None = None) -> StegHeader:
-        """Deserialize header from bytes.
 
-        If password is provided, validates against password-derived magic.
-        Otherwise validates against the fixed 'STEG' magic bytes.
-        """
         if len(data) < HEADER_SIZE:
             raise ValueError(f"Header too short: {len(data)} < {HEADER_SIZE}")
 

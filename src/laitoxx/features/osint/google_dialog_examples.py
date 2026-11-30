@@ -1,5 +1,3 @@
-"""Examples dialog for the Google OSINT builder."""
-
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QTextEdit, QVBoxLayout
 
 

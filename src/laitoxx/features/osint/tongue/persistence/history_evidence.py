@@ -1,5 +1,3 @@
-"""Persist NFT chronology and discovery graph edges."""
-
 from __future__ import annotations
 
 import json

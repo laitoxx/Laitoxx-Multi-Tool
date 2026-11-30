@@ -1,5 +1,3 @@
-"""Local runtime checks for pure domain and serialization boundaries."""
-
 from __future__ import annotations
 
 import tempfile
@@ -130,8 +128,8 @@ def steganography_roundtrip() -> None:
         assert decrypt(packed, "secret") == payload
         assert pack_payload(unpack_payload(packed)) == packed
     image = Image.new("RGB", (96, 96), (100, 120, 140))
-    encoded = encode_text(image, "Hello, мир 👋", config)
-    assert decode_text(encoded, config) == "Hello, мир 👋"
+    encoded = encode_text(image, "Hello, мир \U0001f44b", config)
+    assert decode_text(encoded, config) == "Hello, мир \U0001f44b"
 
 
 def tongue_primitives() -> None:

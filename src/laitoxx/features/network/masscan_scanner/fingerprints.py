@@ -1,5 +1,3 @@
-"""Lazy matcher for the packaged Divener unified fingerprint database."""
-
 from __future__ import annotations
 
 import json

@@ -1,5 +1,3 @@
-"""Certificate transparency and issuance providers."""
-
 from __future__ import annotations
 
 import hashlib
@@ -117,7 +115,7 @@ def crtsh(domain: str) -> ProviderResult:
 
 
 def certspotter(domain: str) -> ProviderResult:
-    """Search CT through Cert Spotter and preserve certificate fingerprints."""
+
     token = credential("certspotter")
 
     def load():

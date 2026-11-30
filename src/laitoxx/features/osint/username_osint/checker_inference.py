@@ -14,8 +14,7 @@ from ._patterns import (
 )
 from .models import SiteEntry
 
-# Type aliases
-_Verdict = tuple[str, str]  # (status, reason)
+_Verdict = tuple[str, str]
 _Baseline = dict[str, Any]
 _Facts = dict[str, Any]
 
@@ -33,7 +32,7 @@ class InferenceMixin:
         return None
 
     def _check_server_redirects(self, facts: _Facts, username: str) -> tuple[str, _Verdict | None]:
-        """Returns (final_norm, verdict_or_None)."""
+
         initial_url: str = facts["initial_url"]
         final_url: str = facts["final_url"]
         initial_norm = self._normalize_url(initial_url)
@@ -63,7 +62,7 @@ class InferenceMixin:
         return None
 
     def _check_title(self, body: str, username: str) -> tuple[str, _Verdict | None]:
-        """Returns (title_text, verdict_or_None)."""
+
         title_match = re.search(r"<title>(.*?)</title>", body, re.IGNORECASE | re.DOTALL)
         if not title_match:
             return "", None
@@ -105,18 +104,18 @@ class InferenceMixin:
 
         username: str = facts["username"].lower()
 
-        # Reject a landing URL shared with the non-existent control profile.
+
         if final_norm == baseline["url_normalized"] and username not in final_norm:
             return "not_found", "Landing URL matches non-existent user baseline"
 
-        # Reject content that is effectively identical to the control response.
+
         len_diff = abs(facts["content_length"] - baseline["length"])
         if len_diff < 50:
             ratio = difflib.SequenceMatcher(None, body_lower[:2000], baseline["body_lower"][:2000]).ratio()
             if ratio > 0.97:
                 return "not_found", f"Content identical to baseline ({ratio:.2f})"
 
-        # Small pages remain valid when they contain a strong identity marker.
+
         strong_identity_marker = bool(
             re.search(
                 r'"(?:username|user|login|handle|screen_name)"\s*:\s*"' + re.escape(username) + r'"',
@@ -145,10 +144,10 @@ class InferenceMixin:
         title_text: str,
         username: str,
     ) -> _Verdict:
-        """Confirm an exact username using structured fields before body text."""
+
         uname_escaped = re.escape(username)
 
-        # Check structured JSON identity fields first.
+
         json_re = re.compile(
             r'"(?:username|user|login|handle|screen_name|name)"\s*:\s*"' + uname_escaped + r'"',
             re.IGNORECASE,
@@ -156,13 +155,13 @@ class InferenceMixin:
         if json_re.search(body):
             return "found", "Exact username in a structured identity field"
 
-        # b) <title>
+
         if title_text:
             title_token_re = re.compile(r'(?:^|[\s/\'"@:·\-|])' + uname_escaped + r'(?:$|[\s/\'"@:·\-|])')
             if title_token_re.search(title_text):
                 return "found", "Exact username token in the page title"
 
-        # c) <h1>
+
         h1_match = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.IGNORECASE | re.DOTALL)
         if h1_match:
             h1_text = h1_match.group(1).lower()
@@ -170,7 +169,7 @@ class InferenceMixin:
             if h1_token_re.search(h1_text):
                 return "found", "Exact username token in the main heading"
 
-        # d) og:title / og:url
+
         og_match = re.search(
             r'<meta[^>]+(?:og:title|og:url)[^>]+content=["\']([^"\']+)["\']',
             body,
@@ -179,7 +178,7 @@ class InferenceMixin:
         if og_match and username in og_match.group(1).lower():
             return "found", "Username in OpenGraph profile metadata"
 
-        # Check link and resource attributes.
+
         url_attr_re = re.compile(
             r'(?:href|src)=["\'][^"\']*/' + uname_escaped + r'(?:[/"\'?]|$)',
             re.IGNORECASE,
@@ -187,7 +186,7 @@ class InferenceMixin:
         if url_attr_re.search(body):
             return "found", "Username in a profile link or resource attribute"
 
-        # Use a distinct body token only as the final fallback.
+
         body_token_re = re.compile(
             r'(?:^|[\s/\\"\'@:,<>()\[\]{}|])' + uname_escaped + r'(?:$|[\s/\\"\'@:,<>()\[\]{}|])',
             re.MULTILINE,

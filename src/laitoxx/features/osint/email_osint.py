@@ -1,5 +1,3 @@
-"""Unified email validation, mail-domain posture and public enrichment."""
-
 from __future__ import annotations
 
 import json
@@ -7,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 from laitoxx.core.dns import query_dns
 
-from .data_search_identity import _email_search_flow
 from .email_validator import is_valid_email
 
 
@@ -82,5 +79,7 @@ def email_osint(value: str | None = None) -> dict:
     print(json.dumps(domain_profile, ensure_ascii=False, indent=2))
     if not domain_profile["accepts_mail"]:
         print("Warning: the domain publishes no MX records; account existence was not inferred.")
-    _email_search_flow(email, log=print)
-    return {"email": email, "syntax_valid": True, "mail_domain": domain_profile}
+    from .contact_lookup.service import lookup_contacts, print_result
+
+    report = lookup_contacts(email, "email", on_result=print_result)
+    return {**report, "email": email, "syntax_valid": True, "mail_domain": domain_profile}

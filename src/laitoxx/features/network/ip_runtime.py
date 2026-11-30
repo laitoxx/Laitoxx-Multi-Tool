@@ -6,9 +6,9 @@ from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""  # https://www.abuseipdb.com/
-VIRUSTOTAL_API_KEY = ""  # https://www.virustotal.com/
-SHODAN_API_KEY = ""  # https://shodan.io/
+ABUSEIPDB_API_KEY = ""
+VIRUSTOTAL_API_KEY = ""
+SHODAN_API_KEY = ""
 
 TIMEOUT = 12
 
@@ -26,7 +26,7 @@ def _row(label: str, value, color=None):
 
 
 def _ok(msg: str):
-    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {msg}{Color.RESET}")
+    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {msg}{Color.RESET}")
 
 
 def _warn(msg: str):
@@ -34,7 +34,7 @@ def _warn(msg: str):
 
 
 def _err(msg: str):
-    print(f"{Color.DARK_GRAY}  [{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} {msg}{Color.RESET}")
+    print(f"{Color.DARK_GRAY}  [{Color.RED}x{Color.DARK_GRAY}]{Color.RED} {msg}{Color.RESET}")
 
 
 def _end():

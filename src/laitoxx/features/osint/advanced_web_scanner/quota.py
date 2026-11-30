@@ -28,7 +28,7 @@ class QuotaStatus:
 
 
 class QuotaLedger:
-    """Thread-safe local request ledger plus server-reported quota state."""
+
 
     def __init__(self, path: str | None = None):
         self.path = path or str(Path(CACHE_DIR) / "advanced_web_scanner_quotas.sqlite3")
@@ -277,8 +277,8 @@ class QuotaLedger:
             return QuotaStatus(provider_id, mode, None, None, "not published")
         remaining, reset, label = min(candidates, key=lambda item: item[0])
         if provider_id == "shodan_account":
-            # Zero query credits disables banner downloads, not the free
-            # filtered /host/count facet endpoint used by the scanner.
+
+
             return QuotaStatus(
                 provider_id,
                 mode,

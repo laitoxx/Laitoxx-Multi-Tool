@@ -1,5 +1,3 @@
-"""Main window responsibility mixin."""
-
 from PyQt6.QtWidgets import (
     QPushButton,
 )
@@ -16,10 +14,27 @@ class MainWindowPreferencesMixin:
         dlg.theme_changed.connect(self._on_settings_theme_changed)
         dlg.background_changed.connect(self._on_settings_background_changed)
         dlg.language_changed.connect(self._on_settings_language_changed)
+        dlg.performance_changed.connect(lambda _enabled: self.apply_theme())
+        dlg.effects_changed.connect(self.apply_theme)
         dlg.proxy_changed.connect(self._on_settings_proxy_changed)
         dlg.application_reset.connect(self._on_application_reset)
+        dlg.integrations_changed.connect(self._on_integrations_changed)
         dlg.exec()
         self._apply_performance_mode()
+
+    def _on_integrations_changed(self):
+        from PyQt6 import sip
+
+        from laitoxx.features.osint.leakosint.config import is_configured
+
+        available = is_configured()
+        if available != getattr(self, "_leakosint_available", None):
+            self._leakosint_available = available
+            self.reload_plugins_and_ui()
+        for attribute in ("_contact_email_window", "_contact_phone_window", "_leak_person_window"):
+            window = getattr(self, attribute, None)
+            if window is not None and not sip.isdeleted(window) and hasattr(window, "refresh_leakosint"):
+                window.refresh_leakosint()
 
     def _on_settings_theme_changed(self, theme_data: dict, _path: str):
         self.theme_data = theme_data
@@ -40,12 +55,10 @@ class MainWindowPreferencesMixin:
         translator.set_language(settings.language)
         NetworkManager.apply(settings.proxy)
         self.load_initial_theme()
+        self._apply_performance_mode()
         self._load_and_set_initial_background()
         self.retranslate_ui()
 
-    # ------------------------------------------------------------------
-    # Language
-    # ------------------------------------------------------------------
 
     def _on_combo_lang_changed(self, index: int):
         lang_codes = ["en", "ru", "uk", "tr"]
@@ -57,6 +70,13 @@ class MainWindowPreferencesMixin:
 
     def retranslate_ui(self):
         self.setWindowTitle(translator.get("app_title"))
+        self.workspace_title.setText(translator.get("workspace_title"))
+        self.workspace_subtitle.setText(translator.get("workspace_subtitle"))
+        self.nav_title.setText(translator.get("workspace_navigation"))
+        self.activity_title.setText(translator.get("workspace_activity"))
+        self.activity_hint.setText(translator.get("workspace_activity_hint"))
+        self.output_title.setText(translator.get("workspace_output"))
+        self._refresh_activity_status()
         self.search_bar.setPlaceholderText(translator.get("search"))
         self.btn_settings.setText(translator.get("settings"))
         self.btn_plugin_builder.setText(translator.get("plugin_builder"))
@@ -64,7 +84,7 @@ class MainWindowPreferencesMixin:
         self.btn_create_theme.setText(translator.get("create_color_theme"))
         self.btn_hide_ui.setText(translator.get("hide_ui"))
         self.btn_exit.setText(translator.get("exit"))
-        self._btn_popout.setText("⧉ " + translator.get("terminal"))
+        self._btn_popout.setText(translator.get("terminal"))
         self._btn_popout.setToolTip(translator.get("terminal_tooltip"))
         self.smart_paste_btn.setText(translator.get("Smart Paste"))
         self.palette_btn.setToolTip(translator.get("Command Palette"))
@@ -75,9 +95,6 @@ class MainWindowPreferencesMixin:
             self.plugin_builder_window.retranslate_ui()
         self.reload_plugins_and_ui()
 
-    # ------------------------------------------------------------------
-    # UI visibility
-    # ------------------------------------------------------------------
 
     def _toggle_ui_visibility(self):
         if self.ui_container.isVisible():

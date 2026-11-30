@@ -1,4 +1,3 @@
-"""Focused behavior slice for MetadataViewerWindow."""
 # ruff: noqa: F405
 
 from .gui_window_context import *  # noqa: F403
@@ -6,12 +5,12 @@ from .gui_window_context import *  # noqa: F403
 
 class MetadataViewerWindowMixin2:
     def _add_file_to_list(self, filepath):
-        # Prevent duplicates
+
         for i in range(self.file_list.count()):
             if self.file_list.item(i).data(Qt.ItemDataRole.UserRole) == filepath:
                 return
 
-        # We'll use QListWidgetItem
+
         from PyQt6.QtWidgets import QListWidgetItem
 
         list_item = QListWidgetItem(os.path.basename(filepath))
@@ -87,7 +86,7 @@ class MetadataViewerWindowMixin2:
         def on_finished(data):
             if worker in self._active_workers:
                 self._active_workers.remove(worker)
-            # Only update UI if this is STILL the currently selected file!
+
             if self.current_filepath == filepath:
                 self._on_load_finished(data)
 
@@ -146,6 +145,7 @@ class MetadataViewerWindowMixin2:
         self._populate_raw_table(data)
         self._populate_forensics(data)
         self._populate_overview(data)
+        self._populate_location(data)
         self.btn_export.setEnabled(True)
 
     def _populate_raw_table(self, data):
@@ -210,7 +210,7 @@ class MetadataViewerWindowMixin2:
     def _populate_forensics(self, data):
         self.list_anomalies.clear()
 
-        # Privacy Score
+
         privacy = MetadataForensics.calculate_privacy_score(data)
         score = privacy["score"]
 
@@ -220,7 +220,7 @@ class MetadataViewerWindowMixin2:
         for leak in privacy["leaks"]:
             self.list_anomalies.addItem(f"Privacy Leak: {leak[0]} -> {leak[1]}")
 
-        # Anomalies
+
         anomalies = MetadataForensics.detect_anomalies(data)
         for a in anomalies:
             self.list_anomalies.addItem(a)
@@ -233,7 +233,7 @@ class MetadataViewerWindowMixin2:
             success = MetadataSanitizer.sanitize(self.current_filepath)
             if success:
                 QMessageBox.information(self, "Success", "File sanitized successfully!")
-                self._load_file(self.current_filepath)  # Reload clean
+                self._load_file(self.current_filepath)
             else:
                 QMessageBox.warning(
                     self,
@@ -251,11 +251,11 @@ class MetadataViewerWindowMixin2:
         new_name = pattern
         import re
 
-        # Find all [Tag] in pattern
+
         tags = re.findall(r"\[(.*?)\]", pattern)
         for tag in tags:
             val = str(self.current_metadata.get(tag, f"UNKNOWN_{tag}"))
-            # clean invalid filename chars
+
             val = re.sub(r'[\\/*?:"<>|]', "", val)
             new_name = new_name.replace(f"[{tag}]", val)
 
@@ -266,7 +266,7 @@ class MetadataViewerWindowMixin2:
             os.rename(self.current_filepath, new_path)
             QMessageBox.information(self, "Success", f"Renamed to {new_name}")
 
-            # update UI
+
             for i in range(self.file_list.count()):
                 item = self.file_list.item(i)
                 if item.data(Qt.ItemDataRole.UserRole) == self.current_filepath:

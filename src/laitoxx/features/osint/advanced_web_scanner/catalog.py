@@ -116,11 +116,11 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         mandatory=False,
         key_name="HACKERTARGET_API_KEY",
         quotas={
-            # The dedicated Reverse IP endpoint has a stricter free allowance
-            # than HackerTarget's general API page: 20 calls/day, 50 results.
+
+
             "anonymous": (_q(2, 1, "2 / sec"), _q(20, 86400, "20 / day", fixed=True)),
-            # Member allowance depends on the subscription and is learned from
-            # x-api-* response headers; only the global rate is local.
+
+
             "key": (_q(2, 1, "2 / sec"),),
         },
     ),
@@ -142,8 +142,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         key_name="WPSCAN_API_TOKEN",
         quotas={"key": (_q(25, 86400, "25 / day", fixed=True, indicative=True),)},
     ),
-    # New providers stay at the end of the settings list.  Their execution
-    # priority is defined separately by the engine's fallback chain.
+
+
     ProviderSpec(
         "whoisjson",
         "WhoisJSON Reverse WHOIS",
@@ -151,9 +151,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         key_name="WHOISJSON_API_KEY",
         key_required=True,
         supports_anonymous=False,
-        # The monthly balance is supplied by Remaining-Requests.  WhoisJSON
-        # does not publish its reset timestamp, so only the exact minute limit
-        # is enforced locally.
+
+
         quotas={"key": (_q(20, 60, "20 / min"),)},
     ),
     ProviderSpec(
@@ -179,8 +178,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         quotas={
             "key": (
                 _q(1, 1, "~1 / sec"),
-                # Community quota supplied by the plan/settings page. Public API
-                # docs do not expose a balance or exact billing reset timestamp.
+
+
                 _q(3000, 30 * 86400, "3000 / 30 days", indicative=True),
             )
         },

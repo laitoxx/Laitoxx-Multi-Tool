@@ -1,5 +1,3 @@
-"""VirusTotal and urlscan.io providers."""
-
 from __future__ import annotations
 
 import re

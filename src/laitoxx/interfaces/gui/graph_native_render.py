@@ -1,5 +1,3 @@
-"""Rendering and theme behavior for the native graph view."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -9,7 +7,7 @@ import re
 from collections import deque
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QFont, QPainterPath, QPen
 from PyQt6.QtWidgets import (
     QGraphicsPathItem,
 )
@@ -40,7 +38,19 @@ class NativeViewRenderMixin:
         return QColor(fallback)
 
     def theme_color(self, key: str, fallback: str) -> QColor:
-        return self._parse_color(self._theme.get(key, fallback), fallback)
+        cache_key = (key, fallback)
+        if cache_key not in self._theme_colors:
+            self._theme_colors[cache_key] = self._parse_color(self._theme.get(key, fallback), fallback)
+
+        return QColor(self._theme_colors[cache_key])
+
+    def graph_font(self, size: int, bold: bool = False) -> QFont:
+        key = (size, bold)
+        if key not in self._fonts:
+            font = QFont(self._theme.get("font_family", "Segoe UI"), size)
+            font.setBold(bold)
+            self._fonts[key] = font
+        return self._fonts[key]
 
     def node_color(self, node_type: str) -> QColor:
         fallback = _TYPE_PALETTE.get(node_type, "#a78bfa")
@@ -49,9 +59,11 @@ class NativeViewRenderMixin:
 
     def apply_theme(self, theme: dict) -> None:
         self._theme = resolved_theme(theme)
-        canvas = self._theme["surface_work_color"]
+        self._theme_colors.clear()
+        self._fonts.clear()
+        canvas = self._theme["graph_canvas_bg_color"]
         border = self._theme["border_subtle_color"]
-        self.setBackgroundBrush(self.theme_color("surface_work_color", "#101116"))
+        self.setBackgroundBrush(self.theme_color("graph_canvas_bg_color", "#101116"))
         self.setStyleSheet(f"QGraphicsView {{ background: {canvas}; border: 1px solid {border}; border-radius: 9px; }}")
         surface = self._theme["surface_raised_color"]
         text = self._theme["text_primary_color"]
@@ -62,23 +74,32 @@ class NativeViewRenderMixin:
             "}"
         )
         for edge in self._edge_items.values():
-            edge.update_path()
+            edge.update_style()
         for node in self._node_items.values():
             node.update()
         self.viewport().update()
 
-    def render_graph(self, graph: Graph) -> None:
+    def render_graph(self, graph: Graph, *, prepared=None) -> None:
+        self._navigation.stop()
+        self.setSceneRect(QRectF())
         self._graph = graph
         self._emphasized_node = ""
         self.hide_hover_card(immediate=True)
+        for item in self._node_items.values():
+            item._edges.clear()
         self._scene.clear()
         self._node_items.clear()
         self._edge_items.clear()
-        positions = self._layout_positions(graph)
+        if prepared is None:
+            positions = self._layout_positions(graph)
+        else:
+            positions = prepared["positions"]
+            self._root_id = prepared["root"]
+            self._layout_communities = prepared["communities"]
         if self._layout_mode == "network":
             self._draw_community_hulls(graph, positions)
         degree = {node.id: 0 for node in graph.nodes[: self.MAX_RENDER_NODES]}
-        self._backbone_edge_ids = self._build_backbone_edge_ids(graph)
+        self._backbone_edge_ids = prepared["backbone"] if prepared else self._build_backbone_edge_ids(graph)
         renderable_edges = graph.edges[: self.MAX_RENDER_EDGES]
         self._show_secondary_edges = self._secondary_edges_requested or len(renderable_edges) <= 140
         for edge in renderable_edges:
@@ -89,7 +110,7 @@ class NativeViewRenderMixin:
         for node in graph.nodes[: self.MAX_RENDER_NODES]:
             item = _NativeNodeItem(node, self, positions.get(node.id, QPointF()))
             if self._layout_mode == "network":
-                item.radius = (
+                item.set_radius(
                     36.0 if node.id == self._root_id else 20.0 + 10.0 * math.sqrt(degree[node.id] / maximum_degree)
                 )
             self._node_items[node.id] = item

@@ -1,5 +1,3 @@
-"""DNS security posture and misconfiguration analysis."""
-
 from __future__ import annotations
 
 import hashlib
@@ -14,7 +12,7 @@ _run = _common._run
 
 
 def dns_security_posture(domain: str) -> ProviderResult:
-    """Collect mail/security DNS policy and safe misconfiguration signals."""
+
 
     def load():
         queries = {
@@ -185,7 +183,7 @@ def dns_security_posture(domain: str) -> ProviderResult:
 
 
 def dns_misconfigurations(domain: str, cname_targets: list[str]) -> ProviderResult:
-    """Detect wildcard and dangling DNS candidates without claiming takeover."""
+
 
     def load():
         root = _entity_id("domain", domain)

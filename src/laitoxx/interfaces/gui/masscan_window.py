@@ -1,5 +1,3 @@
-"""Masscan discovery and service fingerprinting workspace."""
-
 from __future__ import annotations
 
 import json
@@ -18,7 +16,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -32,8 +29,10 @@ from laitoxx.core.settings.paths import REPORTS_DIR, TOOLS_DIR
 from laitoxx.features.network.masscan_scanner import MasscanOptions, MasscanReport, MasscanRunner
 from laitoxx.features.network.masscan_scanner.installer import install_masscan
 from laitoxx.features.network.masscan_scanner.scanner import find_masscan
-from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
+from laitoxx.interfaces.gui.design_system import build_workspace_qss
 from laitoxx.interfaces.gui.external_tool_messages import external_tool_message
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
+from laitoxx.interfaces.gui.secondary_windows import WindowHeader, polish_window
 from laitoxx.interfaces.gui.worker import stop_and_detach_thread
 
 
@@ -93,7 +92,7 @@ class _InstallThread(QThread):
 class MasscanWindow(QDialog):
     def __init__(self, parent=None, theme_data: dict | None = None):
         super().__init__(parent)
-        self.theme_data = resolved_theme(theme_data or {})
+        self.theme_data = dict(theme_data or {})
         self.report: MasscanReport | None = None
         self._scan_thread: _ScanThread | None = None
         self._install_thread: _InstallThread | None = None
@@ -108,13 +107,7 @@ class MasscanWindow(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 14)
         root.setSpacing(10)
-        title = QLabel(_t("Masscan Scanner"))
-        title.setObjectName("PageTitle")
-        root.addWidget(title)
-        subtitle = QLabel(_t("masscan_subtitle"))
-        subtitle.setObjectName("Muted")
-        subtitle.setWordWrap(True)
-        root.addWidget(subtitle)
+        root.addWidget(WindowHeader(_t("Masscan Scanner"), _t("masscan_subtitle"), "radar"))
 
         runtime_panel = QFrame()
         runtime_panel.setObjectName("PanelSurface")
@@ -193,7 +186,7 @@ class MasscanWindow(QDialog):
         self.tabs.addTab(self.table, _t("masscan_results"))
         self.raw = QTextEdit()
         self.raw.setReadOnly(True)
-        self.tabs.addTab(self.raw, "JSON")
+        self.tabs.addTab(self.raw, _t("di_raw_json"))
         root.addWidget(self.tabs, 1)
 
         actions = QHBoxLayout()
@@ -202,13 +195,19 @@ class MasscanWindow(QDialog):
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self._export)
         actions.addWidget(self.export_button)
+        from laitoxx.app.reporting import data_report
+
+        from .report_export import report_button
+
+        actions.addWidget(report_button(self, lambda: data_report("masscan", self.report.to_dict()) if self.report else None))
         root.addLayout(actions)
 
     def _apply_style(self) -> None:
         self.setStyleSheet(build_workspace_qss(self.theme_data))
+        polish_window(self, self.theme_data)
 
     def update_theme(self, theme_data: dict) -> None:
-        self.theme_data = resolved_theme(theme_data or {})
+        self.theme_data = dict(theme_data or {})
         self._apply_style()
 
     def _refresh_runtime(self) -> None:

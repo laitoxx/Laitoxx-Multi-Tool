@@ -1,5 +1,3 @@
-"""Native bounded Qt graph view."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -12,6 +10,7 @@ from PyQt6.QtWidgets import (
     QLabel,
 )
 
+from laitoxx.core.settings.app_settings import settings
 from laitoxx.interfaces.gui.design_system import resolved_theme
 from laitoxx.shared.graph.model import Graph
 
@@ -20,6 +19,7 @@ from .graph_native_interaction import NativeViewInteractionMixin
 from .graph_native_layout import NativeViewLayoutMixin
 from .graph_native_node import _NativeNodeItem
 from .graph_native_render import NativeViewRenderMixin
+from .graph_navigation import GraphNavigation
 
 
 class NativeGraphView(
@@ -28,7 +28,7 @@ class NativeGraphView(
     NativeViewInteractionMixin,
     QGraphicsView,
 ):
-    """Bounded, target-centred native graph canvas used by GraphEditorWindow."""
+
 
     node_context_requested = pyqtSignal(str, int, int)
     background_context_requested = pyqtSignal(int, int)
@@ -40,6 +40,9 @@ class NativeGraphView(
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._power_saving = False
+        self._surface_gradients = True
+        self._graph_glow = True
         self._scene = QGraphicsScene(self)
         self._scene.setItemIndexMethod(QGraphicsScene.ItemIndexMethod.BspTreeIndex)
         self.setScene(self._scene)
@@ -49,7 +52,10 @@ class NativeGraphView(
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
         self._theme = resolved_theme({})
+        self._theme_colors = {}
+        self._fonts = {}
         self._graph = Graph()
+        self._navigation = GraphNavigation(self)
         self._node_items: dict[str, _NativeNodeItem] = {}
         self._edge_items: dict[str, _NativeEdgeItem] = {}
         self._layout_mode = "hierarchy"
@@ -79,3 +85,40 @@ class NativeGraphView(
         self._hover_hide_timer.setSingleShot(True)
         self._hover_hide_timer.timeout.connect(self._hover_card.hide)
         self.apply_theme(self._theme)
+        self.set_power_saving(settings.performance_mode)
+        self.refresh_effects()
+
+    def refresh_effects(self):
+        from laitoxx.core.settings.visual_effects import effect_enabled
+
+        if not effect_enabled("graph_motion"):
+            self._navigation.finish()
+        gradients, glow = effect_enabled("surface_gradients"), effect_enabled("graph_glow")
+        if (gradients, glow) != (self._surface_gradients, self._graph_glow):
+            self._surface_gradients, self._graph_glow = gradients, glow
+            for node in self._node_items.values():
+                node.update()
+            for edge in self._edge_items.values():
+                edge.update_style()
+
+    def set_power_saving(self, enabled):
+        if enabled == self._power_saving:
+            return
+        self._power_saving = enabled
+        self._navigation.finish()
+        self.setRenderHint(QPainter.RenderHint.Antialiasing, not enabled)
+        mode = QGraphicsView.ViewportUpdateMode
+        self.setViewportUpdateMode(mode.MinimalViewportUpdate if enabled else mode.SmartViewportUpdate)
+        for node in self._node_items.values():
+            node.update()
+        for edge in self._edge_items.values():
+            edge.update_path()
+        self.viewport().update()
+
+    def invalidate_scene_rect(self, rect) -> None:
+        dirty = self.mapFromScene(rect).boundingRect().adjusted(-3, -3, 3, 3)
+        self.viewport().update(dirty)
+
+    def hideEvent(self, event) -> None:
+        self._navigation.stop()
+        super().hideEvent(event)

@@ -1,5 +1,3 @@
-"""Install Masscan from a pinned official GitHub release source archive."""
-
 from __future__ import annotations
 
 import hashlib
@@ -9,7 +7,6 @@ import shutil
 import ssl
 import tarfile
 import tempfile
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
@@ -18,12 +15,13 @@ from laitoxx.core.external_tools import (
     normalize_external_tool_error,
     run_external_tool,
 )
+from laitoxx.core.settings.network_manager import NetworkManager, get_session
 
 MASSCAN_VERSION = "1.3.2"
 SOURCE_URL = f"https://github.com/robertdavidgraham/masscan/archive/refs/tags/{MASSCAN_VERSION}.tar.gz"
 SOURCE_SHA256 = "0363e82c07e6ceee68a2da48acd0b2807391ead9a396cf9c70b53a2a901e3d5f"
 SOURCE_REPOSITORY = "https://github.com/robertdavidgraham/masscan.git"
-# Peeled commit behind the signed/annotated 1.3.2 tag object bfba957b…
+
 SOURCE_COMMIT = "06902c40d1494881c17b7968ef530e1d6bbd320c"
 USER_AGENT = "Laitoxx-Masscan-Installer/1.0"
 Progress = Callable[[str], None]
@@ -39,10 +37,10 @@ def _ssl_context():
 
 
 def _download(destination: Path, progress: Progress | None) -> None:
-    request = urllib.request.Request(SOURCE_URL, headers={"User-Agent": USER_AGENT})
     digest = hashlib.sha256()
-    with urllib.request.urlopen(request, timeout=90, context=_ssl_context()) as response, destination.open("wb") as out:
-        while chunk := response.read(1024 * 1024):
+    with get_session().get(SOURCE_URL, headers={"User-Agent": USER_AGENT}, timeout=90, stream=True) as response, destination.open("wb") as out:
+        response.raise_for_status()
+        for chunk in response.iter_content(1024 * 1024):
             out.write(chunk)
             digest.update(chunk)
     actual = digest.hexdigest()
@@ -70,7 +68,9 @@ def _safe_extract(archive: Path, destination: Path) -> Path:
 
 
 def _clone_source(destination: Path) -> Path:
-    """Fallback to the exact official tag commit when the release CDN is unavailable."""
+    if NetworkManager.is_active():
+        raise RuntimeError("Git download fallback is disabled while proxy routing is active")
+
     run_external_tool(
         "Git",
         ["git", "clone", "--filter=blob:none", "--no-checkout", SOURCE_REPOSITORY, str(destination)],
@@ -99,7 +99,7 @@ def _clone_source(destination: Path) -> Path:
 
 
 def _apply_windows_compatibility(source: Path, progress: Progress | None) -> None:
-    """Apply the minimal fixes needed by current 64-bit MinGW to upstream 1.3.2."""
+
     if platform.system() != "Windows":
         return
     timer = source / "src" / "pixie-timer.c"
@@ -146,8 +146,8 @@ def _build(source: Path, progress: Progress | None) -> Path:
         progress(f"Building Masscan for {system}/{platform.machine()} with {jobs} jobs")
     build_command = [make, f"-j{jobs}"]
     if system == "Windows":
-        # The upstream Makefile relies on the usually-set OS variable. Some
-        # launchers omit it, causing a Unix `which`/`cc` probe on Windows.
+
+
         build_command.extend(("OS=Windows_NT", f"CC={Path(compiler).name}", "FLAGS2="))
     else:
         build_command.append(f"CC={compiler}")
@@ -172,7 +172,7 @@ def _build(source: Path, progress: Progress | None) -> Path:
 
 
 def install_masscan(destination: Path, progress: Progress | None = None) -> Path:
-    """Download, verify, build, and install the executable for the current OS."""
+
     destination = destination.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="laitoxx-masscan-") as temporary:

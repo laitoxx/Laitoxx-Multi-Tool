@@ -6,17 +6,11 @@ from laitoxx.features.utilities.shared_utils import Color
 
 
 def search_database():
-    """
-    Searches for data in files located in the 'bd' directory.
-    Supports CSV, TXT, JSON, SQL dumps (line-by-line text matching).
-    Supports SQLite (.db, .sqlite) natively via sqlite3.
-    Supports MongoDB BSON dumps (.bson) natively via pymongo.
-    Supports blazingly fast .parquet search via DuckDB.
-    """
+
     db_dir = os.path.join(PROJECT_ROOT, "bd")
     if not os.path.exists(db_dir) or not os.path.isdir(db_dir):
         print(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Directory '{db_dir}' does not exist. Please create it and add files for searching."
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Directory '{db_dir}' does not exist. Please create it and add files for searching."
         )
         return
 
@@ -24,23 +18,23 @@ def search_database():
 
     if not files_in_db:
         print(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} No database files found in the '{db_dir}' directory."
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} No database files found in the '{db_dir}' directory."
         )
         return
 
     print(
-        f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} {len(files_in_db)} databases found.\n"
+        f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} {len(files_in_db)} databases found.\n"
     )
 
-    data_to_search = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.RED} Enter data to search: ")
+    data_to_search = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.RED} Enter data to search: ")
     if data_to_search is None:
         return
 
     if not data_to_search:
-        print(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} No search data provided.")
+        print(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} No search data provided.")
         return
 
-    print(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.RED} Searching...\n")
+    print(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.RED} Searching...\n")
 
     found_results = False
 
@@ -55,11 +49,11 @@ def search_database():
     for filename in files_in_db:
         filepath = os.path.join(db_dir, filename)
 
-        # --- PARQUET SEARCH via DuckDB ---
+
         if filename.lower().endswith(".parquet"):
             if not has_duckdb:
                 print(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.YELLOW} Skipping {filename}: 'duckdb' not installed."
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.YELLOW} Skipping {filename}: 'duckdb' not installed."
                 )
                 continue
 
@@ -79,7 +73,7 @@ def search_database():
                 if results:
                     if not found_results:
                         print(
-                            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
+                            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
                         )
                         found_results = True
 
@@ -97,12 +91,12 @@ def search_database():
                         print(formatted_result)
             except Exception as e:
                 print(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading parquet {filename}: {e}"
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading parquet {filename}: {e}"
                 )
 
             continue
 
-        # --- SQLITE SEARCH ---
+
         elif filename.lower().endswith((".db", ".sqlite", ".sqlite3")):
             import sqlite3
 
@@ -132,7 +126,7 @@ def search_database():
                         if results:
                             if not found_results:
                                 print(
-                                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
+                                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
                                 )
                                 found_results = True
 
@@ -149,17 +143,17 @@ def search_database():
                                 formatted_result += f"{Color.DARK_RED}└" + "─" * (30 + len(filename)) + "\n"
                                 print(formatted_result)
                     except sqlite3.OperationalError:
-                        pass  # Ignore tables that might have query issues
+                        pass
 
                 conn.close()
             except Exception as e:
                 print(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading SQLite {filename}: {e}"
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading SQLite {filename}: {e}"
                 )
 
             continue
 
-        # --- MONGODB BSON SEARCH ---
+
         elif filename.lower().endswith(".bson"):
             try:
                 import bson
@@ -170,7 +164,7 @@ def search_database():
                         if data_to_search.lower() in doc_str.lower():
                             if not found_results:
                                 print(
-                                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
+                                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
                                 )
                                 found_results = True
 
@@ -185,16 +179,16 @@ def search_database():
                             print(formatted_result)
             except ImportError:
                 print(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.YELLOW} Skipping {filename}: 'pymongo' not installed."
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.YELLOW} Skipping {filename}: 'pymongo' not installed."
                 )
             except Exception as e:
                 print(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading BSON {filename}: {e}"
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading BSON {filename}: {e}"
                 )
 
             continue
 
-        # --- TEXT SEARCH (CSV/TXT/JSON/SQL) ---
+
         try:
             with open(filepath, encoding="UTF-8", errors="ignore") as f:
                 header_line = f.readline().strip()
@@ -206,7 +200,7 @@ def search_database():
                     if data_to_search in line:
                         if not found_results:
                             print(
-                                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
+                                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
                             )
                             found_results = True
 
@@ -226,12 +220,12 @@ def search_database():
 
         except FileNotFoundError:
             print(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} Error: File not found {filename}"
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} Error: File not found {filename}"
             )
         except Exception as e:
             print(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading file {filename}: {e}"
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_RED} Error reading file {filename}: {e}"
             )
 
     if not found_results:
-        print(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.RED} No matches found.")
+        print(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.RED} No matches found.")

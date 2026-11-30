@@ -1,5 +1,3 @@
-"""Static negative profile markers."""
-
 PRIMARY_NEGATIVE_PHRASES = [
     "user not found",
     "page not found",

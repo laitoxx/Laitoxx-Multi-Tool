@@ -14,8 +14,8 @@ _BASELINE_TTL_SECONDS = 21600
 _SHARED_BASELINES: dict[str, tuple[float, _Baseline]] = {}
 _SHARED_BASELINES_LOCK = threading.Lock()
 
-# Type aliases
-_Verdict = tuple[str, str]  # (status, reason)
+
+_Verdict = tuple[str, str]
 _Baseline = dict[str, Any]
 _Facts = dict[str, Any]
 
@@ -57,7 +57,7 @@ class BaselineCheckMixin:
             return None
 
     def _logical_inference(self, facts: _Facts) -> _Verdict:
-        """Return a verdict and reason from ordered negative and positive evidence checks."""
+
         body = facts["body"]
         body_lower = body.lower()
         username: str = facts["username"].lower()

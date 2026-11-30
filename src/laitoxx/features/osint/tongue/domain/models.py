@@ -1,5 +1,3 @@
-"""Stable domain models for TON investigations."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -99,6 +97,10 @@ class Movement:
     confidence: float
     evidence: list[str] = field(default_factory=list)
 
+    amount_nano: str = ""
+    bounced: bool = False
+    message_created_lt: int = 0
+
 
 @dataclass(slots=True)
 class GraphNode:
@@ -120,8 +122,3 @@ class GraphEdge:
     total_ton: float = 0.0
     confidence: float = 1.0
     details: dict[str, Any] = field(default_factory=dict)
-
-
-# ---------------------------------------------------------------------------
-# SQLite evidence store and checkpoints
-# ---------------------------------------------------------------------------

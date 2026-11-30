@@ -1,10 +1,3 @@
-"""
-Lua Plugin Engine for Laitoxx.
-
-Uses `lupa` (LuaJIT/Lua runtime for Python) to execute Lua plugins
-inside a sandboxed environment with a rich host API.
-"""
-
 from laitoxx.shared.graph.model import Edge, Node
 
 from .lua_values import _lua_str, _python_to_lua
@@ -12,14 +5,7 @@ from .lua_values import _lua_str, _python_to_lua
 
 class UsernameHostMixin:
     def username_search(self, username, categories=None, max_workers=30):
-        """Search username across sites. Returns results as Lua table.
 
-        Usage in Lua::
-
-            local results = host:username_search("johndoe")
-            -- or with category filter:
-            local results = host:username_search("johndoe", {"social", "gaming"})
-        """
         from laitoxx.features.osint.username_osint.checker import UsernameChecker
         from laitoxx.features.osint.username_osint.site_db import SiteDB
 
@@ -37,12 +23,12 @@ class UsernameHostMixin:
 
         checker = UsernameChecker(
             sites,
-            max_workers=int(max_workers),
+            max_workers=max(1, min(int(max_workers), self._budget.limits.username_workers)),
             progress_callback=_progress,
         )
         results = checker.check_username(_lua_str(username))
 
-        # Convert to Lua table
+
         out = {}
         for i, r in enumerate([x for x in results if x.is_found], 1):
             out[i] = {
@@ -59,13 +45,7 @@ class UsernameHostMixin:
         return _python_to_lua(self._lua, out)
 
     def username_generate_nicks(self, username, max_variants=100, first_name=None, last_name=None):
-        """Generate forensic nickname variants. Returns Lua table of strings.
 
-        Usage in Lua::
-
-            local nicks = host:username_generate_nicks("johndoe", 50)
-            for i, nick in ipairs(nicks) do print(nick) end
-        """
         from laitoxx.features.osint.username_osint.nickname_generator import (
             NicknameGenerator,
         )
@@ -80,13 +60,7 @@ class UsernameHostMixin:
         return _python_to_lua(self._lua, variants)
 
     def username_search_to_graph(self, graph_id, username, categories=None):
-        """Search username and auto-populate a graph with results.
 
-        Usage in Lua::
-
-            local gid = host:graph_create("OSINT Graph")
-            host:username_search_to_graph(gid, "johndoe")
-        """
         from laitoxx.features.osint.username_osint.checker import UsernameChecker
         from laitoxx.features.osint.username_osint.models import CATEGORY_ICONS
         from laitoxx.features.osint.username_osint.site_db import SiteDB
@@ -97,7 +71,7 @@ class UsernameHostMixin:
 
         uname = _lua_str(username)
 
-        # Run search
+
         db = SiteDB()
         sites = db.load()
         if categories and hasattr(categories, "values"):
@@ -113,7 +87,7 @@ class UsernameHostMixin:
             self._output(f"[Username→Graph] No accounts found for '{uname}'.")
             return 0
 
-        # Build graph nodes
+
         central = Node.from_type(f"@{uname}", "Username")
         g.add_node(central)
 

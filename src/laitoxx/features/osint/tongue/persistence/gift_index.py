@@ -1,5 +1,3 @@
-"""Persistent exact index for resolved Telegram gifts."""
-
 from __future__ import annotations
 
 import json
@@ -13,7 +11,7 @@ from ..domain.chain import KNOWN_GIFT_COLLECTIONS, _account_address
 
 
 class GiftIndex:
-    """Small persistent exact index; repeated investigations do no rescanning."""
+
 
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

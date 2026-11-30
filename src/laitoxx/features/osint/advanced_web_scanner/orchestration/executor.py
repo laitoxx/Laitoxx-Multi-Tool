@@ -1,5 +1,3 @@
-"""Concurrent provider execution and result aggregation."""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable

@@ -1,5 +1,3 @@
-"""Shared system-trust TLS context for direct stdlib connections."""
-
 from __future__ import annotations
 
 import ssl

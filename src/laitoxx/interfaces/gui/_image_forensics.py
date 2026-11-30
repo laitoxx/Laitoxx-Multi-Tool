@@ -1,5 +1,3 @@
-"""Forensic analysis operations shared by image workers."""
-
 from __future__ import annotations
 
 import hashlib
@@ -8,7 +6,7 @@ from typing import Any
 
 try:
     from PIL import ExifTags, Image, ImageChops, ImageFilter, ImageStat
-except ImportError:  # Optional image-forensics dependency.
+except ImportError:
     ExifTags = Image = ImageChops = ImageFilter = ImageStat = None
 
 
@@ -45,7 +43,15 @@ class ImageForensicsMixin:
             if raw["DateTime"] != raw["DateTimeOriginal"]:
                 flags.append("Дата изменения отличается от даты съёмки")
 
-        return {"flags": flags, "raw": raw}
+        from laitoxx.features.utilities.geo.exif_gps import gps_from_pil
+
+        gps = gps_from_pil(img)
+        return {"flags": flags, "raw": raw, "gps": gps}
+
+    def _analyze_authenticity(self) -> dict[str, Any]:
+        from laitoxx.features.utilities.photo_intel.authenticity import classify_image
+
+        return classify_image(self._img)
 
     def _analyze_ela(self) -> dict[str, Any]:
         img = self._img.convert("RGB")

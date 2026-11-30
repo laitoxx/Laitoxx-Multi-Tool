@@ -3,7 +3,7 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _HueSatWheel(QWidget):
-    """Circular hue wheel + inner SV square."""
+
 
     color_changed = pyqtSignal(QColor)
 
@@ -18,9 +18,11 @@ class _HueSatWheel(QWidget):
         self._alpha = 1.0
         self._dragging_ring = False
         self._dragging_sq = False
-        self._cache: QPixmap | None = None
+        self._ring_cache: QPixmap | None = None
+        self._ring_key = None
+        self._sv_cache: QPixmap | None = None
+        self._sv_key = None
 
-    # ── public API ──────────────────────────────────────────────────────────
 
     def set_color(self, color: QColor):
         h, s, v, a = (
@@ -32,7 +34,6 @@ class _HueSatWheel(QWidget):
         if h < 0:
             h = 0.0
         self._hue, self._sat, self._val, self._alpha = h, s, v, a
-        self._cache = None
         self.update()
 
     def color(self) -> QColor:
@@ -45,7 +46,6 @@ class _HueSatWheel(QWidget):
         self.update()
         self.color_changed.emit(self.color())
 
-    # ── paint ────────────────────────────────────────────────────────────────
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -55,7 +55,49 @@ class _HueSatWheel(QWidget):
         r_outer = min(cx, cy) - 2
         r_inner = r_outer - self._RING_W
 
-        # ── hue ring ─────────────────────────────────────────────────────
+        ring_key = (self.width(), self.height(), self.devicePixelRatioF())
+        if ring_key != self._ring_key:
+            self._ring_cache = self._render_ring(cx, cy, r_outer)
+            self._ring_key = ring_key
+        p.drawPixmap(0, 0, self._ring_cache)
+
+
+        sq = r_inner * math.sqrt(2) - 4
+        sq_x, sq_y = cx - sq / 2, cy - sq / 2
+
+        img_size = int(sq)
+        if img_size > 0:
+            sv_key = (self._hue, img_size, self.devicePixelRatioF())
+            if sv_key != self._sv_key:
+                self._sv_cache = self._render_square(img_size)
+                self._sv_key = sv_key
+            p.drawPixmap(int(sq_x), int(sq_y), self._sv_cache)
+
+
+            cx_sq = sq_x + self._sat * sq
+            cy_sq = sq_y + (1 - self._val) * sq
+            p.setPen(QPen(QColor("white"), 2))
+            p.drawEllipse(QPointF(cx_sq, cy_sq), 5, 5)
+            p.setPen(QPen(QColor("black"), 1))
+            p.drawEllipse(QPointF(cx_sq, cy_sq), 5, 5)
+
+
+        angle_rad = self._hue * 2 * math.pi
+        mid_r = r_outer - self._RING_W / 2
+        ix = cx + mid_r * math.cos(angle_rad - math.pi / 2)
+        iy = cy + mid_r * math.sin(angle_rad - math.pi / 2)
+        p.setPen(QPen(QColor("white"), 2))
+        p.setBrush(QBrush(QColor.fromHsvF(self._hue, 1.0, 1.0)))
+        p.drawEllipse(QPointF(ix, iy), 7, 7)
+
+    def _render_ring(self, cx, cy, r_outer):
+
+        ratio = self.devicePixelRatioF()
+        pixmap = QPixmap(round(self.width() * ratio), round(self.height() * ratio))
+        pixmap.setDevicePixelRatio(ratio)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pixmap)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         steps = 360
         for i in range(steps):
             angle_start = i - 1
@@ -75,44 +117,27 @@ class _HueSatWheel(QWidget):
                 int(angle_span * 16),
             )
 
-        # ── SV square inside ring ─────────────────────────────────────────
-        sq = r_inner * math.sqrt(2) - 4
-        sq_x, sq_y = cx - sq / 2, cy - sq / 2
+        p.end()
+        return pixmap
 
-        img_size = int(sq)
-        if img_size > 0:
-            px = QPixmap(img_size, img_size)
-            pp = QPainter(px)
-            pp.setRenderHint(QPainter.RenderHint.Antialiasing)
-            for xi in range(img_size):
-                sat = xi / (img_size - 1) if img_size > 1 else 1.0
-                grad = QLinearGradient(0, 0, 0, img_size)
-                grad.setColorAt(0, QColor.fromHsvF(self._hue, sat, 1.0))
-                grad.setColorAt(1, QColor.fromHsvF(self._hue, sat, 0.0))
-                pen = QPen(QBrush(grad), 1)
-                pp.setPen(pen)
-                pp.drawLine(xi, 0, xi, img_size)
-            pp.end()
-            p.drawPixmap(int(sq_x), int(sq_y), px)
+    def _render_square(self, img_size):
 
-            # SV crosshair
-            cx_sq = sq_x + self._sat * sq
-            cy_sq = sq_y + (1 - self._val) * sq
-            p.setPen(QPen(QColor("white"), 2))
-            p.drawEllipse(QPointF(cx_sq, cy_sq), 5, 5)
-            p.setPen(QPen(QColor("black"), 1))
-            p.drawEllipse(QPointF(cx_sq, cy_sq), 5, 5)
+        ratio = self.devicePixelRatioF()
+        px = QPixmap(round(img_size * ratio), round(img_size * ratio))
+        px.setDevicePixelRatio(ratio)
+        px.fill(QColor.fromHsvF(self._hue, 1.0, 1.0))
+        painter = QPainter(px)
+        white = QLinearGradient(0, 0, img_size, 0)
+        white.setColorAt(0, QColor("white"))
+        white.setColorAt(1, QColor(255, 255, 255, 0))
+        painter.fillRect(0, 0, img_size, img_size, QBrush(white))
+        black = QLinearGradient(0, 0, 0, img_size)
+        black.setColorAt(0, QColor(0, 0, 0, 0))
+        black.setColorAt(1, QColor("black"))
+        painter.fillRect(0, 0, img_size, img_size, QBrush(black))
+        painter.end()
+        return px
 
-        # ── hue indicator on ring ─────────────────────────────────────────
-        angle_rad = self._hue * 2 * math.pi
-        mid_r = r_outer - self._RING_W / 2
-        ix = cx + mid_r * math.cos(angle_rad - math.pi / 2)
-        iy = cy + mid_r * math.sin(angle_rad - math.pi / 2)
-        p.setPen(QPen(QColor("white"), 2))
-        p.setBrush(QBrush(QColor.fromHsvF(self._hue, 1.0, 1.0)))
-        p.drawEllipse(QPointF(ix, iy), 7, 7)
-
-    # ── mouse ─────────────────────────────────────────────────────────────────
 
     def mousePressEvent(self, event):
         self._handle_mouse(event.position(), press=True)

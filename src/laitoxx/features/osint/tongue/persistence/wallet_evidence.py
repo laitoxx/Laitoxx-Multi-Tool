@@ -1,9 +1,8 @@
-"""Persist wallet scan state and transfer observations."""
-
 from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
+from dataclasses import asdict
 from typing import Any
 
 from ..domain.models import Movement
@@ -49,6 +48,11 @@ class WalletEvidenceMixin:
     def save_movements(self, address: str, movements: Iterable[Movement]) -> int:
         inserted = 0
         for mv in movements:
+            observation_id = stable_id(mv.movement_id, address, mv.tx_hash, mv.direction)
+            self.conn.execute(
+                "INSERT OR IGNORE INTO message_observations VALUES (?, ?, ?, ?, ?)",
+                (observation_id, mv.movement_id, address, json.dumps(asdict(mv)), utc_now_iso()),
+            )
             cur = self.conn.execute(
                 """
                 INSERT OR IGNORE INTO movements(
@@ -59,7 +63,7 @@ class WalletEvidenceMixin:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    mv.movement_id,
+                    observation_id,
                     address,
                     mv.direction,
                     mv.source,

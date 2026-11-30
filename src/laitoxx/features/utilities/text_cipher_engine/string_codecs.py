@@ -1,5 +1,3 @@
-"""Byte/string encodings and Unicode transformations."""
-
 from __future__ import annotations
 
 import ast

@@ -11,30 +11,30 @@ from laitoxx.features.utilities.steganography.models import StegConfig
 
 def steganography_tool(data=None):
     if data:
-        # GUI mode
+
         mode = data.get("mode")
         image_path = data.get("image_path")
         password = data.get("password")
         message = data.get("message")
     else:
-        # CLI mode
-        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Steganography\n")
+
+        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Steganography\n")
         mode = (
-            input(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Action (hide/extract): ")
+            input(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Action (hide/extract): ")
             .strip()
             .lower()
         )
         image_path = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Cover image path: "
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Cover image path: "
         ).strip()
         if mode == "hide":
             message = input(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Secret text to hide: "
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Secret text to hide: "
             ).strip()
         else:
             message = None
         password = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Password (optional): "
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Password (optional): "
         ).strip()
 
     print(f"\n{Color.DARK_RED}┌─[ {Color.LIGHT_RED}Steganography Processing {Color.DARK_RED}]" + "─" * 20)

@@ -68,7 +68,7 @@ def normalize_phone(phone: str) -> str:
 
 def email_shard_url(email: str) -> str:
     normalized = normalize_email(email)
-    digest = hashlib.md5(normalized.encode("utf-8")).hexdigest()  # noqa: S324 - shard identifier, not security
+    digest = hashlib.md5(normalized.encode("utf-8")).hexdigest()  # noqa: S324
     return f"{SAVEDATA_BASE_URL}/dbe/{digest[0]}/{digest[1]}/{digest[:4]}.csv"
 
 
@@ -80,7 +80,7 @@ def phone_shard_url(phone: str) -> str:
 
 
 class SaveDataClient:
-    """Bounded client for the undocumented SaveRuData CSV shards hosted by IntelX."""
+
 
     def __init__(
         self,

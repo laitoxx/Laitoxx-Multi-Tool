@@ -1,5 +1,3 @@
-"""Text Cipher workspace with live DenCode-style transformations."""
-
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer
@@ -21,10 +19,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from laitoxx.core.localization.i18n import translator
 from laitoxx.features.utilities.text_cipher import _transform
 from laitoxx.features.utilities.text_cipher_engine import SPECS
 from laitoxx.features.utilities.text_cipher_engine.registry import SPEC_BY_ID
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
+
+from .icon_label import IconLabel
+from .vector_icons import set_icon
 
 PARAMETERS = {
     "encoding": ("Character encoding", "utf-8"),
@@ -136,12 +138,12 @@ class TextCipherDialog(QDialog):
         titles = QVBoxLayout()
         title = QLabel("Text Cipher")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Encode, decode and inspect text locally across 86 transformations")
+        subtitle = QLabel(translator.get("cipher_subtitle"))
         subtitle.setObjectName("PageSubtitle")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         layout.addLayout(titles, 1)
-        badge = QLabel("LOCAL  •  LIVE")
+        badge = QLabel(translator.get("cipher_local_live"))
         badge.setObjectName("CipherBadge")
         layout.addWidget(badge)
         return header
@@ -160,7 +162,7 @@ class TextCipherDialog(QDialog):
 
         self.search_input = QLineEdit()
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setPlaceholderText("Search 86 transformations…  Ctrl+F")
+        self.search_input.setPlaceholderText(translator.get("cipher_search_hint"))
         self.search_input.textChanged.connect(self._filter_modes)
         layout.addWidget(self.search_input)
 
@@ -214,7 +216,8 @@ class TextCipherDialog(QDialog):
         layout.addWidget(self.mode_hint)
         layout.addStretch()
 
-        self.swap_button = QPushButton("⇄  Swap and reverse direction")
+        self.swap_button = QPushButton("Swap and reverse direction")
+        set_icon(self.swap_button, "transfer")
         self.swap_button.clicked.connect(self._swap_direction)
         layout.addWidget(self.swap_button)
         return panel
@@ -231,7 +234,7 @@ class TextCipherDialog(QDialog):
         editors.setSizes([310, 310])
         layout.addWidget(editors, 1)
 
-        self.status_label = QLabel("Ready - type or paste text to begin")
+        self.status_label = IconLabel(translator.get("cipher_ready"))
         self.status_label.setObjectName("CipherStatus")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
@@ -347,7 +350,7 @@ class TextCipherDialog(QDialog):
             field.setVisible(name in visible)
         self.parameter_panel.setVisible(bool(visible))
         if mode == "all":
-            self.mode_hint.setText("Overview mode tries every compatible decoder and encoder with safe defaults.")
+            self.mode_hint.setText(translator.get("cipher_overview_hint"))
         elif spec:
             direction = "Encode and decode are available." if reversible else "This transformation is one-way."
             self.mode_hint.setText(f"{spec.category}  •  {direction}")
@@ -383,7 +386,7 @@ class TextCipherDialog(QDialog):
             self.preview.clear()
             self._last_valid_result = ""
             self.accept_button.setEnabled(False)
-            self.status_label.setText("Ready - type or paste text to begin")
+            self.status_label.setText(translator.get("cipher_ready"))
             self.status_label.setProperty("state", "idle")
             self._refresh_status_style()
             self._update_counter(self.result_counter, "")
@@ -399,7 +402,7 @@ class TextCipherDialog(QDialog):
             self.status_label.setProperty("state", "error")
         else:
             label = self.mode_combo.currentText().split("  ·  ", 1)[0]
-            self.status_label.setText(f"✓  {label} completed locally")
+            self.status_label.setText(f"OK  {label} completed locally")
             self.status_label.setProperty("state", "success")
         self._refresh_status_style()
 
@@ -425,7 +428,7 @@ class TextCipherDialog(QDialog):
     def _copy_result(self) -> None:
         if self.preview.toPlainText():
             QGuiApplication.clipboard().setText(self.preview.toPlainText())
-            self.status_label.setText("✓  Result copied to clipboard")
+            self.status_label.setText("OK  Result copied to clipboard")
 
     def _focus_source(self) -> None:
         self.text_input.setFocus()

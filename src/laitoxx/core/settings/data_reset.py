@@ -1,5 +1,3 @@
-"""Bounded factory reset for application-owned settings and generated data."""
-
 from __future__ import annotations
 
 import shutil
@@ -25,7 +23,7 @@ def _remove_file(path: Path, result: DataResetResult) -> None:
 
 
 def _clear_directory(directory: Path, result: DataResetResult) -> None:
-    """Remove a known application directory's contents, but keep its root."""
+
     if not directory.exists():
         directory.mkdir(parents=True, exist_ok=True)
         return
@@ -41,7 +39,7 @@ def _clear_directory(directory: Path, result: DataResetResult) -> None:
 
 
 def reset_application_data() -> DataResetResult:
-    """Reset settings and remove only explicitly application-owned artifacts."""
+
     result = DataResetResult()
     result.errors.extend(settings.reset_to_defaults())
 

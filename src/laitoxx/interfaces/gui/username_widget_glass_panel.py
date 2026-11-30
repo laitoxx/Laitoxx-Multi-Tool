@@ -3,7 +3,7 @@ from .username_window_base import *  # noqa: F403
 
 
 class _GlassPanel(QFrame):
-    """Semi-transparent panel matching graph editor."""
+
 
     def __init__(self, alpha: float = 0.55, radius: int = 12, parent=None):
         super().__init__(parent)
@@ -14,7 +14,7 @@ class _GlassPanel(QFrame):
         self._refresh()
 
     def set_theme(self, border_color: str, bg_color: str = ""):
-        """Update border and optional background tint from theme data."""
+
         self._border_color = border_color
         if bg_color:
             import re as _re

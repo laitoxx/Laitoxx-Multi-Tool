@@ -45,7 +45,7 @@ def load_configuration() -> dict:
     for provider_id, values in saved.get("providers", {}).items():
         if provider_id in base["providers"] and isinstance(values, dict):
             base["providers"][provider_id].update(values)
-    # The minimum chain is a product invariant, not a user preference.
+    # I preserve the required minimum investigation chain across configuration changes.
     for spec in PROVIDERS:
         if spec.mandatory:
             base["providers"][spec.id]["enabled"] = True

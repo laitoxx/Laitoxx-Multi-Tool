@@ -1,11 +1,5 @@
-"""
-Lua Plugin Engine for Laitoxx.
-
-Uses `lupa` (LuaJIT/Lua runtime for Python) to execute Lua plugins
-inside a sandboxed environment with a rich host API.
-"""
-
 import os
+import re
 import uuid
 
 from laitoxx.core.settings.paths import GRAPHS_DIR
@@ -16,7 +10,7 @@ from .lua_values import _lua_str, _lua_table_to_dict, _python_to_lua
 
 class GraphHostMixin:
     def graph_create(self, name=None, direction=None):
-        """Create a new graph. Returns graph id (string)."""
+
         gid = f"G{uuid.uuid4().hex[:8]}"
         g = Graph(
             name=_lua_str(name) if name else f"Graph_{self._meta.id}",
@@ -24,6 +18,8 @@ class GraphHostMixin:
         )
         if not hasattr(self, "_graphs"):
             self._graphs: dict[str, Graph] = {}
+        if len(self._graphs) >= self._budget.limits.graphs:
+            return None, "Plugin graph limit reached"
         self._graphs[gid] = g
         self._output(f"[Graph] Created graph '{g.name}' (id={gid})")
         return gid
@@ -38,10 +34,12 @@ class GraphHostMixin:
         description=None,
         metadata_table=None,
     ):
-        """Add a node to a graph. Returns node id."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None, f"Graph '{graph_id}' not found"
+        if len(g.nodes) >= self._budget.limits.graph_nodes:
+            return None, "Plugin graph node limit reached"
 
         ntype = _lua_str(node_type) if node_type else "Custom"
         node = Node.from_type(_lua_str(label), ntype)
@@ -69,7 +67,7 @@ class GraphHostMixin:
         style=None,
         metadata_table=None,
     ):
-        """Add an edge between two nodes. Returns edge id."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None, f"Graph '{graph_id}' not found"
@@ -90,7 +88,7 @@ class GraphHostMixin:
         return edge.id
 
     def graph_find_node(self, graph_id, label):
-        """Find a node by its label. Returns node id or nil."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None
@@ -100,7 +98,7 @@ class GraphHostMixin:
         return None
 
     def graph_get_nodes(self, graph_id):
-        """Return all node ids and labels as a Lua table."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None
@@ -110,7 +108,7 @@ class GraphHostMixin:
         return _python_to_lua(self._lua, result)
 
     def graph_save(self, graph_id, filename=None):
-        """Save the graph to the application graph directory. Returns filepath."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None, f"Graph '{graph_id}' not found"
@@ -119,14 +117,16 @@ class GraphHostMixin:
             safe_name = g.name.replace(" ", "_").replace("/", "_").replace("\\", "_")
             filename = f"{safe_name}.graph.json"
 
-        filename = os.path.basename(_lua_str(filename))
+        filename = re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(_lua_str(filename))).lstrip(".")[:120]
+        if not filename.endswith(".json"):
+            filename = (filename or "graph") + ".graph.json"
         plugin_dir = os.path.join(GRAPHS_DIR, "plugins", self._meta.id)
         filepath = os.path.join(plugin_dir, filename)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         g.save_json(filepath)
         self._output(f"[Graph] Saved → {filepath}")
 
-        # Store path for the host to pick up
+
         if not hasattr(self, "_saved_graph_paths"):
             self._saved_graph_paths: list[str] = []
         self._saved_graph_paths.append(filepath)
@@ -134,7 +134,7 @@ class GraphHostMixin:
         return filepath
 
     def graph_set_direction(self, graph_id, direction):
-        """Set graph direction: TD, LR, RL, BT."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None, f"Graph '{graph_id}' not found"
@@ -142,7 +142,7 @@ class GraphHostMixin:
         return True
 
     def graph_node_set_style(self, graph_id, node_id, style):
-        """Override the CSS style of a node."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None
@@ -153,7 +153,7 @@ class GraphHostMixin:
         return True
 
     def graph_node_set_shape(self, graph_id, node_id, shape):
-        """Override the shape of a node (rect, round, circle, diamond, hexagon)."""
+
         g = self._get_graph(graph_id)
         if g is None:
             return None
@@ -164,7 +164,7 @@ class GraphHostMixin:
         return True
 
     def graph_get_node_types(self):
-        """Return available node types and their default styles as a Lua table."""
+
         return _python_to_lua(self._lua, NODE_TYPE_DEFAULTS)
 
     def _get_graph(self, graph_id) -> Graph | None:

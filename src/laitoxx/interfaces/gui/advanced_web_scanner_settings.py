@@ -28,6 +28,8 @@ from laitoxx.features.osint.advanced_web_scanner.configuration import (
 from laitoxx.features.osint.advanced_web_scanner.quota import ledger
 from laitoxx.features.osint.intelligence.cache import cache
 
+from .aws_display import quota_text, service_brand, source_title
+
 
 class AdvancedWebScannerSettingsDialog(QDialog):
     def __init__(self, parent=None, theme_data=None):
@@ -174,7 +176,7 @@ class AdvancedWebScannerSettingsDialog(QDialog):
                 enabled.setChecked(True)
                 enabled.setEnabled(False)
             self.table.setCellWidget(row, 0, enabled)
-            self.table.setItem(row, 1, QTableWidgetItem(spec.name))
+            self.table.setItem(row, 1, QTableWidgetItem(source_title(spec.id)))
             tier = QTableWidgetItem(translator.get("aws_required" if spec.mandatory else "aws_extended"))
             if spec.mandatory:
                 tier.setForeground(Qt.GlobalColor.yellow)
@@ -193,30 +195,15 @@ class AdvancedWebScannerSettingsDialog(QDialog):
             self.table.setCellWidget(row, 3, access)
             key = QLineEdit(str(values.get("key", "")))
             key.setEchoMode(QLineEdit.EchoMode.Password)
-            key.setPlaceholderText(spec.key_name or translator.get("aws_no_key_required"))
+            key.setPlaceholderText(translator.get("aws_key_for", name=service_brand(spec.name)) if spec.key_name else translator.get("aws_no_key_required"))
             key.setEnabled(bool(spec.key_name))
             self.table.setCellWidget(row, 4, key)
             status = ledger.status(spec.id)
-            if spec.id == "shodan_account":
-                quota_text = f"{status.mode} · {status.label}"
-            elif status.remaining is None:
-                quota_text = f"{status.mode} · {status.label}"
-            else:
-                quota_text = translator.get(
-                    "aws_quota_value",
-                    mode=status.mode,
-                    remaining=status.remaining,
-                    reset=self._short_time(status.reset_at),
-                )
-            quota = QTableWidgetItem(quota_text)
+            quota = QTableWidgetItem(quota_text(status))
             if status.exhausted:
                 quota.setForeground(Qt.GlobalColor.red)
             self.table.setItem(row, 5, quota)
             self._rows[spec.id] = (enabled, access, key)
-
-    @staticmethod
-    def _short_time(value: str | None) -> str:
-        return value.replace("T", " ")[:19] + " UTC" if value else "unknown"
 
     def _save(self):
         extended_missing = []
@@ -225,7 +212,7 @@ class AdvancedWebScannerSettingsDialog(QDialog):
             is_enabled = True if spec.mandatory else enabled.isChecked()
             if is_enabled and not spec.mandatory and spec.key_required and not key.text().strip():
                 is_enabled = False
-                extended_missing.append(spec.name)
+                extended_missing.append(source_title(spec.id))
             self._config["providers"][spec.id] = {
                 "enabled": is_enabled,
                 "auth_mode": access.currentData(),

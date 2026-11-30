@@ -1,33 +1,20 @@
-"""Focused behavior slice for TongueWindow."""
 # ruff: noqa: F405
 
+from .secondary_windows import WindowHeader
 from .tongue_window_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class TongueWindowMixin1:
     def _build_ui(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 10)
-        root.setSpacing(8)
+        root.setSpacing(12)
 
-        hero = QFrame()
-        hero.setObjectName("PageHeader")
-        hero.setMaximumHeight(82)
-        hero_layout = QHBoxLayout(hero)
-        hero_layout.setContentsMargins(16, 10, 16, 10)
-        self.brand_mark = _BrandIcon("ton", 48)
+        hero = WindowHeader(_t("TONgue"), _t("tongue_subtitle"), "wallet")
+        self.brand_mark = _BrandIcon("ton", 42)
         self.brand_mark.setToolTip("TON Blockchain")
-        hero_layout.addWidget(self.brand_mark)
-        title_box = QVBoxLayout()
-        title_box.setSpacing(1)
-        title = QLabel(_t("TONgue"))
-        title.setObjectName("PageTitle")
-        subtitle = QLabel(_t("tongue_subtitle", "Start with Telegram, then connect public Gifts, NFTs and TON wallets"))
-        subtitle.setObjectName("PageSubtitle")
-        title_box.addWidget(title)
-        title_box.addWidget(subtitle)
-        hero_layout.addLayout(title_box)
-        hero_layout.addStretch()
+        hero.row.addWidget(self.brand_mark)
         root.addWidget(hero)
 
         query_panel = QFrame()
@@ -139,6 +126,23 @@ class TongueWindowMixin1:
         )
         options.addWidget(self.price_estimates)
 
+        self.trace_flows = QCheckBox(_t("tongue_trace_flows"))
+        self.trace_flows.setChecked(bool(settings.tongue.get("trace_flows", True)))
+        options.addWidget(self.trace_flows)
+        self.service_labels = QCheckBox(_t("tongue_service_labels"))
+        self.service_labels.setChecked(bool(settings.tongue.get("service_labels", True)))
+        options.addWidget(self.service_labels)
+        self.flow_depth = QSpinBox()
+        self.flow_depth.setRange(1, 6)
+        self.flow_depth.setValue(int(settings.tongue.get("flow_depth", 2)))
+        options.addWidget(QLabel(_t("tongue_flow_depth")))
+        options.addWidget(self.flow_depth)
+        self.flow_budget = QSpinBox()
+        self.flow_budget.setRange(1, 30)
+        self.flow_budget.setValue(int(settings.tongue.get("flow_budget", 8)))
+        options.addWidget(QLabel(_t("tongue_flow_budget")))
+        options.addWidget(self.flow_budget)
+
         api_title = QLabel(_t("tongue_sources", "PUBLIC SOURCES"))
         api_title.setObjectName("SectionLabel")
         options.addWidget(api_title)
@@ -184,6 +188,11 @@ class TongueWindowMixin1:
         self.report_button.setEnabled(False)
         self.report_button.clicked.connect(self._open_report)
         action_grid.addWidget(self.report_button)
+        from laitoxx.app.reporting import data_report
+
+        from .report_export import report_button
+
+        action_grid.addWidget(report_button(self, lambda: data_report("tongue", self.report) if self.report else None))
         self.folder_button = QPushButton(_t("tongue_open_folder", "Evidence folder"))
         self.folder_button.clicked.connect(self._open_folder)
         action_grid.addWidget(self.folder_button)
@@ -199,5 +208,17 @@ class TongueWindowMixin1:
         self._build_summary_tab()
         self._build_entities_tab()
         self._build_timeline_tab()
+        from .tongue_flow_panel import TongueFlowPanel
+        self.flow_panel = TongueFlowPanel(self)
+        self.tabs.addTab(self.flow_panel, _t("tongue_flow_tab"))
         self._build_graph_tab()
         self._build_json_tab()
+
+        for button, name in (
+            (self.start_button, "search"),
+            (self.cancel_button, "stop"),
+            (self.export_button, "save"),
+            (self.report_button, "file-info"),
+            (self.folder_button, "folder"),
+        ):
+            set_icon(button, name)

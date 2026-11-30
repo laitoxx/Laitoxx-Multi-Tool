@@ -1,5 +1,3 @@
-"""Build the normalized wallet evidence graph."""
-
 from __future__ import annotations
 
 import math
@@ -7,9 +5,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from typing import Any
 
+from laitoxx.shared.identifiers import ton_address
+
 from ..domain.analysis import address_label
 from ..domain.models import GraphEdge, GraphNode, Movement
-from ..domain.primitives import short
+from ..domain.primitives import safe_int, short
 
 
 def build_graph(
@@ -26,6 +26,7 @@ def build_graph(
     edge_acc: dict[tuple[str, str, str, str], GraphEdge] = {}
 
     def ensure_node(node_id: str, node_type: str = "account", label: str | None = None, **details: Any) -> None:
+        node_id = ton_address(node_id) or node_id
         if not node_id:
             return
         if node_id not in nodes:
@@ -49,6 +50,7 @@ def build_graph(
         asset: str = "",
         details: Mapping[str, Any] | None = None,
     ) -> None:
+        source, target = ton_address(source) or source, ton_address(target) or target
         if not source or not target:
             return
         key = (source, target, kind, asset)
@@ -65,6 +67,9 @@ def build_graph(
                 details=dict(details or {}),
             )
         edge = edge_acc[key]
+        if kind == "JETTON_TRANSFER":
+            previous = safe_int(edge.details.get("amount_raw")) if edge.count else 0
+            edge.details["amount_raw"] = str(previous + safe_int((details or {}).get("amount_raw")))
         edge.count += 1
         edge.weight += max(total_ton, 0.01)
         edge.total_ton += total_ton
@@ -73,6 +78,8 @@ def build_graph(
     ensure_node(seed, "seed", "TARGET", canonical_address=seed)
 
     for mv in movements:
+        if not mv.success or mv.bounced or mv.amount_ton <= 0:
+            continue
         ensure_node(mv.source)
         ensure_node(mv.destination)
         add_edge(
@@ -104,6 +111,8 @@ def build_graph(
         add_edge(owner, nft, "OWNS_NFT", "owns", confidence=1.0, asset=nft)
 
     for transfer in nft_transfers:
+        if transfer.get("transaction_aborted"):
+            continue
         old = str(transfer.get("old_owner") or "")
         new = str(transfer.get("new_owner") or "")
         nft = str(transfer.get("nft_address") or "")
@@ -113,6 +122,8 @@ def build_graph(
             add_edge(old, new, "NFT_TRANSFER", f"NFT {short(nft)}", confidence=1.0, asset=nft)
 
     for transfer in jetton_transfers:
+        if transfer.get("transaction_aborted"):
+            continue
         source = str(transfer.get("source") or "")
         destination = str(transfer.get("destination") or "")
         master = str(transfer.get("jetton_master") or "")
@@ -129,7 +140,7 @@ def build_graph(
             details={"amount_raw": transfer.get("amount"), "jetton_master": master},
         )
 
-    # Node weight based on adjacent activity.
+
     for edge in edge_acc.values():
         if edge.source in nodes:
             nodes[edge.source].weight += math.log1p(edge.weight) + edge.count * 0.15

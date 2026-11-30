@@ -1,5 +1,3 @@
-"""Layout behavior for the native graph view."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -27,7 +25,7 @@ class NativeViewLayoutMixin:
                 adjacent[edge.source_id].append(edge.target_id)
                 adjacent[edge.target_id].append(edge.source_id)
         target = next((node for node in nodes if node.metadata.get("is_target")), None)
-        root = target.id if target else max(nodes, key=lambda node: (len(adjacent[node.id]), -nodes.index(node))).id
+        root = target.id if target else max(nodes, key=lambda node: len(adjacent[node.id])).id
         levels, parents, seen, queue = {root: 0}, {}, {root}, deque([root])
         while queue:
             current = queue.popleft()

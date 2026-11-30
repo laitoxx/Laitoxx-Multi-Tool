@@ -1,14 +1,9 @@
-"""
-algorithms.py - NetworkX-based graph algorithms for the Laitoxx Graph Editor.
-Provides shortest path finding and node centrality calculations.
-"""
-
 from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING
 
-import networkx as nx
+from .lazy_networkx import nx
 
 if TYPE_CHECKING:
     from laitoxx.shared.graph.model import Graph
@@ -22,13 +17,7 @@ def calculate_cluster_layout(
     max_edges: int = 520,
     communities: list[set[str]] | None = None,
 ) -> dict[str, tuple[float, float]]:
-    """Return a deterministic, community-aware layout for dense OSINT graphs.
 
-    A single force-directed plane becomes unreadable once a target has dozens
-    of pivots.  This layout first detects communities, places each community in
-    its own visual sector and only then applies a local spring layout.  The
-    investigation target remains at the origin.
-    """
     network = _network_from_graph(graph, max_nodes=max_nodes, max_edges=max_edges)
     if not network:
         return {}
@@ -126,7 +115,7 @@ def detect_graph_communities(
     max_nodes: int = 260,
     max_edges: int = 520,
 ) -> list[set[str]]:
-    """Detect stable visual communities, including sensible star fallbacks."""
+
     network = _network_from_graph(graph, max_nodes=max_nodes, max_edges=max_edges)
     return _detect_network_communities(
         network,
@@ -143,7 +132,7 @@ def _detect_network_communities(
     root_id: str | None,
     max_nodes: int,
 ) -> list[set[str]]:
-    """Detect communities in an already materialised NetworkX graph."""
+
     if not network:
         return []
     root = root_id if root_id in network else None
@@ -170,8 +159,8 @@ def _detect_network_communities(
                 ]
             except (AttributeError, nx.NetworkXException, ZeroDivisionError):
                 found = [set(value) for value in nx.community.greedy_modularity_communities(subgraph)]
-        # Stars and near-stars have no useful modularity split.  Separate their
-        # leaves into bounded visual groups without claiming semantic identity.
+
+
         dominant_hub = max(dict(subgraph.degree()).values(), default=0) >= (len(component) - 1) * 0.55
         if len(component) > 20 and (len(found) == 1 or dominant_hub):
             anchor = (
@@ -207,7 +196,7 @@ def _relax_community(
     *,
     fixed: str | None,
 ) -> None:
-    """Provide enough room for native nodes and their labels."""
+
     minimum_distance = 68.0
     for _ in range(7):
         moved = False

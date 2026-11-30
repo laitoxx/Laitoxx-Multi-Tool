@@ -1,45 +1,40 @@
--- ============================================================================
--- IOC Extractor Plugin for Laitoxx
--- ============================================================================
--- Extracts Indicators of Compromise (IOCs) from text input:
--- IP addresses, email addresses, URLs, MD5/SHA hashes, domains.
--- Demonstrates: processor plugin type, string pattern matching.
--- ============================================================================
-
 local plugin = {
     id          = "ioc_extractor",
-    name        = "IOC Extractor (Lua)",
-    description = "Extract indicators of compromise (IPs, emails, URLs, hashes, domains) from text.",
+    name        = "Clue Finder",
+    description = "Extract indicators of compromise (URLs, domains, IPs, emails, hashes, CVE, wallets, files) from text, including defanged notation.",
     author      = "Laitoxx Community",
-    version     = "1.0",
+    version     = "2.0",
     type        = "processor",
 
     config_schema = {
-        { key = "deduplicate", label = "Remove duplicates", type = "boolean", default = true },
+        { key = "add_to_graph", label = "Add indicators to graph", type = "boolean", default = false },
     },
 }
 
---- Helper: find all matches of a pattern in text
-local function find_all(text, pattern)
-    local results = {}
-    for match in text:gmatch(pattern) do
-        results[#results + 1] = match
-    end
-    return results
-end
 
---- Helper: deduplicate a list
-local function dedupe(list)
-    local seen = {}
-    local result = {}
-    for _, v in ipairs(list) do
-        if not seen[v] then
-            seen[v] = true
-            result[#result + 1] = v
-        end
-    end
-    return result
-end
+local SECTIONS = {
+    { kind = "url",      title = "URLs" },
+    { kind = "domain",   title = "Domains" },
+    { kind = "ip",       title = "IP Addresses" },
+    { kind = "email",    title = "Email Addresses" },
+    { kind = "phone",    title = "Phones" },
+    { kind = "hash",     title = "Hashes" },
+    { kind = "cve",      title = "CVE Identifiers" },
+    { kind = "btc",      title = "Bitcoin Wallets" },
+    { kind = "eth",      title = "Ethereum Wallets" },
+    { kind = "file",     title = "File Names" },
+    { kind = "jwt",      title = "JWT Tokens" },
+    { kind = "username", title = "Usernames" },
+}
+
+local HASH_NAMES = { [32] = "MD5", [40] = "SHA1", [64] = "SHA256", [128] = "SHA512" }
+
+local GRAPH_TYPES = {
+    url = "URL", domain = "Domain", ip = "IP", email = "Email", phone = "Phone",
+    hash = "ThreatIndicator", cve = "Vulnerability", btc = "ThreatIndicator",
+    eth = "ThreatIndicator", file = "Document", jwt = "Document", username = "Username",
+}
+
 
 function plugin.search(query, options)
     if not query or query == "" then
@@ -48,53 +43,55 @@ function plugin.search(query, options)
 
     host:print("Extracting IOCs from input text...")
 
-    local should_dedupe = host:get_config("deduplicate")
-    if should_dedupe == nil then should_dedupe = true end
-
-    -- Extract IOCs
-    local ipv4s    = find_all(query, "%d+%.%d+%.%d+%.%d+")
-    local emails   = find_all(query, "[%w%.%-_]+@[%w%.%-]+%.%w+")
-    local urls     = find_all(query, "https?://[%w%.%-_/%%?&=#+:~@!$',;]+")
-    local md5s     = find_all(query, "%f[%x]%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%f[^%x]")
-    local sha256s  = find_all(query, "%f[%x]%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%f[^%x]")
-
-    if should_dedupe then
-        ipv4s   = dedupe(ipv4s)
-        emails  = dedupe(emails)
-        urls    = dedupe(urls)
-        md5s    = dedupe(md5s)
-        sha256s = dedupe(sha256s)
+    local entities = host:extract_iocs(query)
+    local grouped = {}
+    local total = 0
+    for _, entity in ipairs(entities or {}) do
+        grouped[entity.kind] = grouped[entity.kind] or {}
+        table.insert(grouped[entity.kind], entity.value)
+        total = total + 1
     end
 
-    -- Format output
-    local lines = { "=== IOC Extraction Results ===" , "" }
-
-    local function section(title, items)
-        lines[#lines + 1] = title .. " (" .. #items .. " found):"
-        if #items == 0 then
-            lines[#lines + 1] = "  (none)"
-        else
+    local lines = { "=== IOC Extraction Results ===", "" }
+    for _, section in ipairs(SECTIONS) do
+        local items = grouped[section.kind]
+        if items and #items > 0 then
+            lines[#lines + 1] = section.title .. " (" .. #items .. "):"
             for _, item in ipairs(items) do
-                lines[#lines + 1] = "  - " .. item
+                local suffix = ""
+                if section.kind == "hash" then
+                    suffix = "  [" .. (HASH_NAMES[#item] or "HASH") .. "]"
+                end
+                lines[#lines + 1] = "  - " .. item .. suffix
+            end
+            lines[#lines + 1] = ""
+        end
+    end
+
+    if total == 0 then
+        lines[#lines + 1] = "No indicators found."
+    end
+    lines[#lines + 1] = "Total IOCs found: " .. total
+
+    if total > 0 and host:get_config("add_to_graph") then
+        local graph_id = host:graph_create("IOC extraction", "LR")
+        local root = host:graph_add_node(graph_id, "IOC extraction", "Custom")
+        for _, entity in ipairs(entities) do
+            local node = host:graph_add_node(graph_id, entity.value, GRAPH_TYPES[entity.kind] or "Custom")
+            if node then
+                host:graph_add_edge(graph_id, root, node, entity.kind)
             end
         end
-        lines[#lines + 1] = ""
+        local path = host:graph_save(graph_id)
+        if path then
+            lines[#lines + 1] = "Graph saved: " .. tostring(path)
+        end
     end
-
-    section("IPv4 Addresses", ipv4s)
-    section("Email Addresses", emails)
-    section("URLs", urls)
-    section("MD5 Hashes", md5s)
-    section("SHA-256 Hashes", sha256s)
-
-    local total = #ipv4s + #emails + #urls + #md5s + #sha256s
-    lines[#lines + 1] = "Total IOCs found: " .. total
-    lines[#lines + 1] = "=============================="
 
     return table.concat(lines, "\n")
 end
 
--- Also works as processor (same logic)
+
 plugin.process = plugin.search
 
 return plugin

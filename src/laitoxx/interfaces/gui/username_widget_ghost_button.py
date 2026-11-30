@@ -3,7 +3,7 @@ from .username_window_base import *  # noqa: F403
 
 
 class _GhostButton(QPushButton):
-    """Secondary action - transparent with border."""
+
 
     def __init__(self, text: str, parent=None):
         super().__init__(text, parent)

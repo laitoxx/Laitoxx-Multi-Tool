@@ -1,13 +1,171 @@
 # Changelog
 
 This file records user-visible changes to Laitoxx Multi-Tool. The
-`3.0.0-rc.1` notes compare the local release candidate with the public GitHub
+`3.0.0-rc.1` and `3.0.0` notes compare the release with the public GitHub
 `main` baseline at commit `b9fa44993dd67da8194cf532016cbf68409c4819`
 (2026-07-14), whose README identifies the published line as 2.3.2.
 
 ## [Unreleased]
 
-No changes recorded yet.
+## [3.0.0] - 2026-11-30
+
+- Added a Windows portable build produced by GitHub Actions. The release
+  workflow verifies themes, translations, Lua plugins and a writable data folder
+  inside the packaged build before publishing it.
+
+- Added Minecraft Nickname Search: Mojang identity with PlayerDB fallback,
+  offline-mode UUID, Crafty name and skin history, server sightings from
+  minecraft-statistic.net with live mcsrvstat status, declarative server profile
+  checks, OptiFine/LabyMod/MinecraftCapes/Mojang capes with skin and cape
+  renders, LiteBans parsing for operator-supplied panels, Tebex purchase widgets,
+  DiscordSRV `linkedaccounts.json` correlation, japi.rest Discord resolution,
+  server favicon hashes with Shodan InternetDB exposure, weighted alt-account
+  correlation and manual pivots. Correlated accounts are searched only after
+  explicit confirmation.
+- Added designed HTML and PDF report export to every tool, the main output pane
+  and Lua plugin runs. Each report type has its own cover, palette, motif,
+  typography and tables across nine visual families; PDF output is printed by
+  QtWebEngine with page numbers and running headers, with a QTextDocument
+  fallback. Metadata Viewer's previously unconnected Export button now produces
+  the report.
+- Hardened the Lua sandbox: per-run wall-time, instruction, output, HTTP, file
+  and value budgets; cancellation from the task controls; `pcall` cannot swallow
+  a sandbox stop; private library copies without `string.dump`, a locked string
+  metatable, no `__gc` finalizers and bounded pattern matching. HTTP requests are
+  checked on every redirect hop and refuse loopback, private, link-local,
+  multicast and cloud metadata destinations. Plugins cannot overwrite their own
+  code or manifest, and manifests can declare `permissions` for network hosts,
+  local networks and file access.
+- Escaped report header text inside the stylesheet so collected data cannot
+  close the style element.
+
+- Fixed the Google OSINT menu import and image-search translation formatting
+  that could terminate the GUI after an upload, edit or forensic analysis.
+- Kept image and IP workers alive until completion while discarding cancelled
+  results. Closing or reopening a tool, loading another image and changing its
+  theme no longer access deleted Qt threads, labels or copy-button timers.
+- Prepared TONgue graphs and JSON on demand in background workers. Entity and
+  timeline tables now use bounded display caches and generate tooltips on demand,
+  preserving full report data without allocating a widget item for every cell.
+  Graph projection notices now reflect the actual displayed limits.
+- Migrated all 14 bundled palettes to theme schema 2, restored Dracula colors,
+  preserved explicit legacy/user colors on load, and prevented old colors from
+  leaking into newly selected themes. Added cross-window palette, lifecycle,
+  deferred graph and in-flight map closure regression audits.
+
+- Added modular Lua projects with `plugin.json`, local `require`, cached modules
+  and the `ltx` HTTP/JSON/configuration SDK. The editor now creates projects,
+  switches source files, adds modules and validates Lua with its compiler.
+  IP Lookup is a bundled modular example with its original configuration ID.
+- Retained single-file plugins and host APIs. Added project path boundaries,
+  manifest validation, schema defaults, OS restrictions, bounded metadata
+  discovery and explicit errors for module cycles and failed provider calls.
+- Unified Requests, asynchronous HTTP, HTTPX, TCP/TLS, DNS and embedded IP-map
+  resources under shared routing. Existing sessions and redirects re-evaluate
+  current settings; request-level proxy arguments cannot bypass the policy.
+- Added separate application/plugin proxy and direct rules for domain suffixes
+  and IPv4/IPv6 CIDRs. Default direct exceptions cover `.ru`, `.su`, `.cn` and a
+  bundled RU/CN allocation snapshot, with an explicit disable switch.
+- Protected IP-rule resolution uses cached DNS-over-HTTPS through the proxy.
+  Proxy failure never triggers a direct fallback. Native scanners, external
+  plugin processes and Git network fallbacks are refused while proxy routing is
+  enabled. Source archive installers use the managed transport and saved rules.
+- Completed English, Russian, Ukrainian and Turkish catalogs with 1107 matching
+  top-level keys and matching nested theme fields. CI checks static lookups and
+  format placeholders, plus plugin execution/editor and local proxy transports.
+- Replaced the L brand with an inverted vector pentagram, two points upward and
+  LTX lettering; regenerated the Windows icon. Added the supplied translucent
+  splash background with readable logs and missing/corrupt-image fallback.
+- Added [plugin](PLUGINS.md) and [network](NETWORKING.md) guides, refreshed README,
+  recorded allocation provenance and licenses, pinned HTTPX SOCKS/HTTP2 support,
+  and ignored new `/docs/` files without removing existing tracked documents.
+
+- Phone OSINT now presents offline number metadata above source checks, with a
+  native region/city map, territory currency, weather and possible local times.
+  Unknown cities stay unknown; public geographic requests are bounded and cached.
+- Removed decorative/restatement comments and emoji from authored display text.
+  Remaining rationale comments use the first person; CI checks the format.
+- Optimized HTML parsing, InternetDB requests, graph normalization, portrait
+  downloads, rail-fence traversal, text substitutions and rainbow hash chains.
+  Logical and programmatic changes, equivalence checks and local timings are
+  documented in [tool optimizations](docs/TOOL_OPTIMIZATIONS.md).
+
+- Added 26 public phone and 23 email source routes with bounded HTML/JSON parsing,
+  explicit found/no-data/unchecked states, evidence URLs and honest failure reasons.
+- Added phone/email workspaces with source selection, status filtering, background
+  profile portraits, DNS details, cancellation and JSON export. Menu, graph actions
+  and Smart Paste use the new windows; themes and energy-saving policy are retained.
+- Numeric Telegram IDs in TONgue now query Telegram Gifts and count indexed sent
+  gifts, reporting incomplete counts as lower bounds. See
+  [contact lookup](docs/CONTACT_LOOKUP.md) for source coverage and limits.
+
+- Reworked graph auto-correlation around exact indexed identifiers, explicit
+  evidence, temporal bounds and individually selectable, idempotent suggestions.
+- Added bounded TON incoming/outgoing path discovery, direct jetton destinations,
+  public Tonkeeper/TonAPI labels and sourced CoinGecko service countries. New
+  filters, exact amounts, message deduplication, coverage and final export support.
+- Tightened Gift/NFT ambiguity handling and Username OSINT evidence attribution:
+  public profile links, stable IDs and explicit association verdicts replace
+  same-person claims based on handles and avatars. See
+  [evidence correlation](docs/EVIDENCE_CORRELATION.md) for scope and controls.
+
+- Refreshed secondary workspaces: Theme Editor, relationship graph editor,
+  TONgue, CogniPass, Masscan, Web Crawler, Advanced Web Scanner and Steganography.
+  Shared headers, panels, tabs, vector actions and scrollbars use the active theme.
+- Added a Visual effects settings page with a master switch, 11 independent
+  controls and an interactive preview. New effects include button press ripples,
+  focus pulses, sliding tab indicators and theme-colored header gradients.
+  Settings persist separately from color themes; energy saving temporarily
+  suspends them without changing individual choices.
+- Made theme-editor columns resizable and long utility controls scrollable.
+  Debounced live preview, color swatches and cancellation now work with both
+  Settings and the main window, including closing with a pending preview.
+- Split graph toolbars into compact rows. Theme and effect changes preserve
+  graph node positions, selection, filters and camera; panel opacity supports
+  hex colors and survives energy-saving toggles.
+
+- Assigned distinct SVG icons to all 28 built-in tools and added short semantic
+  hover gestures: ringing phone, opening envelope, radar sweep, unlocking padlock,
+  fingerprint scan and others. Command results, Smart Paste and graph tool menus
+  animate only the hovered control; gestures stop after 800 ms or on leaving.
+- Expanded energy-saving mode with immediate switching for open windows: stop
+  animations, release wallpaper decoders, remove shadows and transparency,
+  simplify graph nodes/edges and apply zoom immediately. Visible logs update in
+  larger batches; hidden logs keep bounded text without layout work.
+- Refreshed the desktop workspace with an ink/lavender default theme, clearer
+  navigation, tool cards and localized workspace/status headings.
+- Replaced decorative emoji in navigation, graph menus, image controls,
+  username categories and status labels with original, theme-aware SVG icons.
+  Icons render at native screen density and use bounded caches.
+- Added short hover highlights and entrance fades for commands/activity rows.
+  Effects stop when hidden, release their temporary surfaces, and respect
+  performance mode.
+- Added a compact startup window with actual stage progress, bounded live logs,
+  cancellation and visible error details. Network/update checks run in the
+  background after the workspace opens; update confirmation is now graphical.
+  Windows users can double-click `start.pyw` to launch without a console.
+
+- Pinned all 36 direct Python dependencies and raised the minimum supported
+  Python version to 3.11. Installers and entrypoints accept Python 3.11-3.14;
+  runtime CI covers Python 3.11, 3.13 and 3.14. The pinned dependencies install
+  and pass local GUI/core audits on standard CPython 3.14.
+- Batch main-window and terminal output updates, bound queued text and document
+  size, and preserve selections and scrolling while new output arrives.
+- Pause background media when the application is inactive or its window is
+  hidden/minimized. Energy-saving mode removes the background and blur entirely.
+  Video backends are initialized only for video backgrounds, and replaced media
+  are released explicitly.
+- Cache color-wheel graphics by hue, size and screen density, and render the
+  saturation/value field using two gradients instead of per-column drawing.
+- Added offline GUI performance regression checks and a repeatable benchmark
+  command documented in `docs/PERFORMANCE.md`.
+- Added 120 ms cursor-anchored graph zoom, fractional wheel input, bounded zoom
+  levels and automatic animation cancellation when hiding or refocusing a view.
+- Cache graph nodes, fonts, colors and shapes; repaint moved edges locally and
+  update only adjacent edge geometry. Overview zoom omits unreadably small
+  labels while selected/target nodes retain their details.
+- Pace streaming output at 16 ms with adaptive batches targeting 4 ms of text
+  insertion work, leaving time for input and painting.
 
 ## [3.0.0-rc.1] - 2026-08-20
 
@@ -183,5 +341,6 @@ runtime data before upgrading.
 The public 2.x release notes remain available in the repository history. Git
 tags include `2.3.2`, `2.3.1`, and earlier releases.
 
-[Unreleased]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/3.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/2.3.2...v3.0.0
 [3.0.0-rc.1]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/2.3.2...3.0.0-rc.1

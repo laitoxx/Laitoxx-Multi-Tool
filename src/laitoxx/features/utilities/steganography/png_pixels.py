@@ -1,5 +1,3 @@
-"""Focused image steganalysis operations."""
-
 from __future__ import annotations
 
 import io
@@ -23,14 +21,14 @@ from .analysis_base import FileType, calculate_entropy, detect_file_type
 
 
 def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[str, Any]:
-    """Extract LSB data from PNG image pixels"""
+
     if not HAS_PIL:
         return {"error": "PIL not available", "found": False}
 
     try:
         img = Image.open(io.BytesIO(data))
 
-        # Convert to RGBA for consistent processing
+
         if img.mode == "P":
             img = img.convert("RGBA")
         elif img.mode == "L":
@@ -40,7 +38,7 @@ def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[s
 
         pixels = list(img.getdata())
 
-        # Extract bits from specified channels
+
         channel_map = {"R": 0, "G": 1, "B": 2, "A": 3}
         channel_indices = [channel_map[c] for c in channels.upper() if c in channel_map]
 
@@ -53,7 +51,7 @@ def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[s
                     for bit_pos in range(bits):
                         extracted_bits.append((pixel[ch_idx] >> bit_pos) & 1)
 
-        # Pack into bytes
+
         result_bytes = bytearray()
         for i in range(0, len(extracted_bits) - 7, 8):
             byte_val = 0
@@ -63,7 +61,7 @@ def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[s
 
         raw_data = bytes(result_bytes)
 
-        # Look for patterns
+
         result = {
             "found": True,
             "extracted_size": len(raw_data),
@@ -73,18 +71,18 @@ def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[s
             "raw_data": raw_data,
         }
 
-        # Check for STEG magic
+
         if raw_data[:4] == b"STEG":
             result["steg_header_found"] = True
             result["suspicious"] = True
 
-        # Check for file signatures
+
         file_type = detect_file_type(raw_data)
         if file_type != FileType.UNKNOWN:
             result["embedded_file_type"] = file_type.value
             result["suspicious"] = True
 
-        # Check for readable text
+
         try:
             text = raw_data[:100].decode("utf-8")
             printable = sum(1 for c in text if c.isprintable() or c in "\r\n\t")
@@ -101,7 +99,7 @@ def png_extract_lsb(data: bytes, bits: int = 1, channels: str = "RGB") -> dict[s
 
 
 def png_chi_square_analysis(data: bytes) -> dict[str, Any]:
-    """Chi-square analysis to detect LSB manipulation"""
+
     if not HAS_PIL or not HAS_NUMPY:
         return {"error": "PIL or numpy not available"}
 
@@ -118,26 +116,26 @@ def png_chi_square_analysis(data: bytes) -> dict[str, Any]:
         pixels = np.array(img)
         results = {}
 
-        # Analyze each channel
+
         channel_names = ["Red", "Green", "Blue", "Alpha"]
         for ch_idx in range(min(pixels.shape[2], 4)):
             channel = pixels[:, :, ch_idx].flatten()
 
-            # Pair analysis: count pairs (2k, 2k+1)
+
             pairs = np.zeros(128)
             for val in channel:
                 pair_idx = val // 2
                 if pair_idx < 128:
                     pairs[pair_idx] += 1
 
-            # Expected distribution
+
             total = len(channel)
             expected = total / 128
 
-            # Chi-square for pairs
+
             chi_sq = sum((pairs[i] - expected) ** 2 / expected for i in range(128) if expected > 0)
 
-            # Also analyze bit plane
+
             lsb_plane = channel & 1
             ones = np.sum(lsb_plane)
             zeros = total - ones
@@ -148,7 +146,7 @@ def png_chi_square_analysis(data: bytes) -> dict[str, Any]:
                 "chi_square_pairs": float(chi_sq),
                 "chi_square_lsb": float(lsb_chi_sq),
                 "lsb_ones_ratio": float(ones / total),
-                "suspicious": lsb_chi_sq > 3.84,  # 95% confidence threshold
+                "suspicious": lsb_chi_sq > 3.84,
             }
 
         overall_suspicious = any(r["suspicious"] for r in results.values())
@@ -167,7 +165,7 @@ def png_chi_square_analysis(data: bytes) -> dict[str, Any]:
 
 
 def png_bit_plane_analysis(data: bytes) -> dict[str, Any]:
-    """Analyze individual bit planes of PNG image"""
+
     if not HAS_PIL or not HAS_NUMPY:
         return {"error": "PIL or numpy not available"}
 
@@ -182,7 +180,7 @@ def png_bit_plane_analysis(data: bytes) -> dict[str, Any]:
 
         channel_names = ["Red", "Green", "Blue", "Alpha"][: pixels.shape[2] if len(pixels.shape) > 2 else 1]
 
-        if len(pixels.shape) == 2:  # Grayscale
+        if len(pixels.shape) == 2:
             pixels = pixels.reshape(pixels.shape[0], pixels.shape[1], 1)
             channel_names = ["Gray"]
 
@@ -193,11 +191,11 @@ def png_bit_plane_analysis(data: bytes) -> dict[str, Any]:
             for bit in range(8):
                 plane = (channel >> bit) & 1
 
-                # Calculate entropy of bit plane
+
                 plane_bytes = np.packbits(plane.flatten())
                 entropy = calculate_entropy(plane_bytes.tobytes())
 
-                # Calculate percentage of 1s
+
                 ones_pct = np.mean(plane) * 100
 
                 planes[f"bit_{bit}"] = {
@@ -208,7 +206,7 @@ def png_bit_plane_analysis(data: bytes) -> dict[str, Any]:
 
             results[ch_name] = planes
 
-        # Determine overall suspicion
+
         suspicious = any(
             plane["suspicious"] for channel_planes in results.values() for plane in channel_planes.values()
         )

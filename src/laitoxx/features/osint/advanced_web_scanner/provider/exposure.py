@@ -1,5 +1,3 @@
-"""Public service exposure providers."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -28,9 +26,8 @@ def internetdb(ip: str) -> ProviderResult:
         cpes = sorted({str(cpe).strip() for cpe in data.get("cpes", []) if str(cpe).strip()})
         cves = sorted({str(cve).upper() for cve in data.get("vulns", []) if str(cve).upper().startswith("CVE-")})
         tags = sorted({str(tag).strip() for tag in data.get("tags", []) if str(tag).strip()})
-        # Re-emitting the IP enriches the already-normalized root node after
-        # report deduplication.  Tags and compact exposure counts would
-        # otherwise only be visible in raw provider JSON.
+
+
         entities.append(
             Entity(
                 "ip",

@@ -1,5 +1,3 @@
-"""Project Shodan aggregate facets into normalized evidence."""
-
 from __future__ import annotations
 
 import ipaddress

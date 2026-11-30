@@ -1,5 +1,3 @@
-"""Number, date and digest converters."""
-
 from __future__ import annotations
 
 import hashlib

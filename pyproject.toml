@@ -11,10 +11,10 @@ exclude = [
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "UP", "B"]
 ignore = [
-    "E501",   # line too long - handled by formatter, not enforced
-    "E402",   # module-level import not at top (GUI entrypoints need sys.path first)
-    "B008",   # default arg function call
-    "B006",   # mutable default arg (many Qt widgets)
+    "E501",   # I delegate line wrapping to the formatter.
+    "E402",   # I allow GUI entrypoints to prepare sys.path before imports.
+    "B008",
+    "B006",# I retain the existing Qt constructor defaults.
 ]
 
 [tool.ruff.format]

@@ -1,7 +1,7 @@
-"""Focused behavior slice for ThemeEditorDialog."""
 # ruff: noqa: F405
 
 from .theme_editor_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class ThemeEditorDialogMixin4:
@@ -44,17 +44,14 @@ class ThemeEditorDialogMixin4:
         self.theme_data["border_radius"] = value
         if hasattr(self, "_br_label"):
             self._br_label.setText(f"{value}px")
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.theme_data
-            self.parent().apply_theme()
         self._update_preview()
 
     def _invert_theme(self):
         for key in list(self.theme_data.keys()):
-            if key == "border_radius":
+            if key == "border_radius" or key in _NON_COLOR_KEYS:
                 continue
             css = self.theme_data.get(key, "")
-            if not css:
+            if not isinstance(css, str) or not (QColor(css).isValid() or css.startswith("rgba(")):
                 continue
             color = _parse_color(css)
             if not color.isValid():
@@ -68,9 +65,6 @@ class ThemeEditorDialogMixin4:
             css = self.theme_data.get(self._current_key, "#ffffff")
             self._load_color(_parse_color(css), css)
         self._update_preview()
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.theme_data
-            self.parent().apply_theme()
 
     def _on_colorblind_changed(self, idx: int):
         mode = self._combo_colorblind.itemData(idx) or "none"
@@ -93,7 +87,7 @@ class ThemeEditorDialogMixin4:
             item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, path)
 
-            # Build row widget with name + star button
+
             row_w = QWidget()
             row_lay = QHBoxLayout(row_w)
             row_lay.setContentsMargins(4, 2, 4, 2)
@@ -104,8 +98,10 @@ class ThemeEditorDialogMixin4:
             row_lay.addWidget(name_lbl, 1)
 
             is_fav = path in favs
-            star_btn = QPushButton("★" if is_fav else "☆")
-            star_btn.setFixedSize(24, 24)
+            star_btn = QPushButton()
+            set_icon(star_btn, "star-filled" if is_fav else "star", "#f9c74f" if is_fav else _TEXT_DIM)
+            star_btn.setToolTip("Remove favorite" if is_fav else "Add favorite")
+            star_btn.setFixedSize(28, 28)
             star_btn.setStyleSheet(
                 f"QPushButton {{ background: transparent; border: none; color: {'#f9c74f' if is_fav else _TEXT_DIM}; font-size: 14px; }}"
                 f"QPushButton:hover {{ color: #f9c74f; }}"
@@ -129,15 +125,12 @@ class ThemeEditorDialogMixin4:
 
         data = load_theme(path)
         if data:
-            self.theme_data.update(data)
+            self.theme_data = data
             if self._current_key and self._current_key != "border_radius":
                 css = self.theme_data.get(self._current_key, "#ffffff")
                 self._load_color(_parse_color(css), css)
-            if self.parent() and hasattr(self.parent(), "theme_data"):
-                self.parent().theme_data = self.theme_data
-                self.parent().apply_theme()
             self._update_preview()
-            # Update border radius slider
+
             if hasattr(self, "_br_slider"):
                 self._br_slider.setValue(int(self.theme_data.get("border_radius", 10)))
 
@@ -158,21 +151,24 @@ class ThemeEditorDialogMixin4:
             self.theme_data = self.parent().theme_data.copy()
         else:
             self.theme_data = self.original_theme.copy()
-        if self._current_key:
+        if self._current_key and self._current_key != "border_radius":
             css = self.theme_data.get(self._current_key, "#ffffff")
             self._load_color(_parse_color(css), css)
+        self._br_slider.blockSignals(True)
+        self._br_slider.setValue(int(self.theme_data.get("border_radius", 10)))
+        self._br_slider.blockSignals(False)
+        self._br_label.setText(f"{self._br_slider.value()}px")
         if self.parent() and hasattr(self.parent(), "apply_theme"):
             self.parent().apply_theme()
+        self._update_preview()
 
     def _save_and_close(self):
         self.accept()
 
     def _cancel(self):
-        # Restore original theme
-        if self.parent() and hasattr(self.parent(), "theme_data"):
-            self.parent().theme_data = self.original_theme
-            self.parent().apply_theme()
         self.reject()
 
     def get_theme_data(self) -> dict:
-        return self.theme_data
+        from laitoxx.core.settings.theme import normalize_theme
+
+        return normalize_theme(self.theme_data)

@@ -1,4 +1,3 @@
-"""Focused behavior slice for ThemeEditorDialog."""
 # ruff: noqa: F405
 
 from .theme_editor_context import *  # noqa: F403
@@ -6,18 +5,18 @@ from .theme_editor_context import *  # noqa: F403
 
 class ThemeEditorDialogMixin2:
     def _build_preview_tab(self) -> QWidget:
-        """Preview tab - live demo of the current theme."""
+
         tab = QWidget()
         lay = QVBoxLayout(tab)
         lay.setContentsMargins(8, 8, 8, 8)
         lay.setSpacing(6)
 
-        # BG toggle button
+
         self._btn_bg_toggle = QPushButton(translator.get("te_preview_light_bg"))
         self._btn_bg_toggle.clicked.connect(self._toggle_preview_bg)
         lay.addWidget(self._btn_bg_toggle)
 
-        # Preview pane in scroll area
+
         self._preview_pane = _PreviewPane()
         scroll = QScrollArea()
         scroll.setWidget(self._preview_pane)
@@ -28,7 +27,7 @@ class ThemeEditorDialogMixin2:
         return tab
 
     def _build_tools_tab(self) -> QWidget:
-        """Tools tab - copy/paste/eyedropper, WCAG fix, colorblind sim, border radius, invert, presets, export."""
+
         tab = QWidget()
         lay = QVBoxLayout(tab)
         lay.setContentsMargins(10, 10, 10, 10)
@@ -136,7 +135,7 @@ class ThemeEditorDialogMixin2:
         return tab
 
     def _build_library_tab(self) -> QWidget:
-        """Library tab - browse all themes with favorites."""
+
         tab = QWidget()
         lay = QVBoxLayout(tab)
         lay.setContentsMargins(8, 10, 8, 8)
@@ -163,91 +162,3 @@ class ThemeEditorDialogMixin2:
         lay.addLayout(row)
 
         return tab
-
-    def _restyle_panels(self, theme: dict):
-        theme = resolved_theme(theme)
-        accent = theme.get("accent_color", _ACCENT)
-        bdr = theme["border_strong_color"]
-        txt = theme["text_primary_color"]
-        txt_dim = theme["text_secondary_color"]
-        bg_win = theme["surface_base_color"]
-        panel_bg = theme["surface_raised_color"]
-        btn_bg = theme.get("button_bg_color", "rgba(192,132,252,0.12)")
-        btn_hov = theme.get("button_hover_bg_color", "rgba(192,132,252,0.28)")
-        radius = max(2, int(theme.get("border_radius", 10)) + int(theme.get("radius_delta", 0)))
-        edge = int(theme.get("edge_width", 1))
-        material = theme.get("material", "glass")
-        if material == "metallic":
-            panel_bg = (
-                f"qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 {theme['surface_hover_color']}, "
-                f"stop:0.48 {theme['surface_raised_color']}, stop:0.52 {theme['border_strong_color']}, "
-                f"stop:0.56 {theme['surface_raised_color']}, stop:1 {theme['surface_base_color']})"
-            )
-        left_edge = f"border-right: {edge}px solid {bdr};"
-        right_edge = f"border-left: {edge}px solid {bdr};"
-        if material == "glitch":
-            left_edge = f"border-right: 3px solid {accent}; border-bottom: 2px solid {theme['accent_dim_color']};"
-            right_edge = f"border-left: 3px solid {theme['accent_dim_color']}; border-top: 2px solid {accent};"
-
-        if hasattr(self, "_left_pane"):
-            self._left_pane.setStyleSheet(f"background: {panel_bg}; {left_edge}")
-        if hasattr(self, "_center_pane"):
-            self._center_pane.setStyleSheet(f"background: {bg_win};")
-        if hasattr(self, "_right_pane"):
-            self._right_pane.setStyleSheet(f"background: {panel_bg}; {right_edge}")
-        if hasattr(self, "_search_lbl"):
-            self._search_lbl.setStyleSheet(f"color: {txt_dim}; font-size: 11px; background: transparent;")
-        if hasattr(self, "_element_lbl"):
-            self._element_lbl.setStyleSheet(
-                f"color: {txt}; font-size: 14px; font-weight: 700; background: transparent;"
-            )
-        if hasattr(self, "_alpha_val_lbl"):
-            self._alpha_val_lbl.setStyleSheet(
-                f"color: {accent}; font-size: 11px; font-weight: 600; background: transparent;"
-            )
-        if hasattr(self, "_presets_lbl"):
-            self._presets_lbl.setStyleSheet(
-                f"color: {txt_dim}; font-size: 12px; font-weight: 700; background: transparent;"
-            )
-        if hasattr(self, "_export_lbl"):
-            self._export_lbl.setStyleSheet(
-                f"color: {txt_dim}; font-size: 12px; font-weight: 700; background: transparent;"
-            )
-        # Save button
-        if hasattr(self, "_btn_apply"):
-            self._btn_apply.setStyleSheet(
-                f"QPushButton {{ background: {btn_bg}; border: 1px solid {accent};"
-                f" border-radius: {radius}px; color: {txt}; padding: 5px 14px; font-weight: 600; }}"
-                f"QPushButton:hover {{ background: {btn_hov}; }}"
-            )
-
-        # Style tab widgets
-        tab_ss = (
-            f"QTabWidget::pane {{ border: 1px solid {bdr}; background: {panel_bg}; }}"
-            f"QTabBar::tab {{ background: {panel_bg}; color: {txt}; padding: 4px 8px; font-size: 11px; }}"
-            f"QTabBar::tab:selected {{ background: {btn_bg}; color: {accent}; border-bottom: 2px solid {accent}; }}"
-            f"QTabBar::tab:hover {{ background: {btn_hov}; }}"
-        )
-        if hasattr(self, "_center_tabs"):
-            self._center_tabs.setStyleSheet(tab_ss)
-        if hasattr(self, "_right_tabs"):
-            self._right_tabs.setStyleSheet(tab_ss)
-
-        # Section labels in tools tab
-        for attr in ("_presets_lbl", "_export_lbl"):
-            if hasattr(self, attr):
-                getattr(self, attr).setStyleSheet(
-                    f"color: {txt_dim}; font-size: 11px; font-weight: 700; background: transparent;"
-                )
-
-        # Preset buttons - walk all QPushButton in right pane
-        preset_ss = (
-            f"QPushButton {{ background: rgba(255,255,255,0.04); border: 1px solid {bdr};"
-            f" border-radius: 6px; color: {txt}; padding: 4px 8px; text-align: left; }}"
-            f"QPushButton:hover {{ background: {btn_hov}; border-color: {accent}; }}"
-        )
-        if hasattr(self, "_right_pane"):
-            from PyQt6.QtWidgets import QPushButton as _QPB
-
-            for btn in self._right_pane.findChildren(_QPB):
-                btn.setStyleSheet(preset_ss)

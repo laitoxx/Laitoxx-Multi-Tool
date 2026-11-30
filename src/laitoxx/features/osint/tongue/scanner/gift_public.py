@@ -1,5 +1,3 @@
-"""Public gift and profile resolution behavior."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -11,7 +9,7 @@ from ..provider.public_web import PublicPageParser, PublicWebError
 
 class GiftPublicMixin:
     def resolve_gift(self, value: str, public_profiles: bool = True) -> GiftIdentity:
-        """Resolve and cache the public Gift identity for enrichment stages."""
+
         return self._resolve_gift(value, public_profiles=public_profiles)
 
     def _resolve_gift(self, value: str, public_profiles: bool = True) -> GiftIdentity:

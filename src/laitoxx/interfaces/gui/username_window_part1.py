@@ -1,5 +1,7 @@
 # ruff: noqa: F405
 from .username_window_context import *  # noqa: F403
+from .vector_icons import CATEGORY_ICONS as VECTOR_CATEGORIES
+from .vector_icons import set_icon
 
 
 class UsernameOsintMixin1:
@@ -8,7 +10,7 @@ class UsernameOsintMixin1:
         root.setContentsMargins(14, 12, 14, 10)
         root.setSpacing(8)
 
-        # ── Hero input row ──
+
         hero = QHBoxLayout()
         hero.setSpacing(8)
 
@@ -46,7 +48,7 @@ class UsernameOsintMixin1:
 
         root.addLayout(hero)
 
-        # ── Secondary controls row ──
+
         sec = QHBoxLayout()
         sec.setSpacing(6)
 
@@ -56,7 +58,7 @@ class UsernameOsintMixin1:
         self._search_mode.addItem(_t("uo_mode_full", "Full database"), "full")
         self._search_mode.addItem(_t("uo_mode_custom", "Selected categories"), "custom")
         self._search_mode.setCurrentIndex(1)
-        self._search_mode.setToolTip("Choose a bounded search profile or scan the complete database.")
+        self._search_mode.setToolTip(_t("uo_profile_hint", "Choose a quick search or check every site."))
         sec.addWidget(self._search_mode)
 
         self._sort_mode = QComboBox()
@@ -111,10 +113,11 @@ class UsernameOsintMixin1:
         self._btn_export.clicked.connect(self._export_results)
         self._btn_export.setEnabled(False)
         sec.addWidget(self._btn_export)
+        sec.addWidget(self._make_report_button())
 
         root.addLayout(sec)
 
-        # ── Progress bar ──
+
         self._progress = QProgressBar()
         self._progress.setTextVisible(True)
         self._progress.setFormat(_t("uo_ready", "Ready to search"))
@@ -122,13 +125,13 @@ class UsernameOsintMixin1:
         self._progress.setFixedHeight(18)
         root.addWidget(self._progress)
 
-        # ── Dashboard stats row ──
+
         stats_row = QHBoxLayout()
         stats_row.setSpacing(8)
-        self._stat_found = _StatCard("\u2714", "0", _t("uo_found", "Found"), _GREEN)
-        self._stat_total = _StatCard("\u2630", "0", _t("uo_total", "Checked"), _ACCENT)
-        self._stat_errors = _StatCard("\u26a0", "0", _t("uo_errors", "Errors"), _ORANGE)
-        self._stat_conf = _StatCard("\u272a", "-", _t("uo_confidence", "Confidence"), _BLUE)
+        self._stat_found = _StatCard("check", "0", _t("uo_found", "Found"), _GREEN)
+        self._stat_total = _StatCard("database", "0", _t("uo_total", "Checked"), _ACCENT)
+        self._stat_errors = _StatCard("warning", "0", _t("uo_errors", "Errors"), _ORANGE)
+        self._stat_conf = _StatCard("shield", "-", _t("uo_confidence", "Confidence"), _BLUE)
         for card in (
             self._stat_found,
             self._stat_total,
@@ -138,12 +141,12 @@ class UsernameOsintMixin1:
             stats_row.addWidget(card)
         root.addLayout(stats_row)
 
-        # ── Main content area (splitter) ──
+
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setHandleWidth(2)
         splitter.setStyleSheet("QSplitter::handle { background: transparent; }")
 
-        # ── Left sidebar ──
+
         left = _GlassPanel(alpha=0.35, radius=10)
         self._left_panel = left
         left.setMaximumWidth(210)
@@ -152,10 +155,10 @@ class UsernameOsintMixin1:
         left_layout.setContentsMargins(6, 6, 6, 6)
         left_layout.setSpacing(4)
 
-        # Categories section
+
         left_layout.addWidget(_SectionLabel(_t("uo_categories", "CATEGORIES").upper()))
 
-        # Select/deselect row
+
         sel_row = QHBoxLayout()
         sel_row.setSpacing(4)
         btn_all = QPushButton(_t("uo_select_all", "All"))
@@ -171,7 +174,7 @@ class UsernameOsintMixin1:
         sel_row.addStretch()
         left_layout.addLayout(sel_row)
 
-        # Category checks (scrollable)
+
         cat_scroll = QScrollArea()
         cat_scroll.setWidgetResizable(True)
         cat_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -184,9 +187,9 @@ class UsernameOsintMixin1:
 
         self._category_checks: dict[str, QCheckBox] = {}
         for cat in SITE_CATEGORIES:
-            icon = CATEGORY_ICONS.get(cat, "")
             count = sum(1 for s in self._db.sites if s.category == cat)
-            cb = QCheckBox(f"{icon} {cat.capitalize()} · {count}")
+            cb = QCheckBox(f"{cat.capitalize()} · {count}")
+            set_icon(cb, VECTOR_CATEGORIES.get(cat, "globe"))
             cb.setChecked(True)
             cb.stateChanged.connect(self._filter_results)
             self._category_checks[cat] = cb
@@ -195,7 +198,7 @@ class UsernameOsintMixin1:
         cat_scroll.setWidget(cat_inner)
         left_layout.addWidget(cat_scroll, 1)
 
-        # Status filter
+
         left_layout.addWidget(_SectionLabel(_t("uo_status_filter", "STATUS").upper()))
         self._status_group = QButtonGroup(self)
         for i, (label, value) in enumerate(
@@ -216,7 +219,7 @@ class UsernameOsintMixin1:
             left_layout.addWidget(rb)
         self._status_group.buttonClicked.connect(self._filter_results)
 
-        # Nickname variants
+
         left_layout.addWidget(_SectionLabel(_t("uo_nickname_variants", "VARIANTS").upper()))
         self._nick_list = QTextEdit()
         self._nick_list.setReadOnly(True)
@@ -233,7 +236,7 @@ class UsernameOsintMixin1:
         """)
         left_layout.addWidget(self._nick_list)
 
-        # Phonetic
+
         self._phonetic_text = QLabel("")
         self._phonetic_text.setWordWrap(True)
         self._phonetic_text.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 9px; background: transparent;")
@@ -241,14 +244,14 @@ class UsernameOsintMixin1:
 
         splitter.addWidget(left)
 
-        # ── Center: results stream ──
+
         center = QWidget()
         center.setStyleSheet("background: transparent;")
         center_layout = QVBoxLayout(center)
         center_layout.setContentsMargins(4, 0, 0, 0)
         center_layout.setSpacing(0)
 
-        # Results scroll
+
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -262,7 +265,7 @@ class UsernameOsintMixin1:
         self._scroll.setWidget(self._results_container)
         center_layout.addWidget(self._scroll, 1)
 
-        # Portrait text (shown after search)
+
         self._portrait_text = QTextEdit()
         self._portrait_text.setReadOnly(True)
         self._portrait_text.setMaximumHeight(160)
@@ -284,7 +287,7 @@ class UsernameOsintMixin1:
         root.addWidget(splitter, 1)
 
     def update_theme(self, theme_data: dict):
-        """Called from MainWindow when user changes the theme."""
+
         self._theme = theme_data
         self._apply_global_style()
         self._restyle_widgets(theme_data)

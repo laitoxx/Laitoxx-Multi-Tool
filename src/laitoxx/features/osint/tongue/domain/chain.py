@@ -1,5 +1,3 @@
-"""Domain records and normalization for on-chain gift resolution."""
-
 from __future__ import annotations
 
 import re
@@ -7,8 +5,6 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-# Verified from the collection returned by TonAPI for exported Lol Pop gifts.
-# More collections are learned into the local cache as exact lookups succeed.
 KNOWN_GIFT_COLLECTIONS: dict[str, tuple[str, str]] = {
     "lolpop": (
         "0:bace389df2f24d116a9c5e4d745e3b1d0cb44a6dc3d9cdb1eeb2e116e85a2439",

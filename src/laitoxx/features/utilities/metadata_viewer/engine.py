@@ -3,9 +3,6 @@ import logging
 import os
 from datetime import datetime
 
-# MIME detection
-
-# Kreuzberg for generic documents/text/OCRing replacement for Tika
 try:
     from kreuzberg import extract_file
 
@@ -13,7 +10,7 @@ try:
 except ImportError:
     HAS_KREUZBERG = False
 
-# Photos
+
 try:
     import pyexiv2
 
@@ -21,7 +18,7 @@ try:
 except ImportError:
     HAS_EXIV2 = False
 
-# Audio/Video
+
 try:
     from tinytag import TinyTag
 
@@ -29,7 +26,7 @@ try:
 except ImportError:
     HAS_TINYTAG = False
 
-# Microsoft Office deep inspection
+
 try:
     import olefile
 
@@ -37,7 +34,7 @@ try:
 except ImportError:
     HAS_OLEFILE = False
 
-# PDFiD for PDF Forensics
+
 try:
     from pdfid.pdfid import PDFiD
 
@@ -45,7 +42,7 @@ try:
 except ImportError:
     HAS_PDFID = False
 
-# Binwalk / Hachoir for structure anomaly
+
 try:
     from hachoir.metadata import extractMetadata
     from hachoir.parser import createParser
@@ -54,7 +51,7 @@ try:
 except ImportError:
     HAS_HACHOIR = False
 
-# PE executables
+
 try:
     import pefile
 
@@ -62,15 +59,13 @@ try:
 except ImportError:
     HAS_PEFILE = False
 
-# Binwalk for Steganography
+
 try:
     import binwalk
 
     HAS_BINWALK = True
 except ImportError:
     HAS_BINWALK = False
-
-# ADS / xattr for Zone.Identifier
 
 
 from .system_metadata import SystemMetadataMixin
@@ -93,7 +88,7 @@ class MetadataEngine(SystemMetadataMixin):
         mime = self.get_mime_type(filepath)
         data["MIMEType"] = mime
 
-        # 1. Hachoir Binary Parsing (Check Anomalies)
+
         if HAS_HACHOIR:
             try:
                 parser = createParser(filepath)
@@ -108,7 +103,7 @@ class MetadataEngine(SystemMetadataMixin):
             except Exception as e:
                 logging.debug(f"Hachoir failed for {filepath}: {e}")
 
-        # 2. PyExiv2 (py3exiv2) for Photos
+
         if HAS_EXIV2 and mime.startswith("image/"):
             try:
                 with pyexiv2.Image(filepath) as img:
@@ -125,7 +120,7 @@ class MetadataEngine(SystemMetadataMixin):
             except Exception as e:
                 logging.debug(f"pyexiv2 failed for {filepath}: {e}")
 
-        # 3. Audio / Video (TinyTag + Mutagen)
+
         if HAS_TINYTAG and (mime.startswith("audio/") or mime.startswith("video/")):
             try:
                 tag = TinyTag.get(filepath)
@@ -137,7 +132,7 @@ class MetadataEngine(SystemMetadataMixin):
             except Exception:
                 pass
 
-            # Use Mutagen for deeper/raw tags
+
             try:
                 import mutagen
 
@@ -146,12 +141,12 @@ class MetadataEngine(SystemMetadataMixin):
                     if "Mutagen" not in data["ExtractedWith"]:
                         data["ExtractedWith"].append("Mutagen")
                     for k, v in mutagen_file.items():
-                        # Convert arrays or weird objects to string
+
                         data[f"Mutagen:{k}"] = str(v)
             except Exception:
                 pass
 
-        # 4. Deep Office Parsing (olefile + oletools)
+
         is_office = mime in [
             "application/msword",
             "application/vnd.ms-excel",
@@ -170,7 +165,7 @@ class MetadataEngine(SystemMetadataMixin):
                 except Exception:
                     pass
 
-                # oleid for malicious macro/OLE checks
+
                 try:
                     from oletools.oleid import OleID
 
@@ -182,7 +177,7 @@ class MetadataEngine(SystemMetadataMixin):
                 except Exception as e:
                     logging.debug(f"oleid failed: {e}")
 
-        # 5. PE File Executables
+
         if HAS_PEFILE and (data["FileExtension"] in [".exe", ".dll", ".sys"]):
             try:
                 pe = pefile.PE(filepath)
@@ -192,17 +187,17 @@ class MetadataEngine(SystemMetadataMixin):
                 data["PE:NumberOfSections"] = pe.FILE_HEADER.NumberOfSections
                 data["PE:Imphash"] = pe.get_imphash()
 
-                # Linker Version
+
                 data["PE:LinkerVersion"] = (
                     f"{pe.OPTIONAL_HEADER.MajorLinkerVersion}.{pe.OPTIONAL_HEADER.MinorLinkerVersion}"
                 )
 
-                # Imports
+
                 if hasattr(pe, "DIRECTORY_ENTRY_IMPORT"):
                     dlls = [entry.dll.decode("utf-8", "ignore") for entry in pe.DIRECTORY_ENTRY_IMPORT if entry.dll]
                     data["PE:ImportedDLLs"] = ", ".join(dlls)
 
-                # Exports
+
                 if hasattr(pe, "DIRECTORY_ENTRY_EXPORT"):
                     exports = [
                         exp.name.decode("utf-8", "ignore") for exp in pe.DIRECTORY_ENTRY_EXPORT.symbols if exp.name
@@ -211,11 +206,11 @@ class MetadataEngine(SystemMetadataMixin):
             except Exception:
                 pass
 
-        # 5.5. Binwalk for Steganography
+
         if HAS_BINWALK:
             try:
-                # Binwalk signature scan
-                # We use signature=True, quiet=True
+
+
                 modules = binwalk.scan(filepath, signature=True, quiet=True)
                 if modules:
                     data["ExtractedWith"].append("binwalk")
@@ -223,15 +218,15 @@ class MetadataEngine(SystemMetadataMixin):
                     for module in modules:
                         for result in module.results:
                             binwalk_findings.append(f"{result.offset}: {result.description}")
-                    if len(binwalk_findings) > 1:  # Usually index 0 is the file itself
+                    if len(binwalk_findings) > 1:
                         data["Binwalk:Steganography/Embedded"] = " | ".join(binwalk_findings)
             except Exception as e:
                 logging.debug(f"Binwalk failed for {filepath}: {e}")
 
-        # 6. Alternate Data Streams / Extended Attributes (Zone.Identifier)
+
         self._extract_os_attributes(filepath, data)
 
-        # 7. Kreuzberg (General doc extraction)
+
         if HAS_KREUZBERG and not mime.startswith("image/"):
             try:
 
@@ -254,7 +249,7 @@ class MetadataEngine(SystemMetadataMixin):
             except Exception as e:
                 logging.debug(f"Kreuzberg failed for {filepath}: {e}")
 
-        # 8. PDFiD for PDF analysis
+
         if HAS_PDFID and filepath.lower().endswith(".pdf"):
             try:
                 res = PDFiD(filepath)

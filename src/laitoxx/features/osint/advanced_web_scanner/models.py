@@ -40,12 +40,12 @@ class Relation:
     confidence: str = "medium"
     current: bool | None = None
     evidence: str = ""
-    # Evidence lifecycle fields are deliberately optional so reports produced
-    # before the evidence broker was introduced remain loadable.
+
+
     observed_at: str = ""
     checked_at: str = ""
     expires_at: str = ""
-    state: str = ""  # historical | candidate | live | confirmed | rejected
+    state: str = ""
     supporting_sources: list[str] = field(default_factory=list)
 
 
@@ -63,7 +63,7 @@ class TimelineEvent:
 @dataclass
 class ProviderResult:
     name: str
-    status: str = "ok"  # ok | cached | skipped | rate_limited | no_data | unavailable | restricted | auth_error | error
+    status: str = "ok"
     data: dict[str, Any] = field(default_factory=dict)
     entities: list[Entity] = field(default_factory=list)
     relations: list[Relation] = field(default_factory=list)

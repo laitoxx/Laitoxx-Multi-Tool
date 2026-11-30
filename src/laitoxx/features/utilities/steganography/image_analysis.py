@@ -1,5 +1,3 @@
-"""Image and embedded-format analysis for ST3GG payloads."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -13,11 +11,7 @@ from .models import HEADER_SIZE, MAGIC_BYTES, Channel, StegConfig, StegHeader, d
 
 
 def analyze_image(image: Image.Image) -> dict[str, Any]:
-    """Build an evidence-oriented image analysis report.
 
-    Statistical indicators are deliberately reported as signals rather than
-    proof: natural noisy/photographic images can have random-looking LSBs.
-    """
     img = image.convert("RGBA")
     pixels = np.array(img, dtype=np.uint8)
 
@@ -31,7 +25,7 @@ def analyze_image(image: Image.Image) -> dict[str, Any]:
         "detection": {},
     }
 
-    # Analyze each channel
+
     channel_names = ["R", "G", "B", "A"]
     for i, name in enumerate(channel_names):
         channel_data = pixels[:, :, i].flatten()
@@ -39,7 +33,7 @@ def analyze_image(image: Image.Image) -> dict[str, Any]:
         mean_val = float(np.mean(channel_data))
         std_val = float(np.std(channel_data))
 
-        # LSB analysis
+
         lsb = channel_data & 1
         lsb_zeros = np.sum(lsb == 0)
         lsb_ones = np.sum(lsb == 1)
@@ -48,11 +42,11 @@ def analyze_image(image: Image.Image) -> dict[str, Any]:
         expected = total / 2
         chi_square = ((lsb_zeros - expected) ** 2 + (lsb_ones - expected) ** 2) / expected
 
-        # Pairs analysis (RS analysis simplified)
+
         even_pixels = channel_data[::2]
         odd_pixels = channel_data[1::2] if len(channel_data) > 1 else even_pixels
 
-        # Calculate LSB flipping effect
+
         min_len = min(len(even_pixels), len(odd_pixels))
         diff_original = np.abs(even_pixels[:min_len].astype(np.int16) - odd_pixels[:min_len].astype(np.int16))
         flipped_even = even_pixels[:min_len] ^ 1
@@ -112,7 +106,7 @@ def analyze_image(image: Image.Image) -> dict[str, Any]:
         "recommendation": "Run opt-in exhaustive extraction" if score >= 0.35 else "No strong statistical indicators",
     }
 
-    # Calculate capacity for common configurations
+
     for preset_name in ["R", "RGB", "RGBA"]:
         for bits in [1, 2, 4]:
             config = StegConfig(channels=get_channel_preset(preset_name), bits_per_channel=bits)
@@ -123,40 +117,33 @@ def analyze_image(image: Image.Image) -> dict[str, Any]:
 
 
 def detect_encoding(image: Image.Image, password: str | None = None) -> dict[str, Any] | None:
-    """
-    Attempt to detect if image contains STEG-encoded data.
 
-    If password is provided, also checks for password-derived magic bytes
-    (stealth mode headers that are undetectable without the password).
-
-    Returns detection info if magic bytes found, None otherwise.
-    """
     img = image.convert("RGBA")
     pixels = np.array(img, dtype=np.uint8)
     flat_pixels = pixels.reshape(-1, 4)
 
-    # Exhaustive search - try ALL 15 channel presets × 8 bit depths = 120 combinations
+
     all_channel_combos = [
-        [Channel.R, Channel.G, Channel.B],  # RGB (most common first)
-        [Channel.R, Channel.G, Channel.B, Channel.A],  # RGBA
-        [Channel.R],  # R
-        [Channel.G],  # G
-        [Channel.B],  # B
-        [Channel.A],  # A
-        [Channel.R, Channel.G],  # RG
-        [Channel.R, Channel.B],  # RB
-        [Channel.R, Channel.A],  # RA
-        [Channel.G, Channel.B],  # GB
-        [Channel.G, Channel.A],  # GA
-        [Channel.B, Channel.A],  # BA
-        [Channel.R, Channel.G, Channel.A],  # RGA
-        [Channel.R, Channel.B, Channel.A],  # RBA
-        [Channel.G, Channel.B, Channel.A],  # GBA
+        [Channel.R, Channel.G, Channel.B],
+        [Channel.R, Channel.G, Channel.B, Channel.A],
+        [Channel.R],
+        [Channel.G],
+        [Channel.B],
+        [Channel.A],
+        [Channel.R, Channel.G],
+        [Channel.R, Channel.B],
+        [Channel.R, Channel.A],
+        [Channel.G, Channel.B],
+        [Channel.G, Channel.A],
+        [Channel.B, Channel.A],
+        [Channel.R, Channel.G, Channel.A],
+        [Channel.R, Channel.B, Channel.A],
+        [Channel.G, Channel.B, Channel.A],
     ]
 
     configs_to_try = []
     for channels in all_channel_combos:
-        for bits in range(1, 9):  # 1-8 bits per channel
+        for bits in range(1, 9):
             configs_to_try.append(StegConfig(channels=channels, bits_per_channel=bits))
 
     for config in configs_to_try:
@@ -166,7 +153,7 @@ def detect_encoding(image: Image.Image, password: str | None = None) -> dict[str
             )
             header_bytes = _bits_array_to_bytes(header_units, config.bits_per_channel, HEADER_SIZE * 8)[:HEADER_SIZE]
 
-            # Check for both fixed magic AND password-derived magic
+
             expected_magics = [MAGIC_BYTES]
             if password:
                 expected_magics.append(derive_magic(password))

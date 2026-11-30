@@ -4,7 +4,7 @@ import secrets
 
 
 def hash_function(text, algorithm, salt=None):
-    """Hashes the text using the specified algorithm, optionally with salt."""
+
     h = hashlib.new(algorithm)
     if salt:
         h.update((text + salt).encode("utf-8"))
@@ -14,18 +14,17 @@ def hash_function(text, algorithm, salt=None):
 
 
 def reduce_function(hashed_text, charset, max_len, step=0):
-    """Maps a hash back to a plaintext using a step-varied reduction function."""
-    hash_bytes = bytes.fromhex(hashed_text)
-    combined = hash_bytes + step.to_bytes(4, "big")
-    mixer = hashlib.sha256(combined).digest()
 
-    new_plaintext = ""
-    for i in range(max_len):
-        # Use different parts of the mixer for each position
-        index = mixer[i % len(mixer)] % len(charset)
-        new_plaintext += charset[index]
+    return _reduce_digest(bytes.fromhex(hashed_text), charset, max_len, step)
 
-    return new_plaintext
+
+def _reduce_digest(digest, charset, max_len, step):
+    mixer = hashlib.sha256(digest + step.to_bytes(4, "big")).digest()
+    size = len(charset)
+    result = ""
+    for index in range(max_len):
+        result += charset[mixer[index % 32] % size]
+    return result
 
 
 def generate_rainbow_table(
@@ -38,7 +37,7 @@ def generate_rainbow_table(
     use_salt=False,
     salt_length=8,
 ):
-    """Generates and stores a rainbow table with optional salt support."""
+
     salt_used = None
 
     if use_salt:
@@ -46,13 +45,15 @@ def generate_rainbow_table(
         print(f"Using salt: {salt_used}")
 
     print(f"Generating {num_chains} chains of length {chain_length}...")
+    seed_hasher = None
+    salt_bytes = salt_used.encode("utf-8") if salt_used else b""
 
     try:
         with open(output_file, "w", newline="") as f:
             writer = csv.writer(f)
             if use_salt:
                 writer.writerow(["salt", "start_plaintext", "end_plaintext"])
-                writer.writerow([salt_used, "", ""])  # Store salt in first row
+                writer.writerow([salt_used, "", ""])
             else:
                 writer.writerow(["start_plaintext", "end_plaintext"])
 
@@ -64,9 +65,12 @@ def generate_rainbow_table(
                     start_plaintext += charset[index]
 
                 current_plaintext = start_plaintext
+                if chain_length > 0 and seed_hasher is None:
+                    seed_hasher = hashlib.new(algorithm)
                 for j in range(chain_length):
-                    hashed = hash_function(current_plaintext, algorithm, salt_used)
-                    current_plaintext = reduce_function(hashed, charset, password_len, j)
+                    hasher = seed_hasher.copy()
+                    hasher.update(current_plaintext.encode("utf-8") + salt_bytes)
+                    current_plaintext = _reduce_digest(hasher.digest(), charset, password_len, j)
 
                 writer.writerow([start_plaintext, current_plaintext])
 
@@ -80,7 +84,7 @@ def generate_rainbow_table(
 
 
 def rainbow_table_tool(data=None):
-    """Tool function to be called from the GUI for generating a rainbow table."""
+
     if data:
         charset = data.get("charset", "").strip()
         algorithm = data.get("algorithm", "md5").lower().strip()
@@ -124,7 +128,7 @@ def rainbow_table_tool(data=None):
         use_salt_input = input("Use salt for hashes? (y/n): ").lower().strip()
         use_salt = use_salt_input in ["y", "yes", "true", "1"]
 
-        salt_length = 8  # Default
+        salt_length = 8
         if use_salt:
             try:
                 salt_length = int(input("Enter salt length (default 8): ").strip() or "8")

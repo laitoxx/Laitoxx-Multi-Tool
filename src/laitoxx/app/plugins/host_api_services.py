@@ -1,65 +1,35 @@
-"""
-Lua Plugin Engine for Laitoxx.
-
-Uses `lupa` (LuaJIT/Lua runtime for Python) to execute Lua plugins
-inside a sandboxed environment with a rich host API.
-"""
-
 import base64
 import hashlib
 import json
 import logging
 import os
-import ssl
 import time
 import urllib.parse
 
-from requests.adapters import HTTPAdapter
-
 from laitoxx import __version__
+from laitoxx.core.settings.network_tls import apply_system_trust as apply_system_trust
 
 try:
     import truststore
 except ImportError:
     truststore = None
 
-from .lua_values import _lua_str, _lua_table_to_dict, _lua_table_to_python, _python_to_lua
+from .lua_values import _lua_str, _lua_table_to_python, _python_to_lua
 
-
-class _SystemTrustAdapter(HTTPAdapter):
-    """Use the OS certificate store while preserving normal TLS verification."""
-
-    def __init__(self, *args, **kwargs):
-        self._ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT) if truststore is not None else None
-        super().__init__(*args, **kwargs)
-
-    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
-        if self._ssl_context is not None:
-            pool_kwargs.setdefault("ssl_context", self._ssl_context)
-        return super().init_poolmanager(connections, maxsize, block=block, **pool_kwargs)
-
-    def proxy_manager_for(self, proxy, **proxy_kwargs):
-        if self._ssl_context is not None:
-            proxy_kwargs.setdefault("ssl_context", self._ssl_context)
-        return super().proxy_manager_for(proxy, **proxy_kwargs)
-
-
-def apply_system_trust(session):
-    """Mount system-trust TLS support when the optional dependency is available."""
-    if truststore is not None:
-        session.mount("https://", _SystemTrustAdapter())
-    return session
+_PROTECTED_SUFFIXES = {".lua", ".luac", ".dll", ".so", ".dylib", ".exe", ".bat", ".cmd", ".ps1", ".sh", ".py", ".pyw"}
 
 
 class ServiceHostMixin:
     def _output(self, msg):
-        """Output with bytes-safe conversion."""
+
         if isinstance(msg, bytes):
             msg = msg.decode("utf-8", errors="replace")
-        self._raw_output(str(msg))
+        accepted = self._budget.take_output(str(msg))
+        if accepted is not None:
+            self._raw_output(accepted)
 
     def log(self, message, level="info"):
-        """Write a message to the application log and plugin output."""
+
         message = _lua_str(message)
         level = _lua_str(level).lower()
         log_fn = getattr(logging, level, logging.info)
@@ -67,45 +37,12 @@ class ServiceHostMixin:
         self._output(f"[{level.upper()}] {message}")
 
     def print(self, *args):
-        """Print to plugin output (shown in UI)."""
+
         text = " ".join(_lua_str(a) for a in args)
         self._output(text)
 
-    def http_get(self, url, timeout=15, headers_table=None):
-        """Perform an HTTP GET request. Returns body string or nil+error."""
-        try:
-            headers = _lua_table_to_dict(headers_table) if headers_table else {}
-            resp = self._session.get(str(url), timeout=int(timeout), headers=headers)
-            resp.raise_for_status()
-            return resp.text
-        except Exception as e:
-            return None, str(e)
-
-    def http_post(
-        self,
-        url,
-        data=None,
-        timeout=15,
-        headers_table=None,
-        content_type="application/json",
-    ):
-        """Perform an HTTP POST request. Returns body string or nil+error."""
-        try:
-            headers = _lua_table_to_dict(headers_table) if headers_table else {}
-            headers.setdefault("Content-Type", str(content_type))
-            body = data
-            if hasattr(data, "keys"):
-                body = json.dumps(_lua_table_to_dict(data), ensure_ascii=False)
-            if isinstance(body, str):
-                body = body.encode("utf-8")
-            resp = self._session.post(str(url), data=body, timeout=int(timeout), headers=headers)
-            resp.raise_for_status()
-            return resp.text
-        except Exception as e:
-            return None, str(e)
-
     def json_decode(self, text):
-        """Parse a JSON string into a Lua table."""
+
         try:
             obj = json.loads(str(text))
             return _python_to_lua(self._lua, obj)
@@ -113,7 +50,7 @@ class ServiceHostMixin:
             return None, str(e)
 
     def json_encode(self, lua_table):
-        """Encode a Lua table into a JSON string."""
+
         try:
             obj = _lua_table_to_python(lua_table)
             return json.dumps(obj, ensure_ascii=False)
@@ -121,43 +58,53 @@ class ServiceHostMixin:
             return None, str(e)
 
     def read_file(self, path):
-        """Read a file relative to the plugin directory."""
+
         try:
-            full = self._safe_path(str(path))
+            full = self._safe_path(str(path), "read")
+            if os.path.getsize(full) > self._budget.limits.file_read_bytes:
+                raise ValueError("File exceeds the plugin read limit")
             with open(full, encoding="utf-8") as f:
                 return f.read()
         except Exception as e:
+            self._budget.check()
             return None, str(e)
 
     def write_file(self, path, content):
-        """Write a file relative to the plugin directory."""
+
         try:
-            full = self._safe_path(str(path))
+            full = self._safe_path(str(path), "write")
+            if os.path.splitext(full)[1].lower() in _PROTECTED_SUFFIXES or os.path.basename(full).lower() == "plugin.json":
+                raise PermissionError("Plugins cannot modify their own code or manifest")
+            data = str(content).encode("utf-8")
+            self._budget.take_write(full, len(data))
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, "w", encoding="utf-8") as f:
-                f.write(str(content))
+            with open(full, "wb") as f:
+                f.write(data)
             return True
         except Exception as e:
+            self._budget.check()
             return None, str(e)
 
     def file_exists(self, path):
-        """Check if a file exists (relative to plugin dir)."""
+
         try:
-            return os.path.exists(self._safe_path(str(path)))
+            return os.path.exists(self._safe_path(str(path), "read"))
         except Exception:
             return False
 
-    def _safe_path(self, path: str) -> str:
-        """Resolve *path* inside the plugin directory; raise on escape."""
-        full = os.path.normpath(os.path.join(self._plugin_dir, path))
-        if not full.startswith(os.path.normpath(self._plugin_dir)):
-            raise PermissionError(f"Path escapes plugin sandbox: {path}")
-        return full
+    def _safe_path(self, path: str, access: str) -> str:
+
+        from .packages import inside
+
+        mode = self._meta.permissions.filesystem
+        if mode == "none" or (access == "write" and mode != "write"):
+            raise PermissionError(f"Plugin manifest does not permit file {access} access")
+        return str(inside(self._plugin_dir, path))
 
     def get_config(self, key):
-        """Get a plugin-specific config value set by the user."""
+
         value = self._meta.config_values.get(str(key))
-        # Cast floats to int for fields declared as type="number" in config_schema
+
         if isinstance(value, float) and value == int(value):
             schema = self._meta.config_schema or []
             for field in schema:
@@ -166,18 +113,22 @@ class ServiceHostMixin:
         return value
 
     def get_all_config(self):
-        """Get all plugin config values as a Lua table."""
+
         return _python_to_lua(self._lua, self._meta.config_values)
 
     def hash(self, text, algorithm="sha256"):
-        """Hash a string with the given algorithm."""
+
         text = str(text).encode("utf-8")
         algorithm = str(algorithm).lower()
-        try:
-            h = hashlib.new(algorithm, text)
-            return h.hexdigest()
-        except ValueError as e:
-            return None, str(e)
+        if algorithm not in hashlib.algorithms_guaranteed or algorithm.startswith("shake_"):
+            return None, "Unsupported hash algorithm: " + algorithm
+        return hashlib.new(algorithm, text).hexdigest()
+
+    def extract_iocs(self, text):
+        from laitoxx.features.utilities.ioc_extractor import extract_entities
+
+        entities = extract_entities(_lua_str(text))
+        return _python_to_lua(self._lua, [{"kind": entity.kind, "value": entity.value} for entity in entities])
 
     def base64_encode(self, text):
         return base64.b64encode(str(text).encode("utf-8")).decode("ascii")
@@ -195,8 +146,15 @@ class ServiceHostMixin:
         return urllib.parse.unquote(str(text))
 
     def sleep(self, seconds):
-        """Sleep for N seconds (use sparingly)."""
-        time.sleep(max(0, min(float(seconds), 60)))
+
+        self._budget.check()
+        delay = max(0.0, min(float(seconds), 60.0, self._budget.remaining()))
+        cancel = self._budget.cancel_event
+        if cancel is not None:
+            cancel.wait(delay)
+        else:
+            time.sleep(delay)
+        self._budget.check()
 
     def get_tool_version(self):
         return __version__
@@ -210,7 +168,11 @@ class ServiceHostMixin:
         return self._cache.get(str(key))
 
     def cache_set(self, key, value):
-        self._cache[str(key)] = value
+        key = str(key)
+        if key not in self._cache and len(self._cache) >= self._budget.limits.cache_entries:
+            return None, "Plugin cache entry limit reached"
+        self._cache[key] = value
+        return True
 
     def cache_clear(self):
         self._cache.clear()

@@ -1,10 +1,10 @@
-import socket
 import ssl
 import time
 from urllib.parse import ParseResult, urlparse
 
 import requests
 
+from laitoxx.core.settings.network_manager import create_connection
 from laitoxx.features.utilities.shared_utils import Color
 
 try:
@@ -24,7 +24,7 @@ def _get_input_url(data) -> str:
     if data:
         return data.get("url", "").strip()
     return input(
-        f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Enter URL to inspect: {Color.RESET}"
+        f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Enter URL to inspect: {Color.RESET}"
     ).strip()
 
 
@@ -119,13 +119,7 @@ def _get_tls_host(parsed, response) -> str | None:
 
 
 def http_inspector(data=None):
-    """
-    Full HTTP/HTTPS analysis: status, all headers, redirect chain,
-    TLS certificate, response time, cookies.
 
-    GUI  -> http_inspector({"url": "https://example.com"})
-    CLI  -> http_inspector()
-    """
     url = _get_input_url(data)
     if not url:
         print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No URL provided.")
@@ -157,18 +151,18 @@ def http_inspector(data=None):
 
     print()
     print(f"{Color.DARK_RED}└" + "─" * 45)
-    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Inspection complete.")
+    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Inspection complete.")
 
 
 def _print_tls_info(host: str):
     print(f"\n{Color.DARK_RED}├─[ {Color.LIGHT_RED}TLS Certificate {Color.DARK_RED}]" + "─" * 24)
     try:
         ctx = ssl.create_default_context()
-        with socket.create_connection((host, 443), timeout=TLS_TIMEOUT) as sock:
+        with create_connection((host, 443), timeout=TLS_TIMEOUT) as sock:
             with ctx.wrap_socket(sock, server_hostname=host) as ssock:
                 cert = ssock.getpeercert()
     except Exception as e:
-        print(f"{Color.DARK_GRAY}  [{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} TLS error: {e}")
+        print(f"{Color.DARK_GRAY}  [{Color.RED}x{Color.DARK_GRAY}]{Color.RED} TLS error: {e}")
         return
 
     subject = dict(x[0] for x in cert.get("subject", []))

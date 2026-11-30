@@ -1,5 +1,3 @@
-"""Background file helpers: scan resources/background, copy files in."""
-
 from __future__ import annotations
 
 import os
@@ -11,7 +9,7 @@ SUPPORTED_EXT = {".gif", ".mp4", ".avi"}
 
 
 def list_backgrounds() -> list[tuple[str, str]]:
-    """Return [(display_name, filepath), ...] for all backgrounds in BACKGROUND_DIR."""
+
     os.makedirs(BACKGROUND_DIR, exist_ok=True)
     items = []
     seen: set[str] = set()
@@ -29,10 +27,7 @@ def list_backgrounds() -> list[tuple[str, str]]:
 
 
 def import_background(src_path: str) -> str:
-    """Copy *src_path* into the user background directory and return its path.
 
-    If a file with the same name already exists, it is overwritten.
-    """
     os.makedirs(BACKGROUND_DIR, exist_ok=True)
     fname = os.path.basename(src_path)
     dest = os.path.join(BACKGROUND_DIR, fname)

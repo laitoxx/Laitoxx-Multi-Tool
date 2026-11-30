@@ -1,11 +1,8 @@
-"""Passive subdomain discovery and optional endpoint verification."""
-
 from __future__ import annotations
 
 import hashlib
 import json
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -14,9 +11,8 @@ from urllib.parse import quote
 import requests
 
 from laitoxx.core.dns import query_dns
-from laitoxx.core.settings.network_manager import NetworkManager, get_session
+from laitoxx.core.settings.network_manager import get_session
 from laitoxx.core.settings.paths import CACHE_DIR
-from laitoxx.core.settings.tls import trusted_ssl_context
 from laitoxx.shared.execution import (
     JobControl,
     OperationCancelled,
@@ -29,7 +25,7 @@ from laitoxx.shared.execution import (
 
 @dataclass(frozen=True)
 class SubdomainDiscoveryConfig:
-    """Controls passive discovery and optional verification work."""
+
 
     resolve_dns: bool = True
     probe_http: bool = False
@@ -41,7 +37,7 @@ class SubdomainDiscoveryConfig:
 
 @dataclass
 class SubdomainRecord:
-    """One normalized subdomain with source and verification evidence."""
+
 
     hostname: str
     sources: list[str] = field(default_factory=list)
@@ -65,7 +61,7 @@ class SubdomainRecord:
 
 @dataclass
 class SubdomainDiscoveryReport:
-    """Structured result for the Domain Intelligence subdomain panel."""
+
 
     domain: str
     records: list[SubdomainRecord] = field(default_factory=list)
@@ -113,26 +109,14 @@ def _save_cache(domain: str, rows: list[dict]) -> None:
 
 
 def _fetch_crt_rows(domain: str, timeout: float) -> list[dict]:
-    started = time.monotonic()
     url = f"https://crt.sh/?q=%25.{quote(domain)}&output=json"
     headers = {"Accept": "application/json", "User-Agent": "Laitoxx-Domain-Intelligence/1.0"}
     try:
         response = get_session().get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
         data = response.json()
-    except Exception as primary_error:
-        if NetworkManager.is_active():
-            raise
-        remaining = timeout - (time.monotonic() - started)
-        if remaining <= 0:
-            raise TimeoutError("crt.sh exceeded the request time budget") from primary_error
-        request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(  # noqa: S310
-            request,
-            timeout=remaining,
-            context=trusted_ssl_context(),
-        ) as response:
-            data = json.load(response)
+    except Exception:
+        raise
     if not isinstance(data, list):
         raise ValueError("crt.sh returned an unexpected JSON document")
     return [row for row in data if isinstance(row, dict)]
@@ -228,7 +212,7 @@ def discover_subdomains(
     progress: ProgressCallback | None = None,
     control: JobControl | None = None,
 ) -> SubdomainDiscoveryReport:
-    """Discover certificate names and optionally verify their endpoints."""
+
 
     from .domain_intelligence import normalize_domain
 

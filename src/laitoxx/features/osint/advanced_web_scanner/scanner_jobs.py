@@ -76,13 +76,7 @@ class ScanJobsMixin:
         return jobs
 
     def _run_ip_domain_discovery(self, report: ScanReport, ips: list[str]):
-        """Use one quota-aware IP-to-domain provider at a time.
 
-        The providers share a discovery role, but not semantics: WhoisJSON is
-        a private reverse-WHOIS association, HackerTarget is an A-record
-        database and Botoi is a live PTR resolver.  The selected evidence type
-        remains visible on every relation.
-        """
         chain = (
             ("whoisjson", providers.whoisjson_reverse_whois),
             ("hackertarget", providers.hackertarget_reverse_ip),
@@ -126,7 +120,7 @@ class ScanJobsMixin:
                 )
 
     def _clean_ip_pivots(self, report: ScanReport, ips: list[str]) -> list[str]:
-        """Suppress shared edge expansion without hiding classification evidence."""
+
         if not self.options.clean_shared_infrastructure or not self._enrichment_enabled("scope_classifier"):
             return ips
         result = scope.classify_report(report, ips)
@@ -164,9 +158,9 @@ class ScanJobsMixin:
             return
         root_domain = urlparse(target.value).hostname if target.kind == "url" else target.value
         visited = {root_domain.casefold()}
-        # These relations can discover a concrete subdomain of the target.
-        # Co-certificate domains are intentionally excluded: sharing a
-        # certificate is evidence, but not enough to scan an unrelated domain.
+
+        # I exclude unrelated co-certificate domains from recursive scans; a shared certificate does not establish scope.
+
         allowed_relations = {"certificate_contains", "observed_with", "scanned_on"}
         frontier = [root_domain.casefold()]
         budget = self.options.max_domain_pivots
@@ -199,9 +193,8 @@ class ScanJobsMixin:
                     and relation.source.startswith("domain:")
                     and relation.target in frontier_ip_ids
                 ):
-                    # InternetDB hostnames start as a weak IP -> hostname
-                    # observation.  _verify_observed_hostnames reverses and
-                    # promotes only those still resolving to the same IP.
+
+
                     candidate = relation.source.split(":", 1)[1].casefold()
                 if not candidate:
                     continue
@@ -222,10 +215,7 @@ class ScanJobsMixin:
                     jobs.append(lambda domain=domain: providers.otx("domain", domain))
                 self._run_jobs(jobs, report)
 
-            # DNS results from recursive domains must continue through the
-            # same baseline, scope-cleaning and exposure pipeline as the root.
-            # This was previously missing, so discovered subhosts could never
-            # contribute services, CPEs or CVEs.
+
             recursive_ips = [ip for ip in self._current_dns_ips(report, set(frontier)) if ip not in enriched_ips][
                 :recursive_ip_budget
             ]

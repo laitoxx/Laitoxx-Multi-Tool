@@ -1,5 +1,3 @@
-"""Runtime lifecycle checks for shared worker and stream primitives."""
-
 from __future__ import annotations
 
 import builtins

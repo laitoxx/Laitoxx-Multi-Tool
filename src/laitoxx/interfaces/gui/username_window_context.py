@@ -1,5 +1,3 @@
-"""Support namespace for UsernameOsintWindow slices."""
-
 from .username_widget_accent_button import _AccentButton as _AccentButton
 from .username_widget_correlation_worker import _CorrelationWorker as _CorrelationWorker
 from .username_widget_ghost_button import _GhostButton as _GhostButton

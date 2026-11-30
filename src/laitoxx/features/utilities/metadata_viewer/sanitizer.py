@@ -19,18 +19,14 @@ except ImportError:
 class MetadataSanitizer:
     @staticmethod
     def sanitize(filepath: str) -> bool:
-        """
-        Wipes metadata from the file using specialized libraries.
-        Currently supports images (via pyexiv2) and media (via mutagen).
-        Returns True if successful.
-        """
+
         if not os.path.exists(filepath):
             return False
 
         ext = os.path.splitext(filepath)[1].lower()
         success = False
 
-        # Images
+
         if HAS_EXIV2 and ext in [".jpg", ".jpeg", ".png", ".tiff", ".webp"]:
             try:
                 with pyexiv2.Image(filepath) as img:
@@ -41,7 +37,7 @@ class MetadataSanitizer:
             except Exception as e:
                 logging.error(f"pyexiv2 sanitize failed for {filepath}: {e}")
 
-        # Audio / Video
+
         elif HAS_MUTAGEN and ext in [".mp3", ".flac", ".ogg", ".mp4", ".m4a"]:
             try:
                 audio = mutagen.File(filepath)

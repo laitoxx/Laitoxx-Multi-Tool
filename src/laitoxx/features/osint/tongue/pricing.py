@@ -1,5 +1,3 @@
-"""Optional fiat valuation for parsed TON movements."""
-
 from __future__ import annotations
 
 import os
@@ -14,7 +12,7 @@ from laitoxx.core.settings.network_manager import get_session
 
 
 def _enrich_movement_prices(report: dict[str, Any]) -> None:
-    """Attach approximate historical TON/USD values using one bounded request."""
+
     movements = [row for row in report.get("movements") or [] if isinstance(row, dict)]
     dated: list[tuple[dict[str, Any], int]] = []
     for row in movements:
@@ -71,7 +69,7 @@ def _enrich_movement_prices(report: dict[str, Any]) -> None:
         if not candidates:
             continue
         sampled_at, rate = min(candidates, key=lambda sample: abs(sample[0] - timestamp))
-        # Do not present a distant quote as the price at transaction time.
+
         if abs(sampled_at - timestamp) > 172_800:
             continue
         amount = float(row.get("amount_ton") or row.get("price_ton") or 0)

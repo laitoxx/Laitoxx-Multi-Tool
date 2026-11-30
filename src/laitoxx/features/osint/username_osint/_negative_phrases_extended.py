@@ -1,5 +1,3 @@
-"""Static negative profile markers."""
-
 EXTENDED_NEGATIVE_PHRASES = [
     "этот профиль не найден",
     "поиск не вернул совпадающих пользователей",

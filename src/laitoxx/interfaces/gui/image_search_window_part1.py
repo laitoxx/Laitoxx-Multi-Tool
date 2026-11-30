@@ -1,7 +1,7 @@
-"""Focused behavior slice for ImageSearchWindow."""
 # ruff: noqa: F405
 
 from .image_search_window_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class ImageSearchWindowMixin1:
@@ -16,7 +16,7 @@ class ImageSearchWindowMixin1:
         self._theme.update(td or {})
 
     def _tc(self) -> dict[str, str]:
-        """Return the active semantic color values."""
+
         td = resolved_theme(self._theme)
         return {
             "accent": td.get("accent_color", ACCENT),
@@ -48,14 +48,26 @@ class ImageSearchWindowMixin1:
         )
 
     def update_theme(self, theme_data: dict) -> None:
-        """Apply a theme update received from the main window."""
+        import re
+
+        previous = self._tc()
         self._theme = dict(DEFAULT_THEME)
         self._theme.update(theme_data)
         self._apply_style()
+        current = self._tc()
+        colors = {value: current[key] for key, value in previous.items()}
+        pattern = re.compile("|".join(re.escape(value) for value in sorted(colors, key=len, reverse=True)))
+        for widget in self.findChildren(QWidget):
+            style = widget.styleSheet()
+            if style:
+                widget.setStyleSheet(pattern.sub(lambda match: colors[match.group()], style))
         self._restyle_all()
+        workbench = getattr(self, "_geo_workbench", None)
+        if workbench is not None:
+            workbench.update_theme(self._theme)
 
     def _restyle_all(self) -> None:
-        """Reapply theme dependent styles to existing widgets."""
+
         c = self._tc()
         ac, acd, ac2 = c["accent"], c["accent_dim"], c["accent2"]
         bd = c["border"]
@@ -116,7 +128,7 @@ class ImageSearchWindowMixin1:
             for btn in self._engine_buttons.values():
                 btn.setStyleSheet(self._engine_pill_style(btn.isChecked()))
 
-        if hasattr(self, "_hashes_placeholder"):
+        if getattr(self, "_hashes_placeholder", None) is not None:
             self._hashes_placeholder.setStyleSheet(f"color: {td}; font-size: 12px; padding: 20px;")
 
         if hasattr(self, "_hash_row_widgets"):
@@ -192,7 +204,7 @@ class ImageSearchWindowMixin1:
         w = QFrame()
         w.setObjectName("PageHeader")
         w.setFixedHeight(72)
-        w.setStyleSheet(f"background: {c['bg_panel']};")
+        w.setStyleSheet(f"QFrame#PageHeader {{ background: {c['bg_panel']}; }}")
         lay = QHBoxLayout(w)
         lay.setContentsMargins(18, 8, 14, 8)
         lay.setSpacing(16)
@@ -221,6 +233,9 @@ class ImageSearchWindowMixin1:
         self._hdr_status.setStyleSheet(f"color: {c['text_dim']}; font-size: 12px;")
         lay.addWidget(self._hdr_status)
 
+        from .window_reports import image_search_report, report_button
+
+        lay.addWidget(report_button(self, lambda: image_search_report(self)))
         open_button = QPushButton(_t("is_open_file_dialog", "Open image"))
         open_button.setProperty("variant", "primary")
         open_button.clicked.connect(self._browse_file)
@@ -239,14 +254,16 @@ class ImageSearchWindowMixin1:
 
         self._tool_buttons: dict[str, QPushButton] = {}
         tools = [
-            ("fingerprint", "◎", _t("Avatar Fingerprinting", "Avatar fingerprint")),
-            ("search", "⌕", _t("is_tool_search", "Reverse search")),
-            ("editor", "✎", _t("is_tool_editor", "Editor")),
-            ("hashes", "#", _t("is_tool_hashes", "Hashes")),
-            ("forensics", "◇", _t("is_tool_forensics", "Forensics")),
+            ("fingerprint", "user", _t("Avatar Fingerprinting", "Avatar fingerprint")),
+            ("search", "search", _t("is_tool_search", "Reverse search")),
+            ("editor", "edit", _t("is_tool_editor", "Editor")),
+            ("hashes", "hash", _t("is_tool_hashes", "Hashes")),
+            ("forensics", "shield", _t("is_tool_forensics", "Forensics")),
+            ("geo", "ip-pin", _t("is_tool_geo", "Geo-verification")),
         ]
         for key, icon, tip in tools:
-            btn = QPushButton(f"{icon}   {tip}")
+            btn = QPushButton(tip)
+            set_icon(btn, icon)
             btn.setToolTip(tip)
             btn.setFixedHeight(42)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -260,7 +277,8 @@ class ImageSearchWindowMixin1:
         sep.setStyleSheet(f"background: {c['border']}; max-height: 1px; margin: 6px 4px;")
         lay.addWidget(sep)
 
-        open_btn = QPushButton(f"+   {_t('is_open_file_tooltip', 'Open image')}")
+        open_btn = QPushButton(_t("is_open_file_tooltip", "Open image"))
+        set_icon(open_btn, "folder")
         open_btn.setToolTip(_t("is_open_file_tooltip", "Open file"))
         open_btn.setFixedHeight(42)
         open_btn.setCursor(Qt.CursorShape.PointingHandCursor)

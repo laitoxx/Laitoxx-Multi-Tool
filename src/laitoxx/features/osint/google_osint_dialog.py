@@ -79,7 +79,7 @@ if IS_GUI:
                 "exposed_files": "Find exposed database/config files. Syntax: ext:(sql|db|bak|conf) intext:password",
             }
 
-            self.layout = QVBoxLayout(self)
+            self._layout = QVBoxLayout(self)
 
             engines_group = QGroupBox("Search Engines")
             engines_layout = QHBoxLayout(engines_group)
@@ -93,7 +93,7 @@ if IS_GUI:
                 engines_layout.addWidget(cb)
                 self.engine_checkboxes[engine.lower()] = cb
 
-            self.layout.addWidget(engines_group)
+            self._layout.addWidget(engines_group)
 
             preset_group = QGroupBox("OSINT Search Templates")
             preset_layout = QHBoxLayout(preset_group)
@@ -111,7 +111,7 @@ if IS_GUI:
             )
             self.preset_combo.currentTextChanged.connect(self.apply_preset)
             preset_layout.addWidget(self.preset_combo)
-            self.layout.addWidget(preset_group)
+            self._layout.addWidget(preset_group)
 
             operators_group = QGroupBox("Dork Operators")
             operators_layout = QVBoxLayout(operators_group)
@@ -125,14 +125,14 @@ if IS_GUI:
 
             row, col = 0, 0
             for op_name, description in self.operators.items():
-                # Checkbox
+
                 cb = QCheckBox(op_name)
                 cb.setToolTip(description)
                 cb.stateChanged.connect(self.toggle_operator_input)
                 self.grid_layout.addWidget(cb, row, col)
                 self.operator_checkboxes[op_name] = cb
 
-                # Input field (initially hidden)
+
                 input_field = QLineEdit()
                 input_field.setPlaceholderText(f"Enter value for {op_name}")
                 input_field.setVisible(False)
@@ -140,21 +140,21 @@ if IS_GUI:
                 self.operator_inputs[op_name] = input_field
 
                 col += 2
-                if col >= 6:  # 3 columns of operator + input
+                if col >= 6:
                     col = 0
                     row += 1
 
             scroll_area.setWidget(scroll_widget)
             scroll_area.setWidgetResizable(True)
             operators_layout.addWidget(scroll_area)
-            self.layout.addWidget(operators_group)
+            self._layout.addWidget(operators_group)
 
             query_group = QGroupBox("Search Query")
             query_layout = QVBoxLayout(query_group)
             self.base_query_input = QLineEdit()
             self.base_query_input.setPlaceholderText("Enter base search terms (optional)")
             query_layout.addWidget(self.base_query_input)
-            self.layout.addWidget(query_group)
+            self._layout.addWidget(query_group)
 
             preview_group = QGroupBox("Generated Query Preview")
             preview_layout = QVBoxLayout(preview_group)
@@ -162,7 +162,7 @@ if IS_GUI:
             self.query_preview.setMaximumHeight(60)
             self.query_preview.setReadOnly(True)
             preview_layout.addWidget(self.query_preview)
-            self.layout.addWidget(preview_group)
+            self._layout.addWidget(preview_group)
 
             button_box = QDialogButtonBox()
             self.search_button = button_box.addButton("Search", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -177,7 +177,7 @@ if IS_GUI:
             self.clear_button.clicked.connect(self.clear_all)
             self.close_button.clicked.connect(self.reject)
 
-            self.layout.addWidget(button_box)
+            self._layout.addWidget(button_box)
 
             self.base_query_input.textChanged.connect(self.update_preview)
             for cb in self.operator_checkboxes.values():
@@ -185,10 +185,18 @@ if IS_GUI:
             for input_field in self.operator_inputs.values():
                 input_field.textChanged.connect(self.update_preview)
 
+            self.update_theme(getattr(parent, "theme_data", {}))
+
+        def update_theme(self, theme_data):
+            from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
+
+            colors = resolved_theme(theme_data)
+            self.setStyleSheet(build_workspace_qss(theme_data) + f"QDialog {{ background: {colors['surface_base_color']}; }}")
+
         def update_selected_engines(self):
             self.selected_engines = [engine for engine, cb in self.engine_checkboxes.items() if cb.isChecked()]
             if not self.selected_engines:
-                self.selected_engines = ["google"]  # Ensure at least one engine
+                self.selected_engines = ["google"]
 
         def toggle_operator_input(self):
             sender = self.sender()

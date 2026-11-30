@@ -1,5 +1,3 @@
-"""Node, edge, and graph domain models."""
-
 from __future__ import annotations
 
 import json
@@ -22,12 +20,12 @@ class Node:
     node_type: str = "Custom"
     description: str = ""
     metadata: dict[str, str] = field(default_factory=dict)
-    # Mermaid display
-    mermaid_shape: str = "[]"  # e.g. "[]", "()", "(())", "{}"
-    mermaid_style: str = ""  # CSS style string
-    # Internal
+
+    mermaid_shape: str = "[]"
+    mermaid_style: str = ""
+
     id: str = field(default_factory=lambda: f"N{uuid.uuid4().hex[:6].upper()}")
-    # Temporal fields
+
     valid_from: str | None = None
     valid_to: str | None = None
 
@@ -77,12 +75,12 @@ class Edge:
     label: str = ""
     edge_type: str = "Connected"
     metadata: dict[str, str] = field(default_factory=dict)
-    # Mermaid display
-    mermaid_line: str = "-->"  # e.g. "-->", "==>", "-.->", "---"
-    mermaid_style: str = ""  # linkStyle CSS string
-    # Internal
+
+    mermaid_line: str = "-->"
+    mermaid_style: str = ""
+
     id: str = field(default_factory=lambda: f"E{uuid.uuid4().hex[:6].upper()}")
-    # Temporal fields
+
     valid_from: str | None = None
     valid_to: str | None = None
 
@@ -120,13 +118,10 @@ class Edge:
 class Graph:
     def __init__(self, name: str = "Untitled Graph", direction: str = "TD"):
         self.name = name
-        self.direction = direction  # TD / LR / RL / BT
+        self.direction = direction
         self.nodes: list[Node] = []
         self.edges: list[Edge] = []
 
-    # ------------------------------------------------------------------
-    # Node operations
-    # ------------------------------------------------------------------
 
     def add_node(self, node: Node) -> None:
         if not self.get_node(node.id):
@@ -134,18 +129,15 @@ class Graph:
 
     def remove_node(self, node_id: str) -> None:
         self.nodes = [n for n in self.nodes if n.id != node_id]
-        # Remove dangling edges
+
         self.edges = [e for e in self.edges if e.source_id != node_id and e.target_id != node_id]
 
     def get_node(self, node_id: str) -> Node | None:
         return next((n for n in self.nodes if n.id == node_id), None)
 
-    # ------------------------------------------------------------------
-    # Edge operations
-    # ------------------------------------------------------------------
 
     def add_edge(self, edge: Edge) -> bool:
-        """Returns False if source or target node doesn't exist."""
+
         if not self.get_node(edge.source_id) or not self.get_node(edge.target_id):
             return False
         self.edges.append(edge)
@@ -158,19 +150,15 @@ class Graph:
         return next((e for e in self.edges if e.id == edge_id), None)
 
     def merge_nodes(self, primary_id: str, duplicate_ids: list[str]) -> None:
-        """
-        Merge duplicate nodes into the primary node.
-        Combines descriptions, merges metadata, aggregates temporal ranges,
-        re-routes edges, and removes duplicates.
-        """
+
         primary_node = self.get_node(primary_id)
         if not primary_node:
             raise ValueError(f"Primary node with ID '{primary_id}' not found.")
 
-        # 1. Filter out duplicate IDs that don't exist or are the primary itself
+
         valid_dup_ids = [d_id for d_id in duplicate_ids if d_id != primary_id and self.get_node(d_id) is not None]
 
-        # 2. Gather descriptions, metadata, and dates
+
         descriptions = [primary_node.description] if primary_node.description else []
 
         def merge_dates(d1: str | None, d2: str | None, op_type: str) -> str | None:
@@ -188,11 +176,11 @@ class Graph:
             if not dup_node:
                 continue
 
-            # Merge description
+
             if dup_node.description and dup_node.description not in descriptions:
                 descriptions.append(dup_node.description)
 
-            # Merge metadata
+
             for k, v in dup_node.metadata.items():
                 if k not in primary_node.metadata:
                     primary_node.metadata[k] = v
@@ -206,13 +194,13 @@ class Graph:
                                 curr_list.append(item)
                         primary_node.metadata[k] = ", ".join(curr_list)
 
-            # Merge temporal bounds
+
             primary_node.valid_from = merge_dates(primary_node.valid_from, dup_node.valid_from, "min")
             primary_node.valid_to = merge_dates(primary_node.valid_to, dup_node.valid_to, "max")
 
         primary_node.description = " | ".join(descriptions)
 
-        # 3. Re-route edges and prepare for deduplication
+
         merged_node_ids = {primary_id} | set(valid_dup_ids)
         connected_edges: list[Edge] = []
         unrelated_edges: list[Edge] = []
@@ -224,14 +212,14 @@ class Graph:
                 unrelated_edges.append(edge)
 
         for edge in connected_edges:
-            # Re-route source
+
             if edge.source_id in valid_dup_ids:
                 edge.source_id = primary_id
-            # Re-route target
+
             if edge.target_id in valid_dup_ids:
                 edge.target_id = primary_id
 
-        # Avoid self-loops for connected edges only
+
         connected_edges = [edge for edge in connected_edges if edge.source_id != edge.target_id]
 
         edge_groups: dict[tuple[str, str, str, str], list[Edge]] = {}
@@ -241,11 +229,11 @@ class Graph:
                 edge_groups[key] = []
             edge_groups[key].append(edge)
 
-        # Re-build the edges list by merging duplicate groups
+
         processed_connected_edges: list[Edge] = []
         for _key, group in edge_groups.items():
             representative = group[0]
-            # Merge duplicate edges metadata and dates
+
             for other in group[1:]:
                 for k, v in other.metadata.items():
                     if k not in representative.metadata:
@@ -267,7 +255,7 @@ class Graph:
 
         self.edges = unrelated_edges + processed_connected_edges
 
-        # 4. Remove duplicate nodes
+
         self.nodes = [n for n in self.nodes if n.id not in valid_dup_ids]
 
     def to_dict(self) -> dict:

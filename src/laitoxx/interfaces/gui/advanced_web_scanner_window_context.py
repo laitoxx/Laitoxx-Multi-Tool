@@ -1,5 +1,3 @@
-"""Support API for the advanced scanner window."""
-
 from .advanced_scan_graph import _GraphView as _GraphView
 from .advanced_scan_thread import _ScanThread as _ScanThread
 from .advanced_web_scanner_support import *  # noqa: F403

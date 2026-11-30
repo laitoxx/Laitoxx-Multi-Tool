@@ -1,5 +1,3 @@
-"""Configuration models for the image-search workspace."""
-
 _ENGINE_GROUPS: list[tuple[str, list[str]]] = [
     ("is_group_general", ["Yandex", "Google Lens", "Bing"]),
     ("is_group_anime", ["SauceNao", "IQDB", "Ascii2D", "TraceMoe"]),
@@ -44,6 +42,7 @@ _HASH_ORDER = [
 ]
 
 _FORENSICS_CHECKS: list[tuple[str, str]] = [
+    ("authenticity", "is_check_authenticity"),
     ("exif", "is_check_exif"),
     ("ela", "is_check_ela"),
     ("clone", "is_check_clone"),
@@ -52,14 +51,10 @@ _FORENSICS_CHECKS: list[tuple[str, str]] = [
 ]
 
 _FORENSICS_CHECK_FALLBACKS: dict[str, str] = {
+    "is_check_authenticity": "Real photo / AI (imgsense)",
     "is_check_exif": "EXIF / Metadata",
     "is_check_ela": "ELA (Error Level Analysis)",
     "is_check_clone": "Clone Detection",
     "is_check_noise": "Noise Analysis",
     "is_check_color": "Color & White Balance",
 }
-
-
-# ---------------------------------------------------------------------------
-# Main window
-# ---------------------------------------------------------------------------

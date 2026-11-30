@@ -1,5 +1,3 @@
-"""Localized presentation for structured external-executable failures."""
-
 from __future__ import annotations
 
 from laitoxx.core.external_tools import ExternalToolError

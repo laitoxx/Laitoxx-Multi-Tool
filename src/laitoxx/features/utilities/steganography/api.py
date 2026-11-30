@@ -1,5 +1,3 @@
-"""Convenience API for configuring and encoding text."""
-
 from __future__ import annotations
 
 from PIL import Image
@@ -10,12 +8,12 @@ from .models import EncodingStrategy, StegConfig, get_channel_preset
 
 
 def encode_text(image: Image.Image, text: str, config: StegConfig, output_path: str | None = None) -> Image.Image:
-    """Encode text string into image"""
+
     return encode(image, text.encode("utf-8"), config, output_path)
 
 
 def decode_text(image: Image.Image, config: StegConfig | None = None) -> str:
-    """Decode text string from image"""
+
     data = decode(image, config)
     return data.decode("utf-8")
 
@@ -28,20 +26,7 @@ def create_config(
     bit_offset: int = 0,
     seed: int | None = None,
 ) -> StegConfig:
-    """
-    Create a StegConfig with convenient parameters.
 
-    Args:
-        channels: Channel preset name (R, G, B, A, RGB, RGBA, etc.)
-        bits: Bits per channel (1-8)
-        compress: Whether to compress data
-        strategy: Encoding strategy ('sequential', 'interleaved', 'spread', 'randomized')
-        bit_offset: Bit position offset (0 = LSB)
-        seed: Random seed for randomized strategy
-
-    Returns:
-        StegConfig instance
-    """
     strategy_map = {
         "sequential": EncodingStrategy.SEQUENTIAL,
         "interleaved": EncodingStrategy.INTERLEAVED,

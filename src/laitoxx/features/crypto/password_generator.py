@@ -1,27 +1,3 @@
-"""
-Password Generator - cryptographically secure random passwords.
-
-Options
--------
-  length        - number of characters (default 16)
-  count         - how many passwords to generate (default 1)
-  use_upper     - include uppercase letters A-Z
-  use_lower     - include lowercase letters a-z
-  use_digits    - include digits 0-9
-  use_symbols   - include symbols (!@#$%^&*...)
-  custom_chars  - if set, ONLY these characters are used (overrides use_* flags)
-  exclude_chars - characters to remove from the final pool (applied last)
-
-GUI  → password_generator_tool({
-           "length": 20, "count": 5,
-           "use_upper": True, "use_lower": True,
-           "use_digits": True, "use_symbols": False,
-           "custom_chars": "",
-           "exclude_chars": "O0lI1",
-       })
-CLI  → password_generator_tool()
-"""
-
 import secrets
 import string as _string
 
@@ -50,7 +26,7 @@ def _build_pool(use_upper, use_lower, use_digits, use_symbols, custom_chars, exc
     if exclude_chars:
         pool = "".join(c for c in pool if c not in exclude_chars)
 
-    # Deduplicate but preserve order
+
     seen = set()
     deduped = []
     for c in pool:
@@ -75,18 +51,18 @@ def password_generator_tool(data=None):
         custom_chars = data.get("custom_chars", "").strip()
         exclude_chars = data.get("exclude_chars", "").strip()
     else:
-        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Password Generator\n")
+        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Password Generator\n")
         try:
             length = int(
                 input(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
                     f" Length [{Color.WHITE}16{Color.DARK_RED}]: "
                 ).strip()
                 or 16
             )
             count = int(
                 input(
-                    f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+                    f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
                     f" Count [{Color.WHITE}1{Color.DARK_RED}]: "
                 ).strip()
                 or 1
@@ -95,7 +71,7 @@ def password_generator_tool(data=None):
             length, count = 16, 1
 
         custom_chars = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
             f" Only these chars (leave empty for presets): {Color.RESET}"
         ).strip()
 
@@ -105,7 +81,7 @@ def password_generator_tool(data=None):
             def _ask(q):
                 return (
                     input(
-                        f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+                        f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
                         f" {q} [Y/n]: {Color.RESET}"
                     )
                     .strip()
@@ -119,7 +95,7 @@ def password_generator_tool(data=None):
             use_symbols = _ask("Include symbols (!@#...)?")
 
         exclude_chars = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
             f" Exclude chars (e.g. O0lI1, leave empty for none): {Color.RESET}"
         ).strip()
 
@@ -127,13 +103,13 @@ def password_generator_tool(data=None):
 
     if not pool:
         print(
-            f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED}"
+            f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED}"
             f" Character pool is empty - check your settings."
         )
         return
 
     if length < 1:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Length must be at least 1.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Length must be at least 1.")
         return
 
     count = max(1, min(count, 100))
@@ -153,4 +129,4 @@ def password_generator_tool(data=None):
         print(f"{Color.DARK_GRAY}  {Color.WHITE}{pw}")
 
     print(f"{Color.DARK_RED}└" + "─" * 45)
-    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {count} password(s) generated.")
+    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {count} password(s) generated.")

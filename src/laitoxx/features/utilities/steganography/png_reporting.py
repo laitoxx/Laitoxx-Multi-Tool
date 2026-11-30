@@ -1,5 +1,3 @@
-"""Focused image steganalysis operations."""
-
 from __future__ import annotations
 
 import io
@@ -25,7 +23,7 @@ from .png_structure import png_analyze_idat, png_detect_appended_data, png_extra
 
 
 def png_color_histogram_analysis(data: bytes) -> dict[str, Any]:
-    """Analyze color histogram for LSB steganography indicators"""
+
     if not HAS_PIL or not HAS_NUMPY:
         return {"error": "PIL or numpy not available"}
 
@@ -43,12 +41,10 @@ def png_color_histogram_analysis(data: bytes) -> dict[str, Any]:
         for ch_idx, ch_name in enumerate(channel_names):
             channel = pixels[:, :, ch_idx].flatten()
 
-            # Calculate histogram
+
             hist, _ = np.histogram(channel, bins=256, range=(0, 256))
 
-            # Pairs of Values (PoV) analysis
-            # In natural images, adjacent histogram bins have similar counts
-            # LSB embedding creates anomalies in pairs (2k, 2k+1)
+
             pair_diffs = []
             for i in range(0, 256, 2):
                 if hist[i] + hist[i + 1] > 0:
@@ -60,7 +56,7 @@ def png_color_histogram_analysis(data: bytes) -> dict[str, Any]:
             results[ch_name] = {
                 "unique_values": int(np.sum(hist > 0)),
                 "avg_pair_difference": float(avg_pair_diff),
-                "suspicious": avg_pair_diff < 0.05,  # Very similar pairs suggest LSB
+                "suspicious": avg_pair_diff < 0.05,
             }
 
         return {
@@ -75,7 +71,7 @@ def png_color_histogram_analysis(data: bytes) -> dict[str, Any]:
 
 
 def png_visual_attack(data: bytes) -> dict[str, Any]:
-    """Generate visual attack images for bit plane analysis"""
+
     if not HAS_PIL or not HAS_NUMPY:
         return {"error": "PIL or numpy not available"}
 
@@ -87,17 +83,17 @@ def png_visual_attack(data: bytes) -> dict[str, Any]:
 
         pixels = np.array(img)
 
-        # Extract LSB planes and scale to full intensity
+
         lsb_images = {}
 
         channel_names = ["Red", "Green", "Blue"]
         for ch_idx, ch_name in enumerate(channel_names):
             if ch_idx < pixels.shape[2]:
-                # LSB plane scaled to 0 or 255
-                lsb = (pixels[:, :, ch_idx] & 1) * 255
-                lsb_images[ch_name] = lsb.tolist()  # Can be reconstructed client-side
 
-        # Combined RGB LSB
+                lsb = (pixels[:, :, ch_idx] & 1) * 255
+                lsb_images[ch_name] = lsb.tolist()
+
+
         combined = np.zeros_like(pixels)
         for ch_idx in range(min(3, pixels.shape[2])):
             combined[:, :, ch_idx] = (pixels[:, :, ch_idx] & 1) * 255
@@ -114,7 +110,7 @@ def png_visual_attack(data: bytes) -> dict[str, Any]:
 
 
 def png_steg_signature_scan(data: bytes) -> dict[str, Any]:
-    """Scan for known steganography tool signatures"""
+
     signatures = {
         b"STEG": "Stegosaurus Wrecks",
         b"openstego": "OpenStego",
@@ -141,7 +137,7 @@ def png_steg_signature_scan(data: bytes) -> dict[str, Any]:
                 }
             )
 
-    # Also check LSB extracted data
+
     lsb_result = png_extract_lsb(data, bits=1, channels="RGB")
     if lsb_result.get("raw_data"):
         lsb_data = lsb_result["raw_data"][:1000]
@@ -159,10 +155,10 @@ def png_steg_signature_scan(data: bytes) -> dict[str, Any]:
 
 
 def png_full_analysis(data: bytes) -> dict[str, Any]:
-    """Run all PNG analysis tools and compile results"""
+
     results = {"file_type": "PNG", "analyses": {}}
 
-    # Run all PNG analysis tools
+
     analyses = [
         ("chunk_parse", png_parse_chunks),
         ("text_chunks", png_extract_text_chunks),

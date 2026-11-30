@@ -1,5 +1,3 @@
-"""Theme-aware TONgue public TON investigation workspace."""
-
 from __future__ import annotations
 
 import json
@@ -22,7 +20,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QProgressBar,
-    QPushButton,
     QScrollArea,
     QSpinBox,
     QSplitter,
@@ -41,11 +38,11 @@ from laitoxx.features.osint.tongue.graph_adapter import report_to_graph
 from laitoxx.features.osint.tongue.provider.toncenter import OperationCancelled
 from laitoxx.features.osint.tongue.service import TongueOptions, run_investigation
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
-from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 
 
 def _t(key: str, fallback: str = "", **kwargs) -> str:
-    """Read a translation without eagerly formatting unresolved placeholders."""
+
     catalogs = translator.translations
     value = catalogs.get(translator.language, {}).get(key)
     if value is None:
@@ -93,7 +90,7 @@ class _TongueThread(QThread):
 
 
 class _BrandIcon(QWidget):
-    """Small, resolution-independent TON/Telegram status mark."""
+
 
     def __init__(self, mode: str = "ton", size: int = 48, parent=None):
         super().__init__(parent)
@@ -139,7 +136,7 @@ class _BrandIcon(QWidget):
             painter.drawPoint(QPointF(0, side * 0.22))
             return
 
-        # Official TON symbol geometry, drawn locally so it stays sharp at any DPI.
+
         painter.setBrush(QColor("#4DB8FF"))
         painter.drawEllipse(QPointF(0, 0), side / 2, side / 2)
         pen = QPen(QColor("white"), max(1.8, side * 0.045))
@@ -175,7 +172,6 @@ def _chevron_icon(color: str, upwards: bool) -> QIcon:
 
 
 __all__ = [
-    "GraphEditorWindow",
     "OperationCancelled",
     "Path",
     "QAbstractSpinBox",

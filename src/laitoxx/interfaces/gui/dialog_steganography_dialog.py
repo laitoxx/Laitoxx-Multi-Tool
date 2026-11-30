@@ -10,6 +10,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 from .dialog_helpers import open_file as _open_file
 
@@ -21,32 +23,28 @@ class SteganographyDialog(QDialog):
         self.setMinimumWidth(500)
         self.tool_name = tool_name
 
-        # Root layout
+
         layout = QVBoxLayout(self)
 
-        # Instructions
-        instructions = QLabel(
-            "This tool allows you to hide or extract secret messages within image files.\n\n"
-            "Select 'Hide' to embed a message, or 'Extract' to retrieve one.\n"
-            "A cover image is required for both operations."
-        )
+
+        instructions = QLabel(translator.get("stego_dialog_intro"))
         instructions.setWordWrap(True)
         layout.addWidget(instructions)
 
-        # Mode selection
+
         self.mode_combo = QComboBox()
-        self.mode_combo.addItem("Hide Message/File", "hide")
-        self.mode_combo.addItem("Extract Message/File", "extract")
+        self.mode_combo.addItem(translator.get("Hide Data"), "hide")
+        self.mode_combo.addItem(translator.get("Extract Data"), "extract")
         self.mode_combo.currentIndexChanged.connect(self._toggle_mode)
         layout.addWidget(self.mode_combo)
 
-        # Inputs layout
+
         self.form_layout = QFormLayout()
         layout.addLayout(self.form_layout)
 
-        # Image File Input
+
         self.image_input = QLineEdit()
-        self.image_input.setPlaceholderText("Path to cover image file")
+        self.image_input.setPlaceholderText(translator.get("Select cover image..."))
         browse_img_btn = QPushButton("Browse")
         browse_img_btn.clicked.connect(self._browse_image)
         img_row = QHBoxLayout()
@@ -54,14 +52,14 @@ class SteganographyDialog(QDialog):
         img_row.addWidget(browse_img_btn)
         self.form_layout.addRow("Cover Image:", img_row)
 
-        # Secret Message (Toggled)
+
         self.message_input = QTextEdit()
         self.message_input.setPlaceholderText("Enter the secret message to hide...")
         self.message_input.setMinimumHeight(100)
         self._message_label = QLabel("Secret Message:")
         self.form_layout.addRow(self._message_label, self.message_input)
 
-        # Password (Optional)
+
         self.password_input = QLineEdit()
         self.password_input.setPlaceholderText("Optional password for encryption")
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
@@ -69,11 +67,11 @@ class SteganographyDialog(QDialog):
 
         self._toggle_mode()
 
-        # Dialog control buttons
+
         layout.addWidget(_build_ok_cancel_buttons(self))
 
     def _browse_image(self):
-        # Uses the shared helper defined at the top of dialogs.py
+
         filepath = _open_file(self, "Select Cover Image", "Images (*.png *.jpg *.bmp);;All Files (*)")
         if filepath:
             self.image_input.setText(filepath)

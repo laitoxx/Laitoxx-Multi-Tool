@@ -1,5 +1,3 @@
-"""Shodan filter catalogue and conservative automatic pivot planning."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -9,8 +7,6 @@ from typing import Any
 
 from .models import ScanReport, Target
 
-# Mirrors the public Shodan filter reference. Runtime capability discovery is
-# still authoritative because plans and newly introduced filters can differ.
 OFFICIAL_FILTER_GROUPS: dict[str, frozenset[str]] = {
     "general": frozenset(
         {
@@ -123,7 +119,7 @@ _UNQUOTED_RE = re.compile(r"^(?:-?\d+(?:\.\d+)?|true|false|AS\d+|[0-9a-f:.]+/\d+
 
 
 def filter_term(name: str, value: Any) -> str:
-    """Build one filter term without allowing user-controlled query syntax."""
+
     if name not in ALL_KNOWN_FILTERS:
         raise ValueError(f"Unknown Shodan filter: {name}")
     text = str(value).strip()
@@ -163,7 +159,7 @@ def _metadata_scalars(value: Any, prefix: str = ""):
 
 
 def contextual_pivots(report: ScanReport, target: Target, limit: int = 8) -> list[ShodanPivotPlan]:
-    """Create evidence-driven pivots, ordered by attribution strength."""
+
     plans: list[ShodanPivotPlan] = []
     seen: set[tuple[str, str, str]] = set()
 

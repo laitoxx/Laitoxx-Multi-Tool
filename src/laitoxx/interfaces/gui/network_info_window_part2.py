@@ -1,144 +1,70 @@
-"""Focused behavior slice for NetworkInfoWindow."""
 # ruff: noqa: F405
 
+from PyQt6 import sip
+
 from .network_info_window_context import *  # noqa: F403
+from .worker_task import WorkerTask
 
 
 class NetworkInfoWindowMixin2:
     def _fetch_osint_data_bg(self):
+        self._osint_cancel.set()
+        self._osint_cancel = cancel = threading.Event()
+        lat, lon, mode = self.lat, self.lon, self.mode
+        wloc_data = list(getattr(self, "wloc_data", []))
+
         def worker():
-            import requests
-
-            tz_id = getattr(self, "timezone_id", "UTC")
-
-            data = {
-                "tz_id": tz_id,
-                "weather": "N/A",
-                "curr": "N/A",
-                "lang": "N/A",
-                "phone": "N/A",
-                "is_day": False,
-            }
-
-            try:
-                r = requests.get(
-                    f"https://api.open-meteo.com/v1/forecast?latitude={self.lat}&longitude={self.lon}&current_weather=true&daily=sunrise,sunset&timezone=auto",
-                    timeout=5,
-                ).json()
-                cw = r.get("current_weather", {})
-                data["weather"] = f"{cw.get('temperature', '?')}°C, Wind: {cw.get('windspeed', '?')}km/h"
-                daily = r.get("daily", {})
-                if daily and daily.get("sunrise") and daily.get("sunset"):
-                    cTime = cw.get("time")
-                    data["is_day"] = cTime >= daily["sunrise"][0] and cTime <= daily["sunset"][0]
-            except Exception:
-                pass
-
-            target_ip = getattr(self, "resolved_ip", "")
-            if target_ip:
+            data = {"generation": cancel, "wloc_data": wloc_data}
+            if mode == "ip" and lat and lon:
+                data["wloc_data"] = self._nearby_wifi(lat, lon, cancel) or wloc_data
+            if not cancel.is_set():
                 try:
-                    resp = requests.get(f"https://api.ipapi.is/?q={target_ip}", timeout=5)
-                    r = resp.json() if resp.ok else {}
-                    if not isinstance(r, dict):
-                        r = {}
-                    loc = r.get("location", {})
-                    if not isinstance(loc, dict):
-                        loc = {}
-
-                    if loc.get("currency_code"):
-                        data["curr"] = loc.get("currency_code")
-
-                    if loc.get("calling_code"):
-                        data["phone"] = f"+{loc.get('calling_code').replace('+', '')}"
-                except Exception:
+                    self.osint_data_ready.emit(data)
+                except RuntimeError:
                     pass
 
-            # Fetch Geo Data using osmnx
-            try:
-                import json
-
-                import osmnx as ox
-
-                tags = {
-                    "building": True,
-                    "amenity": True,
-                    "leisure": True,
-                }
-                gdf = ox.features_from_point((self.lat, self.lon), tags=tags, dist=200)
-                if not gdf.empty:
-                    # Drop columns that have complex types
-                    for col in gdf.columns:
-                        if col == "geometry":
-                            continue
-                        gdf[col] = gdf[col].apply(lambda x: str(x) if isinstance(x, (list, dict)) else x)
-                    data["geojson"] = json.loads(gdf.to_json())
-            except Exception as e:
-                import logging
-
-                logging.warning(f"OSMNX error: {e}")
-                data["osmnx_error"] = str(e)
-
-            # Freifunk OpenWiFiMap bridge to Apple WPS (for IP mode)
-            if self.mode == "ip" and getattr(self, "lat", 0) != 0 and getattr(self, "lon", 0) != 0:
-                try:
-                    min_lon, min_lat = self.lon - 0.005, self.lat - 0.005
-                    max_lon, max_lat = self.lon + 0.005, self.lat + 0.005
-                    bbox = f"{min_lon},{min_lat},{max_lon},{max_lat}"
-                    r = requests.get(
-                        f"https://api.openwifimap.net/view_nodes_spatial?bbox={bbox}",
-                        timeout=5,
-                    )
-                    if r.status_code == 200:
-                        rows = r.json().get("rows", [])
-                        bssid_pool = []
-                        for row in rows:
-                            node_id = row.get("id", "")
-                            clean_id = node_id.lower().replace(":", "").strip()
-                            if len(clean_id) == 12:
-                                try:
-                                    base_int = int(clean_id, 16)
-                                    for offset in [-1, 0, 1, 2, 3, 4]:
-                                        mutated_int = base_int + offset
-                                        hex_str = f"{mutated_int:012x}"
-                                        mac = ":".join(hex_str[i : i + 2] for i in range(0, 12, 2))
-                                        bssid_pool.append(mac)
-                                except ValueError:
-                                    pass
-
-                        if bssid_pool:
-                            import os
-
-                            import urllib3
-
-                            from laitoxx.features.network.mac_lookup import (
-                                query_apple_wloc,
-                            )
-
-                            urllib3.disable_warnings()
-                            os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
-
-                            wloc_accumulated = []
-                            # query first 10 candidates to avoid spamming
-                            for bssid in bssid_pool[:10]:
-                                locs = query_apple_wloc(bssid)
-                                if locs and len(locs) > 1:
-                                    # Found a hit!
-                                    for k, v in locs.items():
-                                        wloc_accumulated.append({"mac": k, "lat": v[0], "lon": v[1]})
-                                    break  # We got the massive response, stop polling
-
-                            if wloc_accumulated:
-                                self.wloc_data = wloc_accumulated
-                except Exception as e:
-                    import logging
-
-                    logging.warning(f"Freifunk Apple bridge error: {e}")
-
-            self.osint_data_ready.emit(data)
-
-        import threading
-
         threading.Thread(target=worker, daemon=True).start()
+
+    @staticmethod
+    def _nearby_wifi(lat, lon, cancel):
+        import requests
+
+        try:
+            bbox = f"{lon - 0.005},{lat - 0.005},{lon + 0.005},{lat + 0.005}"
+            response = requests.get(f"https://api.openwifimap.net/view_nodes_spatial?bbox={bbox}", timeout=5)
+            if response.status_code != 200:
+                return []
+            pool = []
+            for row in response.json().get("rows", []):
+                clean = str(row.get("id", "")).lower().replace(":", "").strip()
+                if len(clean) != 12:
+                    continue
+                try:
+                    base = int(clean, 16)
+                except ValueError:
+                    continue
+                for offset in (-1, 0, 1, 2, 3, 4):
+                    value = f"{base + offset:012x}"
+                    pool.append(":".join(value[i : i + 2] for i in range(0, 12, 2)))
+            if not pool:
+                return []
+            import os
+
+            import urllib3
+
+            from laitoxx.features.network.mac_lookup import query_apple_wloc
+
+            urllib3.disable_warnings()
+            os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
+            for bssid in pool[:10]:
+                if cancel.is_set():
+                    return []
+                locations = query_apple_wloc(bssid)
+                if locations and len(locations) > 1:
+                    return [{"mac": key, "lat": value[0], "lon": value[1]} for key, value in locations.items()]
+        except Exception as error:
+            logging.warning("Wi-Fi neighbourhood lookup failed: %s", error)
+        return []
 
     def run_search(self):
         target = self.input_field.text().strip()
@@ -146,18 +72,17 @@ class NetworkInfoWindowMixin2:
             return
 
         self.progress_bar.setVisible(True)
+        self._raw_output = ""
+        self._report_target = target
         self.console_output.clear()
         self.console_output.append(f"Starting analysis for {target}...\n")
         self.search_btn.setEnabled(False)
         self._load_empty_map(marker_text=f"Locating {target}...")
 
-        # Stop previous worker if running
-        if self._worker_thread:
-            stop_and_detach_thread(self._worker_thread, self._worker)
-            self._worker_thread = None
-            self._worker = None
 
-        # Import dynamically to avoid circular imports
+        self._cancel_background()
+        self._closed = False
+
         if self.mode == "ip":
             from laitoxx.features.network.ip_info import get_ip
 
@@ -171,25 +96,75 @@ class NetworkInfoWindowMixin2:
         else:
             from laitoxx.features.web_audit.domain_intelligence import domain_intelligence
 
-            func = domain_intelligence
+            self._domain_report = None
+            self.copy_report_btn.setEnabled(False)
+            self.export_report_btn.setEnabled(False)
+            self.overview.show_loading(target)
+            self.tabs.setCurrentWidget(self.overview_tab)
+            signal = self.domain_report_ready
+
+            def func(value=None):
+                report = domain_intelligence(value)
+                try:
+                    signal.emit(report)
+                except RuntimeError:
+                    pass
+                return report
+
             input_data = target
 
         self._worker = Worker(func, input_data)
-        self._worker_thread = QThread()
-        self._worker.moveToThread(self._worker_thread)
+        self._search_task = WorkerTask(
+            self, self._worker, result=self._on_search_finished,
+            error=self._on_search_error, update=self._handle_output,
+        )
+        self._worker_thread = self._search_task.thread
 
-        self._worker_thread.started.connect(self._worker.run)
-        self._worker.finished.connect(self._worker_thread.quit)
-        self._worker.finished.connect(self._worker.deleteLater)
-        self._worker_thread.finished.connect(self._worker_thread.deleteLater)
-        self._worker.finished.connect(self._on_search_finished)
-        self._worker.update.connect(self._handle_output)
-        self._worker.error.connect(lambda e: self.console_output.append(f"\n[ERROR] {e}"))
+    def _on_search_error(self, message):
+        self.console_output.append(f"\n[ERROR] {message}")
+        if self.overview is not None:
+            self.overview.show_placeholder(f"[ERROR] {message}")
 
-        self._worker_thread.start()
+    def _on_domain_report(self, report):
+        if self._closed or self.overview is None:
+            return
+        self._domain_report = report
+        self.overview.show_report(report)
+        self.console_output.setPlainText(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+        self.copy_report_btn.setEnabled(True)
+        self.export_report_btn.setEnabled(True)
+
+    def _copy_domain_report(self):
+        if self._domain_report is None:
+            return
+        from PyQt6.QtWidgets import QApplication
+
+        QApplication.clipboard().setText(json.dumps(self._domain_report, ensure_ascii=False, indent=2, default=str))
+
+    def _export_domain_report(self):
+        if self._domain_report is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            translator.get("di_export"),
+            f"{self._domain_report.get('domain', 'domain')}_intelligence.json",
+            "JSON (*.json)",
+        )
+        if path:
+            from laitoxx.shared.report_export import write_json_report
+
+            write_json_report(path, self._domain_report)
+
+    def _cancel_background(self, *_):
+        self._closed = True
+        self._osint_cancel.set()
+        self._stop_subdomain_discovery()
+        if self._search_task is not None and not sip.isdeleted(self._search_task):
+            self._search_task.cancel()
+        self._search_task = self._worker_thread = self._worker = None
 
     def closeEvent(self, event):
-        self._stop_subdomain_discovery()
-        if self._worker_thread:
-            stop_and_detach_thread(self._worker_thread, self._worker)
+        self._cancel_background()
+        if self.location is not None:
+            self.location.stop()
         super().closeEvent(event)

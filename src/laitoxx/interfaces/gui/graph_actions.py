@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -12,7 +11,6 @@ from PyQt6.QtWidgets import (
     QFrame,
     QLabel,
     QLineEdit,
-    QListWidget,
     QListWidgetItem,
     QVBoxLayout,
 )
@@ -33,17 +31,9 @@ def _vsep() -> QFrame:
     return sep
 
 
-# ===========================================================================
-# Main Graph Editor Window
-# ===========================================================================
-
-# ===========================================================================
-# Node type → suggested built-in actions
-# ===========================================================================
-
 _NODE_TYPE_ACTIONS: dict[str, list[tuple[str, str]]] = {
-    # node_type → [(action_key, tool_registry_name), ...]
-    "Phone": [],
+
+    "Phone": [("ge_act_phone_osint", "Phone OSINT")],
     "Email": [("ge_act_email_osint", "Email OSINT")],
     "IP": [("ge_act_check_ip", "Check IP")],
     "Website": [
@@ -57,13 +47,14 @@ _NODE_TYPE_ACTIONS: dict[str, list[tuple[str, str]]] = {
 }
 
 
-# ===========================================================================
-# Node Action Dialog
-# ===========================================================================
+from .animated_icon_list import AnimatedIconList as QListWidget
+from .animated_icon_list import set_item_icon
+from .tool_icon_catalog import tool_icon
+from .vector_icons import icon
 
 
 class NodeActionDialog(QDialog):
-    """Dialog to choose and run an action on a node's value."""
+
 
     def __init__(
         self,
@@ -77,13 +68,13 @@ class NodeActionDialog(QDialog):
         self.setMinimumWidth(440)
         self.setStyleSheet(_dialog_ss())
         self._node = node
-        self._selected_action = None  # (type, key)  type='builtin'|'plugin'
+        self._selected_action = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        # Header
+
         hdr = QLabel(_t("ge_act_dialog_title"))
         hdr.setStyleSheet(
             f"font-size: 16px; font-weight: 700; color: {_ACCENT};"
@@ -91,7 +82,7 @@ class NodeActionDialog(QDialog):
         )
         layout.addWidget(hdr)
 
-        # Node info
+
         info_frame = QFrame()
         info_frame.setStyleSheet(
             f"background: rgba(192,132,252,0.06); border: 1px solid {_BORDER}; border-radius: 8px; padding: 8px;"
@@ -108,7 +99,7 @@ class NodeActionDialog(QDialog):
             label_lbl.setStyleSheet(f"color: {_TEXT_PRI}; font-size: 13px; font-weight: 600; border: none;")
             info_layout.addWidget(label_lbl)
 
-            # Show the "value" - use description (which often contains the actual data)
+
             val = self._extract_value(node)
             self._value = val
             val_lbl = QLabel(f"{_t('ge_act_value')}: {val}")
@@ -116,14 +107,14 @@ class NodeActionDialog(QDialog):
             val_lbl.setWordWrap(True)
             info_layout.addWidget(val_lbl)
 
-            # Editable value field
+
             self._value_edit = QLineEdit(val)
             self._value_edit.setPlaceholderText(_t("ge_act_value_placeholder"))
             info_layout.addWidget(self._value_edit)
 
         layout.addWidget(info_frame)
 
-        # Actions list
+
         actions_lbl = QLabel(_t("ge_act_choose"))
         actions_lbl.setStyleSheet(f"color: {_TEXT_SEC}; font-size: 11px; font-weight: 600; margin-top: 6px;")
         layout.addWidget(actions_lbl)
@@ -151,31 +142,33 @@ class NodeActionDialog(QDialog):
         self._actions_list.setMinimumHeight(140)
         self._actions_list.itemDoubleClicked.connect(self.accept)
 
-        # Populate with builtin actions
+
         if builtin_actions:
             for trans_key, tool_name in builtin_actions:
-                item = QListWidgetItem(f"⚙  {_t(trans_key)}")
+                item = QListWidgetItem(icon("settings"), _t(trans_key))
+                set_item_icon(item, tool_icon(tool_name, "code"))
                 item.setData(Qt.ItemDataRole.UserRole, ("builtin", tool_name))
                 item.setToolTip(tool_name)
                 self._actions_list.addItem(item)
 
-        # Separator if both
+
         if builtin_actions and lua_plugins:
             sep = QListWidgetItem(f"── {_t('ge_act_plugins')} ──")
             sep.setFlags(Qt.ItemFlag.NoItemFlags)
             self._actions_list.addItem(sep)
 
-        # Populate with Lua plugins (type = "search")
+
         if lua_plugins:
             for plugin_meta in lua_plugins:
-                item = QListWidgetItem(f"🔌  {plugin_meta.name}")
+                item = QListWidgetItem(icon("plugin"), plugin_meta.name)
+                set_item_icon(item, tool_icon(plugin_meta.name))
                 item.setData(Qt.ItemDataRole.UserRole, ("plugin", plugin_meta))
                 item.setToolTip(plugin_meta.description)
                 self._actions_list.addItem(item)
 
         layout.addWidget(self._actions_list)
 
-        # Buttons
+
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         btns.button(QDialogButtonBox.StandardButton.Ok).setText(_t("ge_act_run"))
         btns.accepted.connect(self.accept)
@@ -183,12 +176,12 @@ class NodeActionDialog(QDialog):
         layout.addWidget(btns)
 
     def _extract_value(self, node: Node) -> str:
-        """Extract the most useful value from a node for passing to a tool."""
+
         desc = node.description.strip()
-        # If description has meaningful data (not just a source label), use first line
+
         if desc:
             lines = [ln.strip() for ln in desc.split("\n") if ln.strip()]
-            # Skip lines that look like labels ("key: value" → take value)
+
             for line in lines:
                 if ": " in line:
                     return line.split(": ", 1)[1]
@@ -196,7 +189,7 @@ class NodeActionDialog(QDialog):
         return node.label
 
     def get_result(self) -> tuple | None:
-        """Returns (action_type, action_data, value) or None."""
+
         item = self._actions_list.currentItem()
         if not item:
             return None

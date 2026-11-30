@@ -1,145 +1,105 @@
-"""Pure wallet transaction classification and movement parsing."""
-
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from ..domain.constants import SERVICE_KEYWORDS
+from laitoxx.shared.identifiers import ton_address
+
 from ..domain.models import Movement
-from ..domain.primitives import (
-    extract_comment,
-    flatten_text,
-    is_numeric_memo,
-    safe_int,
-    stable_id,
-    ton_amount,
-    ts_to_iso,
-    tx_succeeded,
-)
+from ..domain.primitives import extract_comment, is_numeric_memo, safe_int, stable_id, ts_to_iso, tx_succeeded
 
 
 class WalletAnalysisMixin:
-    def classify_counterparty(
-        self,
-        address: str,
-        comment: str,
-        address_book: Mapping[str, Any],
-    ) -> tuple[str, float, list[str]]:
-        evidence: list[str] = []
+    def classify_counterparty(self, address, comment, address_book):
         known = self.known_labels.get(address)
-        if known:
-            if isinstance(known, str):
-                return known, 1.0, ["local verified label"]
-            if isinstance(known, Mapping):
-                return (
-                    str(known.get("label") or known.get("name") or "known service"),
-                    float(known.get("confidence", 1.0)),
-                    [str(x) for x in known.get("evidence", ["local label database"])],
-                )
+        if isinstance(known, str):
+            return known, 0.6, ["Investigator supplied label; not independently verified"]
+        if isinstance(known, Mapping):
+            try:
+                confidence = min(0.95, max(0, float(known.get("confidence", 0.6))))
+            except (ValueError, TypeError):
+                confidence = 0.6
+            evidence = known.get("evidence") or ["Investigator supplied label"]
+            return (
+                str(known.get("label") or known.get("name") or "local label"),
+                confidence,
+                [str(v) for v in (evidence if isinstance(evidence, list) else [evidence])],
+            )
+        info = address_book.get(address) or {}
 
-        info = address_book.get(address) if isinstance(address_book, Mapping) else None
-        info_text = flatten_text(info).lower()
-        if info_text:
-            evidence.append(f"TON Center address book: {flatten_text(info)[:180]}")
-            if any(word in info_text for word in SERVICE_KEYWORDS):
-                return "publicly labeled custodial/service address", 0.95, evidence
-
+        names = [str(info.get(k) or "") for k in ("name", "label")] if isinstance(info, Mapping) else []
+        if any(re.search(r"\b(exchange|custodial)\b", name, re.I) for name in names):
+            return "public service label candidate", 0.5, ["TON Center named label: " + "; ".join(names)]
         if is_numeric_memo(comment):
-            evidence.append("numeric memo/tag (weak custodial indicator)")
-            return "possible custodial deposit", 0.35, evidence
-
-        return "unclassified counterparty", 0.10, evidence
+            return "possible memo-based deposit", 0.25, ["Numeric memo; not sufficient to identify a service"]
+        return "unclassified counterparty", 0.1, []
 
     def parse_movements(
-        self,
-        seed: str,
-        transactions: Iterable[dict[str, Any]],
-        address_book: Mapping[str, Any],
+        self, seed: str, transactions: Iterable[dict[str, Any]], address_book: Mapping[str, Any]
     ) -> list[Movement]:
-        movements: list[Movement] = []
-        seen: set[str] = set()
-
+        seed = ton_address(seed)
+        if not seed:
+            return []
+        book = {ton_address(k): v for k, v in address_book.items() if ton_address(k)}
+        movements, seen = [], set()
         for tx in transactions:
-            tx_hash = str(tx.get("hash") or "")
-            tx_lt = safe_int(tx.get("lt"))
-            trace_id = tx.get("trace_id")
+            tx_hash, tx_lt = str(tx.get("hash") or ""), safe_int(tx.get("lt"))
             success = tx_succeeded(tx)
-            tx_time = ts_to_iso(tx.get("now"))
+            messages = [("in", tx.get("in_msg"))]
+            messages.extend(("out", msg) for msg in (tx.get("out_msgs") or []))
+            for direction, msg in messages:
+                if not isinstance(msg, Mapping):
+                    continue
+                source, destination = ton_address(msg.get("source") or ""), ton_address(msg.get("destination") or "")
+                if not source or not destination:
+                    continue
+                if (destination if direction == "in" else source) != seed:
+                    continue
+                amount = safe_int(msg.get("value"))
+                comment = extract_comment(msg)
+                if amount < 0 or not (amount or comment or msg.get("opcode") is not None):
+                    continue
+                cp = source if direction == "in" else destination
+                classification, confidence, evidence = self.classify_counterparty(cp, comment, book)
+                msg_hash = str(msg.get("hash") or "") or None
+                created_lt = safe_int(msg.get("created_lt"))
 
-            in_msg = tx.get("in_msg") or {}
-            if isinstance(in_msg, Mapping):
-                src = str(in_msg.get("source") or "")
-                dst = str(in_msg.get("destination") or seed)
-                value = ton_amount(in_msg.get("value"))
-                comment = extract_comment(in_msg)
-                msg_hash = str(in_msg.get("hash") or "") or None
-                if src and (value > 0 or comment or in_msg.get("opcode") is not None):
-                    classification, confidence, evidence = self.classify_counterparty(src, comment, address_book)
-                    key = stable_id(tx_hash, msg_hash, "in", src, dst, in_msg.get("created_lt"))
-                    if key not in seen:
-                        seen.add(key)
-                        movements.append(
-                            Movement(
-                                movement_id=key,
-                                direction="in",
-                                source=src,
-                                destination=dst,
-                                amount_ton=value,
-                                created_at=ts_to_iso(in_msg.get("created_at")) or tx_time,
-                                tx_hash=tx_hash,
-                                tx_lt=tx_lt,
-                                trace_id=str(trace_id) if trace_id else None,
-                                message_hash=msg_hash,
-                                opcode=in_msg.get("opcode") if isinstance(in_msg.get("opcode"), int) else None,
-                                decoded_opcode=str(in_msg.get("decoded_opcode"))
-                                if in_msg.get("decoded_opcode")
-                                else None,
-                                comment=comment,
-                                success=success,
-                                classification=classification,
-                                confidence=confidence,
-                                evidence=evidence,
-                            )
-                        )
-
-            out_msgs = tx.get("out_msgs") or []
-            if isinstance(out_msgs, list):
-                for msg in out_msgs:
-                    if not isinstance(msg, Mapping):
-                        continue
-                    src = str(msg.get("source") or seed)
-                    dst = str(msg.get("destination") or "")
-                    value = ton_amount(msg.get("value"))
-                    comment = extract_comment(msg)
-                    msg_hash = str(msg.get("hash") or "") or None
-                    if not dst or not (value > 0 or comment or msg.get("opcode") is not None):
-                        continue
-                    classification, confidence, evidence = self.classify_counterparty(dst, comment, address_book)
-                    key = stable_id(tx_hash, msg_hash, "out", src, dst, msg.get("created_lt"))
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    movements.append(
-                        Movement(
-                            movement_id=key,
-                            direction="out",
-                            source=src,
-                            destination=dst,
-                            amount_ton=value,
-                            created_at=ts_to_iso(msg.get("created_at")) or tx_time,
-                            tx_hash=tx_hash,
-                            tx_lt=tx_lt,
-                            trace_id=str(trace_id) if trace_id else None,
-                            message_hash=msg_hash,
-                            opcode=msg.get("opcode") if isinstance(msg.get("opcode"), int) else None,
-                            decoded_opcode=str(msg.get("decoded_opcode")) if msg.get("decoded_opcode") else None,
-                            comment=comment,
-                            success=success,
-                            classification=classification,
-                            confidence=confidence,
-                            evidence=evidence,
-                        )
+                key = (
+                    stable_id("message", msg_hash)
+                    if msg_hash
+                    else stable_id("message_fields", source, destination, created_lt or tx_hash, amount, comment)
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                bounced = msg.get("bounced") in (True, "true", 1)
+                if bounced:
+                    evidence.append("Bounced return message; excluded from service flow paths")
+                if not success:
+                    evidence.append("Transaction execution failed; delivery is not confirmed by this observation")
+                movements.append(
+                    Movement(
+                        movement_id=key,
+                        direction=direction,
+                        source=source,
+                        destination=destination,
+                        amount_ton=amount / 1_000_000_000,
+                        amount_nano=str(amount),
+                        created_at=ts_to_iso(msg.get("created_at")) or ts_to_iso(tx.get("now")),
+                        tx_hash=tx_hash,
+                        tx_lt=tx_lt,
+                        trace_id=str(tx["trace_id"]) if tx.get("trace_id") else None,
+                        message_hash=msg_hash,
+                        opcode=msg.get("opcode") if isinstance(msg.get("opcode"), int) else None,
+                        decoded_opcode=str(msg.get("decoded_opcode") or "") or None,
+                        comment=comment,
+                        success=success,
+                        classification=classification,
+                        confidence=confidence,
+                        evidence=evidence,
+                        bounced=bounced,
+                        message_created_lt=created_lt,
                     )
-
+                )
         return movements

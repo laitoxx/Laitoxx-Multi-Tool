@@ -1,5 +1,3 @@
-"""Text casing and line operations."""
-
 from __future__ import annotations
 
 import re

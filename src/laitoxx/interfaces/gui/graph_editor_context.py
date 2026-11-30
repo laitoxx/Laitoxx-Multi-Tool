@@ -1,4 +1,3 @@
-"""Focused GraphEditorWindow responsibility mixin."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -17,6 +16,11 @@ from laitoxx.shared.graph.model import (
 )
 
 from .graph_ui_style import *  # noqa: F403
+from .vector_icons import icon, split_icon_text
+
+
+def _action(menu, text, name):
+    return menu.addAction(icon(name), split_icon_text(text)[1])
 
 
 class GraphEditorContextMixin:
@@ -35,13 +39,13 @@ class GraphEditorContextMixin:
 
         menu = QMenu(self)
 
-        edit_act = menu.addAction(_t("ge_ctx_edit"))
-        clone_act = menu.addAction(_t("ge_ctx_clone"))
+        edit_act = _action(menu, _t("ge_ctx_edit"), "edit")
+        clone_act = _action(menu, _t("ge_ctx_clone"), "copy")
         menu.addSeparator()
-        run_act = menu.addAction(_t("ge_ctx_run_action"))
-        copy_act = menu.addAction(_t("ge_ctx_copy_value"))
+        run_act = _action(menu, _t("ge_ctx_run_action"), "play")
+        copy_act = _action(menu, _t("ge_ctx_copy_value"), "clipboard")
         menu.addSeparator()
-        del_act = menu.addAction(_t("ge_ctx_delete"))
+        del_act = _action(menu, _t("ge_ctx_delete"), "trash")
 
         action = menu.exec(global_pos)
         if action == edit_act:
@@ -60,10 +64,10 @@ class GraphEditorContextMixin:
         from PyQt6.QtWidgets import QMenu
 
         menu = QMenu(self)
-        add_node = menu.addAction(_t("ge_add_node"))
-        add_edge = menu.addAction(_t("ge_add_edge"))
+        add_node = _action(menu, _t("ge_add_node"), "plus")
+        add_edge = _action(menu, _t("ge_add_edge"), "graph")
         menu.addSeparator()
-        export_act = menu.addAction(_t("ge_export"))
+        export_act = _action(menu, _t("ge_export"), "external")
         action = menu.exec(global_pos)
         if action == add_node:
             self._add_node()
@@ -100,9 +104,9 @@ class GraphEditorContextMixin:
         from PyQt6.QtWidgets import QMenu
 
         menu = QMenu(self)
-        edit_act = menu.addAction(_t("ge_ctx_edit"))
+        edit_act = _action(menu, _t("ge_ctx_edit"), "edit")
         menu.addSeparator()
-        del_act = menu.addAction(_t("ge_ctx_delete"))
+        del_act = _action(menu, _t("ge_ctx_delete"), "trash")
         action = menu.exec(global_pos)
         if action == edit_act:
             self._edit_edge_by_id(edge.id)
@@ -120,9 +124,6 @@ class GraphEditorContextMixin:
             return
         self._show_edge_context_menu(edge, self._edges_list.mapToGlobal(pos))
 
-    # ------------------------------------------------------------------
-    # Edit existing items
-    # ------------------------------------------------------------------
 
     def _edit_node_by_id(self, node_id: str):
         node = self._graph.get_node(node_id)
@@ -165,17 +166,14 @@ class GraphEditorContextMixin:
         self._refresh_all()
         self._set_status(_t("ge_node_cloned", label=new_node.label))
 
-    # ------------------------------------------------------------------
-    # Node actions
-    # ------------------------------------------------------------------
 
     def _run_action_on_node(self, node: Node):
-        """Open the action dialog for the given node."""
+
         if not node:
             return
-        # Get builtin actions for this node type
+
         builtin_actions = _NODE_TYPE_ACTIONS.get(node.node_type, [])
-        # Always add Database search as universal option
+
         universal = [
             ("ge_act_db_search", "Database search"),
         ]
@@ -184,7 +182,7 @@ class GraphEditorContextMixin:
             if u not in all_builtin:
                 all_builtin.append(u)
 
-        # Filter lua plugins - only "search" type
+
         search_plugins = [p for p in self._lua_plugins if p.enabled and p.plugin_type == "search"]
 
         dlg = NodeActionDialog(
@@ -200,13 +198,13 @@ class GraphEditorContextMixin:
                 self.run_action_requested.emit(action_type, action_data, value)
 
     def _copy_node_value(self, node: Node):
-        """Copy node's primary value to clipboard."""
+
         from PyQt6.QtWidgets import QApplication
 
         if not node:
             return
         desc = node.description.strip()
-        # Extract the most useful value
+
         value = node.label
         if desc:
             lines = [ln.strip() for ln in desc.split("\n") if ln.strip()]
@@ -222,9 +220,6 @@ class GraphEditorContextMixin:
             clipboard.setText(value)
         self._set_status(_t("ge_value_copied", value=value[:40]))
 
-    # ------------------------------------------------------------------
-    # Selection
-    # ------------------------------------------------------------------
 
     def _select_node_by_id(self, node_id: str):
         self._nodes_list.blockSignals(True)

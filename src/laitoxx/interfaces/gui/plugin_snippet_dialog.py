@@ -1,8 +1,3 @@
-"""
-Lua Plugin Builder - code editor with syntax highlighting, code snippets,
-syntax checking, and OS-dependent template generation.
-"""
-
 from PyQt6.QtGui import (
     QFont,
 )
@@ -18,14 +13,11 @@ from PyQt6.QtWidgets import (
 
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 
-# ============================================================================
-# Lua Syntax Highlighter
-# ============================================================================
 from .plugin_snippets import CODE_SNIPPETS
 
 
 class SnippetInsertDialog(QDialog):
-    """Dialog to configure and insert a code snippet."""
+
 
     def __init__(self, parent, snippet_key: str):
         super().__init__(parent)
@@ -51,7 +43,7 @@ class SnippetInsertDialog(QDialog):
                 self._field_widgets[field["key"]] = w
             layout.addLayout(form)
 
-        # Preview
+
         self.preview = QTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setFont(QFont("Consolas", 10))
@@ -63,7 +55,7 @@ class SnippetInsertDialog(QDialog):
         layout.addWidget(QLabel("Preview:"))
         layout.addWidget(self.preview)
 
-        # Update preview on field changes
+
         for w in self._field_widgets.values():
             w.textChanged.connect(self._update_preview)
         self._update_preview()

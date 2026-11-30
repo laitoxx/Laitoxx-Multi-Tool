@@ -3,9 +3,9 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _ColorHistory(QWidget):
-    """Clickable strip of recent colors."""
 
-    color_picked = pyqtSignal(str)  # emits CSS string
+
+    color_picked = pyqtSignal(str)
 
     MAX = 8
 
@@ -30,7 +30,7 @@ class _ColorHistory(QWidget):
         for i, css in enumerate(self._colors):
             x = i * (size + gap)
             c = _parse_color(css)
-            # Checkerboard under alpha
+
             for dx in range(0, size, 6):
                 for dy in range(0, size, 6):
                     light = (dx // 6 + dy // 6) % 2 == 0

@@ -1,5 +1,3 @@
-"""Collect quota-aware Shodan account, facet, count, and search data."""
-
 from __future__ import annotations
 
 from requests import HTTPError, RequestException
@@ -109,8 +107,8 @@ def collect_shodan_data(*, name, key, key_id, kind, value, query, purpose, requi
             ttl=21600,
         )
     except HTTPError as exc:
-        # Some plans expose a smaller facet catalogue than the discovery
-        # endpoint. Preserve free enrichment with the conservative set.
+
+
         if exc.response is None or exc.response.status_code not in {400, 403}:
             raise
         count_facets_error = _safe_error(exc)

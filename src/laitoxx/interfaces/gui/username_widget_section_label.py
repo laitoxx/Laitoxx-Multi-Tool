@@ -3,7 +3,7 @@ from .username_window_base import *  # noqa: F403
 
 
 class _SectionLabel(QLabel):
-    """Small uppercase section header."""
+
 
     def __init__(self, text: str, parent=None):
         super().__init__(text, parent)

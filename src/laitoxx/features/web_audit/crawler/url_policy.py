@@ -1,5 +1,3 @@
-"""URL normalization and crawl scope policy."""
-
 from __future__ import annotations
 
 import posixpath
@@ -21,7 +19,7 @@ _TRACKING_KEYS = {
 
 
 def normalize_url(value: str, base_url: str = "", query_policy: str = "sort") -> str:
-    """Return a canonical HTTP URL or an empty string for unsupported input."""
+
 
     raw = str(value or "").strip()
     if not raw:
@@ -65,7 +63,7 @@ def normalize_url(value: str, base_url: str = "", query_policy: str = "sort") ->
 
 
 class CrawlScope:
-    """Decide whether a normalized URL belongs to the selected crawl scope."""
+
 
     def __init__(self, seed_url: str, mode: str = "host") -> None:
         self.seed_url = normalize_url(seed_url)

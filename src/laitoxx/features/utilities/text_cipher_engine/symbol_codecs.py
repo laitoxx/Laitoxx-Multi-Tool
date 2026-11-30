@@ -1,5 +1,3 @@
-"""Symbol alphabets and decorative Unicode text."""
-
 from __future__ import annotations
 
 import string

@@ -1,5 +1,3 @@
-"""Native Qt graphics item for a graph edge."""
-
 # ruff: noqa: E701, E702
 
 from __future__ import annotations
@@ -29,6 +27,10 @@ class _NativeEdgeItem(QGraphicsPathItem):
         self.view = view
         self.source = source
         self.target = target
+        self._geometry_key = None
+        source._edges.append(self)
+        if target is not source:
+            target._edges.append(self)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
         self.setAcceptHoverEvents(True)
         self.setZValue(1)
@@ -36,6 +38,13 @@ class _NativeEdgeItem(QGraphicsPathItem):
 
     def update_path(self):
         start, end = self.source.pos(), self.target.pos()
+        key = (start, end, self.source.radius, self.target.radius, self.view._layout_mode, self.view._power_saving)
+        if key != self._geometry_key:
+            self._update_geometry(start, end)
+            self._geometry_key = key
+        self.update_style()
+
+    def _update_geometry(self, start, end):
         vector = end - start
         length = max(1.0, math.hypot(vector.x(), vector.y()))
         unit = QPointF(vector.x() / length, vector.y() / length)
@@ -49,13 +58,13 @@ class _NativeEdgeItem(QGraphicsPathItem):
             finish = end - unit * (self.target.radius + 4)
         path = QPainterPath(begin)
         tangent = unit
-        if card_edge:
+        if card_edge and not self.view._power_saving:
             middle = (begin.x() + finish.x()) / 2
             path.cubicTo(QPointF(middle, begin.y()), QPointF(middle, finish.y()), finish)
             tangent_vector = finish - QPointF(middle, finish.y())
             tangent_length = max(1.0, math.hypot(tangent_vector.x(), tangent_vector.y()))
             tangent = QPointF(tangent_vector.x() / tangent_length, tangent_vector.y() / tangent_length)
-        elif self.view._layout_mode == "network":
+        elif self.view._layout_mode == "network" and not self.view._power_saving:
             stable = sum((index + 1) * ord(char) for index, char in enumerate(self.edge.id))
             direction = -1.0 if stable % 2 else 1.0
             curve = direction * min(42.0, max(10.0, length * (0.055 + (stable % 5) * 0.008)))
@@ -68,6 +77,9 @@ class _NativeEdgeItem(QGraphicsPathItem):
             tangent = QPointF(tangent_vector.x() / tangent_length, tangent_vector.y() / tangent_length)
         else:
             path.lineTo(finish)
+            delta = finish - begin
+            distance = max(1.0, math.hypot(delta.x(), delta.y()))
+            tangent = delta / distance
         arrow = 7.0
         left = QPointF(
             finish.x() - tangent.x() * arrow - tangent.y() * arrow * 0.65,
@@ -81,13 +93,17 @@ class _NativeEdgeItem(QGraphicsPathItem):
         path.lineTo(finish)
         path.lineTo(right)
         self.setPath(path)
+        self._endpoints = (begin, finish)
+
+    def update_style(self):
+        begin, finish = self._endpoints
         current = self.edge.metadata.get("current") is not False
         active = self.view._emphasized_node in {"", "analysis"} or self.view._emphasized_node in {
             self.edge.source_id,
             self.edge.target_id,
         }
         edge_color = self.view.theme_color("border_strong_color", "#9ca3af")
-        if self.view._layout_mode == "network":
+        if self.view._layout_mode == "network" and not self.view._power_saving and self.view._surface_gradients:
             alpha = 100 if active and not self.view._emphasized_node else 220 if active else 25
             source_color = self.view.node_color(self.source.node.node_type)
             target_color = self.view.node_color(self.target.node.node_type)

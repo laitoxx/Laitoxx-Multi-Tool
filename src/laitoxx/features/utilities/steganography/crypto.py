@@ -1,34 +1,11 @@
-"""
-STEGOSAURUS WRECKS - Cryptography Module
-AES encryption for steganographic payloads
-"""
-
 from .crypto_aes import decrypt_aes_cbc, decrypt_aes_gcm, encrypt_aes_cbc, encrypt_aes_gcm
 from .crypto_backend import HAS_CRYPTO
 from .crypto_model import EncryptedPayload
 from .crypto_xor import decrypt_xor, encrypt_xor
 
-# ============== AES Encryption (requires cryptography library) ==============
-
-
-# ============== XOR Encryption (fallback, no dependencies) ==============
-
-
-# ============== Unified Interface ==============
-
 
 def encrypt(data: bytes, password: str, method: str = "auto") -> bytes:
-    """
-    Encrypt data with specified method
 
-    Args:
-        data: Plaintext bytes
-        password: Encryption password
-        method: 'aes-cbc', 'aes-gcm', 'xor', or 'auto'
-
-    Returns:
-        Packed encrypted payload (can be embedded directly)
-    """
     if method == "auto":
         method = "aes-gcm" if HAS_CRYPTO else "xor"
 
@@ -45,16 +22,7 @@ def encrypt(data: bytes, password: str, method: str = "auto") -> bytes:
 
 
 def decrypt(packed_data: bytes, password: str) -> bytes:
-    """
-    Decrypt packed encrypted payload
 
-    Args:
-        packed_data: Packed payload from encrypt()
-        password: Decryption password
-
-    Returns:
-        Decrypted plaintext bytes
-    """
     payload = unpack_payload(packed_data)
 
     if payload.method == "aes-256-cbc":
@@ -68,12 +36,7 @@ def decrypt(packed_data: bytes, password: str) -> bytes:
 
 
 def pack_payload(payload: EncryptedPayload) -> bytes:
-    """
-    Pack EncryptedPayload into bytes for embedding
 
-    Format:
-    [1 byte: method ID][1 byte: salt len][salt][1 byte: iv len][iv][ciphertext]
-    """
     method_ids = {"aes-256-cbc": 1, "aes-256-gcm": 2, "xor": 3}
     method_id = method_ids.get(payload.method, 0)
 
@@ -86,15 +49,7 @@ def pack_payload(payload: EncryptedPayload) -> bytes:
 
 
 def unpack_payload(data: bytes) -> EncryptedPayload:
-    """
-    Unpack bytes into EncryptedPayload
 
-    Args:
-        data: Packed payload bytes
-
-    Returns:
-        EncryptedPayload object
-    """
     method_names = {1: "aes-256-cbc", 2: "aes-256-gcm", 3: "xor"}
 
     idx = 0
@@ -118,15 +73,15 @@ def unpack_payload(data: bytes) -> EncryptedPayload:
 
 
 def get_available_methods() -> list:
-    """Get list of available encryption methods"""
-    methods = ["xor"]  # Always available
+
+    methods = ["xor"]
     if HAS_CRYPTO:
         methods = ["aes-gcm", "aes-cbc"] + methods
     return methods
 
 
 def crypto_status() -> dict:
-    """Get cryptography library status"""
+
     return {
         "cryptography_available": HAS_CRYPTO,
         "available_methods": get_available_methods(),

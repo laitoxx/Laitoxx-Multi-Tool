@@ -1,5 +1,3 @@
-"""LeakIX service and leak-event enrichment."""
-
 from __future__ import annotations
 
 import hashlib
@@ -27,7 +25,7 @@ skipped = _common.skipped
 
 
 def leakix(kind: str, value: str) -> ProviderResult:
-    """Retrieve both LeakIX search scopes for an exact IP/domain pivot."""
+
     name = "LeakIX"
     key = credential("leakix")
     if not key:
@@ -39,7 +37,7 @@ def leakix(kind: str, value: str) -> ProviderResult:
         value = _domain_candidate(value)
         if not value:
             return ProviderResult(name, "no_data", error="LeakIX requires a valid IP or domain")
-        # The LeakIX DNS field matches the domain and its subdomains.
+
         query = f"+host:{value}"
     else:
         return skipped(name, f"LeakIX does not support target type: {kind}")

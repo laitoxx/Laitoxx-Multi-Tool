@@ -1,10 +1,8 @@
 import re
 
-import httpx
 import requests
 
-# Shared session (respects proxy settings if available)
-from laitoxx.core.settings.network_manager import get_session
+from laitoxx.core.settings.network_manager import get_session, make_httpx_client
 from laitoxx.features.network import AppleWLoc_pb2
 from laitoxx.features.utilities.shared_utils import Color
 
@@ -37,7 +35,7 @@ def query_apple_wloc(bssid):
             + serialized
         )
 
-        with httpx.Client(http2=True, verify=False) as client:
+        with make_httpx_client(http2=True) as client:
             r = client.post("https://gs-loc.apple.com/clls/wloc", headers=headers, content=data)
 
         res = AppleWLoc_pb2.AppleWLoc()
@@ -57,36 +55,32 @@ def query_apple_wloc(bssid):
 
 
 def is_valid_mac_address(mac: str) -> bool:
-    """
-    Validates a MAC address format (e.g., 00:1A:2B:3C:4D:5E or 00-1A-2B-3C-4D-5E).
-    """
+
     pattern = re.compile(r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$")
     return pattern.match(mac) is not None
 
 
 def search_mac_address(cli_input=None):
-    """
-    Searches for the manufacturer of a given MAC address using an API and locates it via Apple WPS.
-    """
+
     if cli_input and isinstance(cli_input, dict) and "mac" in cli_input:
         mac_address = cli_input["mac"]
     elif cli_input and isinstance(cli_input, str):
         mac_address = cli_input.strip()
     else:
         mac_address = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Enter the MAC address to search: {Color.RESET}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Enter the MAC address to search: {Color.RESET}"
         ).strip()
 
     if not is_valid_mac_address(mac_address):
         print(
-            f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Invalid MAC address format. Please use format like XX:XX:XX:XX:XX:XX."
+            f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Invalid MAC address format. Please use format like XX:XX:XX:XX:XX:XX."
         )
         return
 
     url = f"https://api.macvendors.com/{mac_address}"
 
     print(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Looking up MAC address: {mac_address}..."
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Looking up MAC address: {mac_address}..."
     )
 
     try:
@@ -100,24 +94,24 @@ def search_mac_address(cli_input=None):
             print(f"{Color.DARK_GRAY}└───────────────────────────────────────────────────")
         elif response.status_code == 404:
             print(
-                f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No information found for MAC address: {mac_address}"
+                f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No information found for MAC address: {mac_address}"
             )
         else:
             print(
-                f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Error: Received status code {response.status_code}"
+                f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Error: Received status code {response.status_code}"
             )
 
     except requests.exceptions.Timeout:
         print(
-            f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} The request timed out. The API might be down or your connection is slow."
+            f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} The request timed out. The API might be down or your connection is slow."
         )
     except requests.exceptions.RequestException as e:
         print(
-            f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} An error occurred while fetching data: {e}"
+            f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} An error occurred while fetching data: {e}"
         )
 
     print(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Querying Apple Location Services for {mac_address}..."
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} Querying Apple Location Services for {mac_address}..."
     )
     import urllib3
 
@@ -128,7 +122,7 @@ def search_mac_address(cli_input=None):
     locations = query_apple_wloc(mac_address)
 
     if locations is None:
-        print(f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Failed to query Apple WPS.")
+        print(f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Failed to query Apple WPS.")
     elif mac_address.lower() in [m.lower() for m in locations.keys()]:
         target_loc = None
         for k, v in locations.items():
@@ -147,5 +141,5 @@ def search_mac_address(cli_input=None):
         print(f"APPLE_WLOC_DATA:{dump}")
     else:
         print(
-            f"\n{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} MAC Address {mac_address} not found in Apple Location Services."
+            f"\n{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} MAC Address {mac_address} not found in Apple Location Services."
         )

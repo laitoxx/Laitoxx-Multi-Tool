@@ -1,4 +1,3 @@
-"""Focused graph editor widgets and dialogs."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -19,14 +18,15 @@ from laitoxx.shared.graph.model import (
     Node,
 )
 
+from .design_system import apply_stylesheet
 from .graph_controls import GlassPanel, GradientButton
 from .graph_ui_style import *  # noqa: F403
 
 
 class _PropPanel(GlassPanel):
-    """Base for Node/Edge properties panels."""
 
-    _edit_requested = None  # override in subclass as pyqtSignal
+
+    _edit_requested = None
 
     def __init__(self, title: str, fields: list[str], parent=None):
         super().__init__(alpha=0.5, parent=parent)
@@ -36,9 +36,8 @@ class _PropPanel(GlassPanel):
 
         hdr = QHBoxLayout()
         self._title_lbl = QLabel(title)
-        self._title_lbl.setStyleSheet(f"color: {_ACCENT}; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;")
         hdr.addWidget(self._title_lbl)
-        self._btn_edit = GradientButton(_t("ge_prop_edit"), _BTN_EDIT)
+        self._btn_edit = GradientButton(_t("ge_prop_edit"), _BTN_EDIT, styled=False)
         self._btn_edit.setMinimumWidth(90)
         self._btn_edit.setFixedHeight(24)
         self._btn_edit.clicked.connect(self._on_edit)
@@ -47,7 +46,6 @@ class _PropPanel(GlassPanel):
 
         self._sep = QFrame()
         self._sep.setFrameShape(QFrame.Shape.HLine)
-        self._sep.setStyleSheet(f"color: {_BORDER};")
         layout.addWidget(self._sep)
 
         self._fields: dict[str, QLabel] = {}
@@ -59,11 +57,9 @@ class _PropPanel(GlassPanel):
             row.setSpacing(4)
             k_lbl = QLabel(f"{key}:")
             k_lbl.setFixedWidth(72)
-            k_lbl.setStyleSheet(f"color: {_TEXT_DIM}; font-size: 11px;")
             self._key_labels.append(k_lbl)
             val = QLabel("-")
             val.setWordWrap(True)
-            val.setStyleSheet(f"color: {_TEXT_SEC}; font-size: 11px;")
             self._fields[key] = val
             row.addWidget(k_lbl)
             row.addWidget(val, 1)
@@ -72,13 +68,13 @@ class _PropPanel(GlassPanel):
         layout.addStretch()
 
     def apply_theme(self, accent: str, border: str, txt_sec: str, txt_dim: str):
-        """Restyle panel labels from theme colours."""
-        self._title_lbl.setStyleSheet(f"color: {accent}; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;")
-        self._sep.setStyleSheet(f"color: {border};")
+
+        apply_stylesheet(self._title_lbl, f"color: {accent}; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;")
+        apply_stylesheet(self._sep, f"color: {border};")
         for k_lbl in self._key_labels:
-            k_lbl.setStyleSheet(f"color: {txt_dim}; font-size: 11px;")
+            apply_stylesheet(k_lbl, f"color: {txt_dim}; font-size: 11px;")
         for val_lbl in self._fields.values():
-            val_lbl.setStyleSheet(f"color: {txt_sec}; font-size: 11px;")
+            apply_stylesheet(val_lbl, f"color: {txt_sec}; font-size: 11px;")
 
     def _on_edit(self):
         pass

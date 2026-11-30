@@ -1,5 +1,3 @@
-"""Shared transport, pacing, caching, and provider result helpers."""
-
 from __future__ import annotations
 
 import re
@@ -89,7 +87,7 @@ def _entity_id(kind: str, value: str) -> str:
 
 
 def _domain_candidate(value: Any) -> str:
-    """Normalize a value only when it is a syntactically valid domain name."""
+
     candidate = str(value or "").strip().lower().rstrip(".")
     if candidate.startswith("*."):
         candidate = candidate[2:]
@@ -146,12 +144,7 @@ def _paced_shodan_json(
     consumes_credit: bool = False,
     ttl: int = 21600,
 ):
-    """Cache and serialize Shodan API calls while separating free facet calls.
 
-    Host-count/facet requests do not consume query credits, so they must not be
-    rejected merely because /api-info reports zero query credits. Filtered
-    search requests do consume a credit and therefore go through the ledger.
-    """
     cache_namespace = f"advanced_web_scanner:{namespace}"
     cached = cache.get(cache_namespace, query)
     if cached is not None:
@@ -188,7 +181,7 @@ def _leakix_cached_json(
     ttl: int = 21600,
     params: dict | None = None,
 ):
-    """Cached LeakIX request with the documented one-request/second pacing."""
+
     cache_namespace = f"advanced_web_scanner:{namespace}"
     cached = cache.get(cache_namespace, query)
     if cached is not None:

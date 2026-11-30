@@ -1,5 +1,3 @@
-"""Resolve public Telegram/Fragment gift pages into domain evidence."""
-
 from __future__ import annotations
 
 import re
@@ -146,8 +144,3 @@ class PublicGiftResolver:
                 gift.evidence.append("TON address candidate found on linked Fragment page")
             if new_profiles or new_addresses:
                 gift.confidence = min(0.95, gift.confidence + 0.05)
-
-
-# ---------------------------------------------------------------------------
-# Data models
-# ---------------------------------------------------------------------------

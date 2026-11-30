@@ -1,5 +1,3 @@
-"""DNS discovery and mail/security posture providers."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -23,12 +21,7 @@ _safe_error = _common._safe_error
 
 
 def _doh_answers(domain: str, record_type: str, *, consensus: bool = True) -> tuple[list[dict], dict, bool]:
-    """Resolve through independent DoH services with transport failover.
 
-    A successful NXDOMAIN/NODATA response is evidence, not a transport error.
-    SERVFAIL and REFUSED are eligible for fallback.  A second resolver is
-    queried for address/CNAME records to expose GeoDNS and disagreement.
-    """
     resolvers = (
         ("Cloudflare", "dns", "https://cloudflare-dns.com/dns-query", {"Accept": "application/dns-json"}),
         ("Google", "dns_google", "https://dns.google/resolve", {}),
@@ -53,7 +46,7 @@ def _doh_answers(domain: str, record_type: str, *, consensus: bool = True) -> tu
             all_cached &= hit
             status = int(data.get("Status", 0) or 0)
             statuses[resolver] = {"status": status, "cached": hit}
-            if status in {2, 5}:  # SERVFAIL / REFUSED: try the next transport.
+            if status in {2, 5}:
                 raise RequestException(f"{resolver} DNS status {status}")
             first_succeeded = True
             for answer in data.get("Answer", []) or []:
@@ -119,10 +112,8 @@ def dns(target: Target, mode: str = "doh", *, consensus: bool = True) -> Provide
                         statuses["System DNS"]["status"] = 0
                 resolver_status[record_type] = statuses
                 was_cached &= hit
-                # A DoH Answer section can contain a CNAME followed by the
-                # requested A/AAAA record.  Classifying every item as the
-                # requested type turns hostnames such as *.akamaiedge.net into
-                # fake IP entities.  Honour each answer's actual DNS type.
+
+
                 for answer in answers:
                     raw_value = str(answer.get("data", "")).strip('"')
                     if not raw_value:
@@ -163,9 +154,8 @@ def dns(target: Target, mode: str = "doh", *, consensus: bool = True) -> Provide
                     try:
                         value = str(ipaddress.ip_address(value))
                     except ValueError:
-                        # Defensive fallback for malformed/non-standard DoH
-                        # responses.  Never let an unparseable value enter the
-                        # IP enrichment pipeline.
+
+
                         if DOMAIN_RE.fullmatch(value):
                             kind = "domain"
                             metadata["type_mismatch"] = True

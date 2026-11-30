@@ -3,7 +3,7 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _SwatchLabel(QLabel):
-    """Colored swatch that emits a signal when clicked."""
+
 
     clicked = pyqtSignal(QColor)
 

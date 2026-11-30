@@ -1,9 +1,8 @@
-"""Verify feature boundaries, catalog integrity and source text policy."""
-
 from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import sys
 import tokenize
@@ -32,7 +31,7 @@ _TEXT_SUFFIXES = {
     ".sh",
     ".spec",
 }
-_IGNORED_PARTS = {".git", "venv", "cache", "logs", "runtime", "__pycache__", ".ruff_cache"}
+_IGNORED_PARTS = {".git", "venv", "cache", "logs", "runtime", "dist", "__pycache__", ".ruff_cache"}
 _FORBIDDEN_ARTIFACTS = (
     "acquire_vis_network.py",
     "audiblecom.json",
@@ -67,12 +66,23 @@ def _failures_for_legacy_artifacts() -> list[str]:
     ]
 
 
+def _repository_files():
+    # I prune ignored directories before traversal so environments cannot dominate validation.
+    for directory, folders, names in os.walk(ROOT):
+        folders[:] = [name for name in folders if name not in _IGNORED_PARTS and not name.startswith(".pytest")]
+        for name in names:
+            yield Path(directory) / name
+
+
 def _failures_for_source_policy() -> list[str]:
     failures: list[str] = []
-    for path in ROOT.rglob("*"):
+    for path in _repository_files():
         if not path.is_file() or path.suffix.casefold() not in _TEXT_SUFFIXES:
             continue
         if any(part in _IGNORED_PARTS or part.startswith(".pytest") for part in path.parts):
+            continue
+        # I preserve upstream license text verbatim, including its original punctuation.
+        if path.is_relative_to(ROOT / "licenses"):
             continue
         try:
             text = path.read_text(encoding="utf-8")

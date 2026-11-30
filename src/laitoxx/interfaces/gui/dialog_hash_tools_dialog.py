@@ -86,7 +86,7 @@ class HashToolsDialog(QDialog):
 
         elif tool_name == "Dictionary Cracker":
             self.hash_input = QLineEdit()
-            self.hash_input.setPlaceholderText("Enter hash to crack (lowercase hex)")
+            self.hash_input.setPlaceholderText("Enter the hash to check")
             fl.addRow("Hash:", self.hash_input)
             self.algorithm_combo = self._make_algo_combo("md5")
             fl.addRow("Algorithm:", self.algorithm_combo)

@@ -1,5 +1,3 @@
-"""Main window responsibility mixin."""
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QMenu,
@@ -10,8 +8,6 @@ from laitoxx.core.localization.i18n import translator
 from laitoxx.interfaces.gui.dialogs import (
     LuaPluginConfigDialog,
 )
-from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
-from laitoxx.interfaces.gui.plugin_builder import PluginBuilderWindow
 from laitoxx.interfaces.gui.worker import (
     Worker,
 )
@@ -29,7 +25,7 @@ except ImportError:
 
 class MainWindowGraphMixin:
     def _on_graph_ready(self, graph_path: str):
-        """Called when a Lua plugin saves a graph file. Ask user to open it."""
+
         self._append_output(f"\n[Graph] Граф сохранён: {graph_path}")
         reply = QMessageBox.question(
             self,
@@ -45,6 +41,8 @@ class MainWindowGraphMixin:
                 graph = Graph.load_json(graph_path)
                 if self._graph_editor_window and self._graph_editor_window.isVisible():
                     self._graph_editor_window.close()
+                from laitoxx.interfaces.gui.graph_editor import GraphEditorWindow
+
                 editor = GraphEditorWindow(None, theme_data=self.theme_data, lua_plugins=self.lua_plugins)
                 editor.run_action_requested.connect(self._on_graph_action)
                 editor._current_filepath = graph_path
@@ -57,11 +55,14 @@ class MainWindowGraphMixin:
                 self._append_output(f"\n[ERROR] Failed to open graph: {e}")
 
     def _on_graph_action(self, action_type: str, action_data, value: str):
-        """Handle an action request from the Graph Editor."""
+
         if action_type == "builtin":
             tool_name = action_data
             if tool_name not in self.tool_registry:
                 self._set_output(f"[ERROR] Tool '{tool_name}' not found.")
+                return
+            if self.tool_registry[tool_name].input_type in {"contact_phone", "contact_email"}:
+                self._run_tool_with_input(tool_name, value)
                 return
             self.output_area.clear()
             self._set_output(
@@ -123,7 +124,9 @@ class MainWindowGraphMixin:
             self.reload_plugins_and_ui()
 
     def _edit_lua_plugin(self, plugin_meta):
-        """Open the plugin builder to edit an existing Lua plugin."""
+
+        from laitoxx.interfaces.gui.plugin_builder import PluginBuilderWindow
+
         builder = PluginBuilderWindow(self, plugin_path=plugin_meta.filepath, translator=translator)
         if builder.exec():
             self.reload_plugins_and_ui()
@@ -136,7 +139,7 @@ class MainWindowGraphMixin:
             self._set_output(translator.get("lua_plugin_settings_saved", name=plugin_meta.name))
 
     def _save_lua_plugin_state(self):
-        """Persist Lua plugin enabled/disabled state and config values."""
+
         if not HAS_LUA:
             return
         settings = load_lua_plugin_settings()
@@ -146,7 +149,3 @@ class MainWindowGraphMixin:
                 "config": p.config_values,
             }
         save_lua_plugin_settings(settings)
-
-    # ------------------------------------------------------------------
-    # Active tools panel
-    # ------------------------------------------------------------------

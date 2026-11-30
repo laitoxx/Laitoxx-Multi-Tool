@@ -1,5 +1,3 @@
-"""SQLite evidence repository for incremental TON investigations."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -37,6 +35,10 @@ class EvidenceDB(WalletEvidenceMixin, GiftEvidenceMixin, HistoryEvidenceMixin):
                 last_lt INTEGER NOT NULL DEFAULT 0,
                 last_utime INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS message_observations (
+                id TEXT PRIMARY KEY, message_id TEXT NOT NULL, address TEXT NOT NULL,
+                payload_json TEXT NOT NULL, observed_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS movements (
                 movement_id TEXT PRIMARY KEY,
@@ -157,8 +159,3 @@ class EvidenceDB(WalletEvidenceMixin, GiftEvidenceMixin, HistoryEvidenceMixin):
             """
         )
         self.conn.commit()
-
-
-# ---------------------------------------------------------------------------
-# Scanning and correlation
-# ---------------------------------------------------------------------------

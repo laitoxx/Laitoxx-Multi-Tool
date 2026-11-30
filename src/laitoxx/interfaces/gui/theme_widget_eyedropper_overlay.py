@@ -3,7 +3,7 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _EyedropperOverlay(QWidget):
-    """Fullscreen transparent overlay that captures a single click to pick a screen color."""
+
 
     color_picked = pyqtSignal(QColor)
 

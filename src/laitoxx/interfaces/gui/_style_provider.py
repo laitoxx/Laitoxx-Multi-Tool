@@ -1,17 +1,7 @@
-"""
-_style_provider.py - Style/theme helpers for ImageSearchWindow.
-
-Centralises all QSS generation so the main window class stays free of
-inline style strings.
-"""
-
 from __future__ import annotations
 
 from PyQt6.QtWidgets import QPushButton
 
-# ---------------------------------------------------------------------------
-# Design tokens (fallback values used when no theme is loaded)
-# ---------------------------------------------------------------------------
 ACCENT = "#c084fc"
 ACCENT2 = "#f472b6"
 ACCENT_DIM = "#7c3aed"
@@ -25,11 +15,6 @@ BORDER = "rgba(192, 132, 252, 0.20)"
 GREEN = "#00b894"
 RED = "#e74c3c"
 ORANGE = "#f39c12"
-
-
-# ---------------------------------------------------------------------------
-# Base stylesheet
-# ---------------------------------------------------------------------------
 
 
 def build_base_style(
@@ -119,11 +104,6 @@ QProgressBar::chunk {{
 """
 
 
-# ---------------------------------------------------------------------------
-# Button factory
-# ---------------------------------------------------------------------------
-
-
 def make_button(
     text: str,
     *,
@@ -137,7 +117,7 @@ def make_button(
     bd: str = BORDER,
     rd: str = RED,
 ) -> QPushButton:
-    """Create a button using the shared workspace style tokens."""
+
     from PyQt6.QtCore import Qt
 
     btn = QPushButton(text)
@@ -189,11 +169,6 @@ def make_button(
             }}
         """)
     return btn
-
-
-# ---------------------------------------------------------------------------
-# Misc widget style helpers
-# ---------------------------------------------------------------------------
 
 
 def section_label_style(text_dim: str) -> str:

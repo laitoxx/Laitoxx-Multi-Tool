@@ -1,5 +1,3 @@
-"""Run controlled local regressions for web and username OSINT services."""
-
 from __future__ import annotations
 
 import sys

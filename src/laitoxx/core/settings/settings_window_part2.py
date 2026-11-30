@@ -1,4 +1,3 @@
-"""Focused behavior slice for SettingsWindow."""
 # ruff: noqa: F405
 
 from .settings_window_context import *  # noqa: F403
@@ -8,17 +7,17 @@ class SettingsWindowMixin2:
     def _build_page_background(self) -> QWidget:
         page, lay = self._make_page("sw_nav_background")
 
-        # Dropdown
+
         self._combo_bg = QComboBox()
         self._combo_bg.setMinimumWidth(260)
         self._add_labeled_row(lay, self._t("sw_select_bg") + ":", self._combo_bg)
 
-        # Apply
+
         btn_apply_bg = QPushButton(self._t("sw_apply_bg"))
         btn_apply_bg.clicked.connect(self._on_apply_bg)
         lay.addWidget(btn_apply_bg)
 
-        # Import
+
         btn_import = QPushButton(self._t("sw_import_bg"))
         btn_import.clicked.connect(self._on_import_bg)
         lay.addWidget(btn_import)
@@ -43,7 +42,7 @@ class SettingsWindowMixin2:
         dest = import_background(path)
         settings.background_path = dest
         self._refresh_bg_list()
-        # Select the newly imported file
+
         self._select_combo_value(self._combo_bg, dest)
         self.background_changed.emit(dest)
 
@@ -64,7 +63,7 @@ class SettingsWindowMixin2:
 
         def lbl(key):
             w = QLabel(self._t(key) + ":")
-            w.setStyleSheet("color:white;")
+            w.setObjectName("Muted")
             return w
 
         self._combo_proxy_type = QComboBox()
@@ -96,12 +95,21 @@ class SettingsWindowMixin2:
 
         lay.addWidget(form_widget)
 
+        from .proxy_routing_page import ProxyRoutingPage
+        self._proxy_routing = ProxyRoutingPage(proxy.get("routing"))
+        lay.addWidget(self._proxy_routing)
+
         btn_save_proxy = QPushButton(self._t("sw_proxy_save"))
         btn_save_proxy.clicked.connect(self._on_save_proxy)
         lay.addWidget(btn_save_proxy)
 
         lay.addStretch()
-        return page
+        from PyQt6.QtWidgets import QScrollArea
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        return scroll
 
     def _on_save_proxy(self):
         from .network_manager import NetworkManager
@@ -114,8 +122,13 @@ class SettingsWindowMixin2:
             "username": self._edit_proxy_user.text().strip(),
             "password": self._edit_proxy_pass.text(),
         }
+        try:
+            proxy_cfg["routing"] = self._proxy_routing.value()
+            NetworkManager.apply(proxy_cfg)
+        except (ValueError, OSError) as error:
+            QMessageBox.warning(self, self._t("proxy_invalid"), str(error))
+            return
         settings.proxy = proxy_cfg
-        NetworkManager.apply(proxy_cfg)
         self.proxy_changed.emit()
         QMessageBox.information(self, self._t("sw_proxy_saved_title"), self._t("sw_proxy_saved_msg"))
 
@@ -173,7 +186,12 @@ class SettingsWindowMixin2:
         settings.open_website_on_startup = checked
 
     def _on_performance_toggled(self, checked: bool):
+        from laitoxx.interfaces.gui.power_saving import apply_power_saving
+
         settings.performance_mode = checked
+        apply_power_saving()
+        self.performance_changed.emit(checked)
+        self._apply_theme()
 
     def _on_language_changed(self, idx: int):
         lang = self._combo_lang.itemData(idx)
@@ -188,8 +206,8 @@ class SettingsWindowMixin2:
             code_font_family=settings.code_font_family,
             font_size=settings.font_size,
         )
-        # Settings remain typographically stable; the font picker previews each
-        # family in its popup while the chosen font applies to the application.
+
+
         settings_theme = dict(self._theme_data)
         settings_theme.update(font_family="Segoe UI", code_font_family="Cascadia Mono", font_size=13)
         td = resolved_theme(settings_theme)
@@ -209,3 +227,7 @@ class SettingsWindowMixin2:
         )
         self._nav.setStyleSheet("")
         self._stack.setStyleSheet("")
+        from laitoxx.interfaces.gui.secondary_windows import polish_window
+
+        polish_window(self, settings_theme, lambda _theme: self._apply_theme())
+        self._sync_effects_page()

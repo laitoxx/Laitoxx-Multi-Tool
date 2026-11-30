@@ -1,4 +1,3 @@
-"""Focused behavior slice for MetadataViewerWindow."""
 # ruff: noqa: F405
 
 from .gui_window_context import *  # noqa: F403
@@ -24,8 +23,10 @@ class MetadataViewerWindowMixin1:
         title_box.addWidget(subtitle)
         self.lbl_status = QLabel(translator.get("metadata_drag_drop"))
         self.lbl_status.setObjectName("Muted")
-        self.btn_export = QPushButton(translator.get("Export"))
+        self.btn_export = QPushButton(translator.get("report_export"))
+        self.btn_export.setToolTip(translator.get("report_export_tip"))
         self.btn_export.setEnabled(False)
+        self.btn_export.clicked.connect(self._export_report)
         self.btn_open = QPushButton(translator.get("Open File"))
         self.btn_open.setProperty("variant", "primary")
         self.btn_open.clicked.connect(self._browse_file)
@@ -100,8 +101,7 @@ class MetadataViewerWindowMixin1:
         self.splitter.setStretchFactor(1, 1)
         main_layout.addWidget(self.splitter, 1)
 
-        # Overview is deliberately the first tab: it answers what the file is
-        # before exposing the full technical dump.
+
         self.tab_overview = QWidget()
         overview_outer = QVBoxLayout(self.tab_overview)
         overview_outer.setContentsMargins(14, 14, 14, 14)
@@ -153,7 +153,7 @@ class MetadataViewerWindowMixin1:
         raw_layout.addWidget(self.table_meta)
         self.tabs.addTab(self.tab_raw, translator.get("Metadata"))
 
-        # Tab 2: Forensics & Privacy
+
         self.tab_forensics = QWidget()
         for_layout = QVBoxLayout(self.tab_forensics)
         self.lbl_privacy_score = QLabel(translator.get("Privacy Score: N/A"))
@@ -167,13 +167,13 @@ class MetadataViewerWindowMixin1:
         for_layout.addWidget(QLabel(translator.get("Detected Anomalies & Leaks:")))
         for_layout.addWidget(self.list_anomalies)
 
-        # Sanitizer button inside Forensics
+
         self.btn_sanitize = QPushButton(translator.get("Sanitize (Wipe All Metadata)"))
         self.btn_sanitize.setProperty("variant", "ghost")
         self.btn_sanitize.clicked.connect(self._sanitize_current)
         self.tabs.addTab(self.tab_forensics, translator.get("Forensics"))
 
-        # Tab 3: Productivity (Smart Renamer)
+
         self.tab_prod = QWidget()
         prod_layout = QVBoxLayout(self.tab_prod)
         prod_layout.addWidget(QLabel(translator.get("Smart Renamer (Uses Metadata Tags)")))
@@ -187,7 +187,7 @@ class MetadataViewerWindowMixin1:
         prod_layout.addWidget(self.btn_sanitize)
         self.tabs.addTab(self.tab_prod, translator.get("Tools"))
 
-        # Tab 4: Graph Analysis
+
         self.tab_graph = QWidget()
         graph_layout = QVBoxLayout(self.tab_graph)
         graph_layout.addWidget(QLabel(translator.get("Visualize relationships between files, authors, and software.")))
@@ -197,8 +197,7 @@ class MetadataViewerWindowMixin1:
         graph_layout.addStretch()
         self.tabs.addTab(self.tab_graph, translator.get("Relationships"))
 
-        # Contextual document identity analysis. The tab is enabled only for
-        # formats for which the local extractor can produce meaningful data.
+
         self.tab_identity = QWidget()
         identity_layout = QVBoxLayout(self.tab_identity)
         self.lbl_identity_hint = QLabel(translator.get("osint_document_identity_hint"))
@@ -213,15 +212,25 @@ class MetadataViewerWindowMixin1:
         self.identity_tab_index = self.tabs.addTab(self.tab_identity, translator.get("Document"))
         self.tabs.setTabEnabled(self.identity_tab_index, False)
 
+        self.tab_location = QWidget()
+        self.location_layout = QVBoxLayout(self.tab_location)
+        self.location_header = QLabel(translator.get("geo_no_gps"))
+        self.location_header.setWordWrap(True)
+        self.location_header.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.location_layout.addWidget(self.location_header)
+        self.location_panel = None
+        self.location_tab_index = self.tabs.addTab(self.tab_location, translator.get("geo_location_tab"))
+        self.tabs.setTabEnabled(self.location_tab_index, False)
+
     def _build_empty_page(self):
         page = QFrame()
         page.setObjectName("EmptyState")
         layout = QVBoxLayout(page)
         layout.setContentsMargins(40, 40, 40, 40)
         layout.addStretch()
-        icon = QLabel("◇")
-        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon.setObjectName("PageTitle")
+        from laitoxx.interfaces.gui.motion_mark import MotionMark
+
+        icon = MotionMark("file-info", "#a78bfa", size=48, box=72)
         title = QLabel(translator.get("Drop files to inspect metadata"))
         title.setObjectName("EmptyTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -232,7 +241,7 @@ class MetadataViewerWindowMixin1:
         button = QPushButton(translator.get("Open File"))
         button.setProperty("variant", "primary")
         button.clicked.connect(self._browse_file)
-        layout.addWidget(icon)
+        layout.addWidget(icon, alignment=Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
         layout.addWidget(hint)
         layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignCenter)
@@ -246,6 +255,8 @@ class MetadataViewerWindowMixin1:
     def update_theme(self, theme_data: dict):
         self.theme_data = theme_data or {}
         self._apply_style()
+        if self.location_panel is not None:
+            self.location_panel.update_theme(self.theme_data)
 
     def dragEnterEvent(self, e: QDragEnterEvent):
         if e.mimeData().hasUrls():

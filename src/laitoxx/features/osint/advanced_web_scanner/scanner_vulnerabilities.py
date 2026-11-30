@@ -12,7 +12,7 @@ class VulnerabilityMixin:
 
     @staticmethod
     def _enrich_vulnerabilities(report: ScanReport):
-        """Merge vulnerability-provider answers into the CVE graph entities."""
+
         cves = {entity.value.upper(): entity for entity in report.entities if entity.kind == "cve"}
         entity_by_id = {entity.id: entity for entity in report.entities}
         for cve, entity in cves.items():

@@ -1,5 +1,3 @@
-"""Process execution and normalization helpers for optional local scanners."""
-
 from __future__ import annotations
 
 import json

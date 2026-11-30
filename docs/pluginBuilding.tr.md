@@ -155,6 +155,7 @@ end
 | Function | Description |
 |----------|-------------|
 | `host:hash(text, algorithm)` | Hash text. Algorithms: `"md5"`, `"sha1"`, `"sha256"`, `"sha512"`, etc. |
+| `host:extract_iocs(text)` | Extract IOCs (URL, domain, IP, email, phone, hash, CVE, BTC/ETH, file names) with defang support. Returns a list of `{kind, value}` |
 | `host:base64_encode(text)` | Base64 encode |
 | `host:base64_decode(text)` | Base64 decode. Returns `string` or `nil, error` |
 | `host:url_encode(text)` | URL-encode (percent encoding) |
@@ -302,23 +303,61 @@ The Plugin Builder can generate this check automatically when you select target 
 
 ### Sandbox Rules
 
-Plugins run in a restricted environment. The following is **available**:
+Plugins run in a restricted Lua environment. The following is **available**:
 
 - `print`, `type`, `tostring`, `tonumber`
 - `pairs`, `ipairs`, `next`, `select`, `unpack`
 - `pcall`, `xpcall`, `error`, `assert`
-- `rawget`, `rawset`, `rawequal`
-- `setmetatable`, `getmetatable`
-- `string.*`, `table.*`, `math.*`
+- `rawget`, `rawset`, `rawequal`, `rawlen`
+- `setmetatable` (without `__gc`), `getmetatable`
+- private copies of `string.*`, `table.*`, `math.*`, `utf8.*` (no `string.dump`)
+- `require` for project modules and the `ltx` SDK
 - All `host:*` functions
 
-The following is **NOT available** (blocked for security):
+The following is **NOT available**:
 
-- `io`, `os`, `debug` modules
-- `loadfile`, `dofile`, `load` (except internal use)
-- `require`
-- Direct file system access
-- Network access (use `host:http_get/post` instead)
+- `io`, `os`, `debug`, `coroutine`, `collectgarbage` and `package`
+- `load`, `loadfile`, `dofile` and precompiled bytecode
+- Python objects other than public `host` methods
+- the shared string metatable (`getmetatable("")` returns `false`)
+
+Runtime limits per run:
+
+| Limit | Value |
+|-------|-------|
+| Wall time | 600 s, including HTTP and `host:sleep` |
+| Lua memory | 64 MB |
+| Instructions | 2 billion |
+| Output and result | 4 MB each |
+| HTTP | 500 requests, 5 redirects, 2 MB response, 1 MB request body, 64 headers |
+| Files | 5 MB per read or write, 32 MB and 256 files written in total |
+| Pattern matching | 4 MB subject, 512-character pattern |
+| Values exchanged with the host | depth 64, 200 000 items |
+
+Cancelling the task in the GUI stops the plugin. `pcall` cannot swallow a
+sandbox stop: once a limit is reached, every protected call rethrows it.
+
+Network requests are checked on every hop, including redirects. Loopback,
+private, link-local, multicast and cloud metadata addresses are blocked, as are
+single-label and `.local`/`.internal` host names, non-HTTP schemes and URLs with
+embedded credentials. Plugins cannot set `Host`, `Connection` or proxy headers.
+`host:write_file` refuses Lua sources, executables, scripts and `plugin.json`, so
+a plugin cannot rewrite its own code.
+
+A manifest can narrow or widen these defaults with `permissions`:
+
+```json
+"permissions": {
+  "network": ["api.example.org"],
+  "local_network": false,
+  "filesystem": "read"
+}
+```
+
+`network` is `true` (public hosts, the default), `false`, or a list of allowed
+host names that also covers their subdomains. `local_network: true` allows
+private and loopback destinations and should only be used for tools aimed at your
+own lab. `filesystem` is `write` (default), `read` or `none`.
 
 ---
 

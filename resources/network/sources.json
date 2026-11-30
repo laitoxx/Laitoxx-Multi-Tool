@@ -1,0 +1,27 @@
+{
+  "retrieved": "2026-10-09",
+  "description": "RIR registration-country allocations, not physical geolocation",
+  "files": {
+    "ru-ipv4.txt": {
+      "url": "https://raw.githubusercontent.com/ipverse/rir-ip/master/country/ru/ipv4-aggregated.txt",
+      "sha256": "eb60677d5001e9a92ec132b4617c3f309ad64cb58fd1abb9ce9c55064a2b1b6a"
+    },
+    "ru-ipv6.txt": {
+      "url": "https://raw.githubusercontent.com/ipverse/rir-ip/master/country/ru/ipv6-aggregated.txt",
+      "sha256": "f79f024d5b149d3fc18617c56e2fe091c66ab9331a63383e33289c7a199ac62a"
+    },
+    "cn-ipv4.txt": {
+      "url": "https://raw.githubusercontent.com/ipverse/rir-ip/master/country/cn/ipv4-aggregated.txt",
+      "sha256": "b7fbb55cfd944114f3cf0a0dd511daa460df22ff6608a487a1d1fc76dd7f4740"
+    },
+    "cn-ipv6.txt": {
+      "url": "https://raw.githubusercontent.com/ipverse/rir-ip/master/country/cn/ipv6-aggregated.txt",
+      "sha256": "716127bd4564479f931532ee499f197a06c5efa9cfe7af3ceaccaa812baed362"
+    }
+  },
+  "license": {
+    "url": "https://raw.githubusercontent.com/ipverse/rir-ip/master/LICENSE",
+    "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "path": "licenses/network/ipverse-CC0.txt"
+  }
+}

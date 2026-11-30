@@ -1,4 +1,3 @@
-"""Focused behavior slice for SteganographyWindow."""
 # ruff: noqa: F405
 
 from .steganography_window_context import *  # noqa: F403
@@ -49,9 +48,9 @@ class SteganographyWindowMixin2:
         method_id = self._method_id()
         method = METHOD_BY_ID.get(method_id)
         if method:
-            availability = f"\n{method.unavailable_reason}" if not method.available else ""
-            password = "\nPassword required." if method.requires_password else ""
-            self.constraints_lbl.setText(method.description + password + availability)
+            availability = "\n" + translator.get(method.unavailable_reason) if not method.available else ""
+            password = "\n" + translator.get("Password required.") if method.requires_password else ""
+            self.constraints_lbl.setText(translator.get(method.description) + password + availability)
             if method.requires_password:
                 self.password_label.show()
                 self.password_input.show()
@@ -187,7 +186,7 @@ class SteganographyWindowMixin2:
             channels=self.channel_combo.currentText(),
             bits=self.bits_spin.value(),
             compress=self.compression_check.isChecked(),
-            strategy=self.strategy_combo.currentText(),
+            strategy=self.strategy_combo.currentData(),
         )
 
     def _service_options(self):
@@ -196,7 +195,7 @@ class SteganographyWindowMixin2:
             channels=self.channel_combo.currentText(),
             bits=self.bits_spin.value(),
             compress=self.compression_check.isChecked(),
-            strategy=self.strategy_combo.currentText(),
+            strategy=self.strategy_combo.currentData(),
             robustness=self.robustness_combo.currentText(),
             pvd_direction=self.pvd_direction_combo.currentText(),
             pvd_range=self.pvd_range_combo.currentText(),

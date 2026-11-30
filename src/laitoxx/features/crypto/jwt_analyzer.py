@@ -1,20 +1,3 @@
-"""
-JWT Analyzer - decode, inspect, and brute-force HMAC-signed JWTs.
-
-Supported algorithms: HS256, HS384, HS512
-
-Modes
------
-1. Analyze  - decode header + payload, highlight dangerous claims,
-              detect alg:none vulnerability.
-2. Crack    - brute-force the HMAC secret via a wordlist file
-              (logic ported from jwt-cracker-main Node.js project).
-
-GUI  → jwt_analyzer_tool({"token": "...", "mode": "analyze"})
-       jwt_analyzer_tool({"token": "...", "mode": "crack", "wordlist": "/path/to/list.txt"})
-CLI  → jwt_analyzer_tool()
-"""
-
 import base64
 import hmac
 import json
@@ -26,13 +9,13 @@ _SUPPORTED_ALGOS = {"HS256": "sha256", "HS384": "sha384", "HS512": "sha512"}
 
 
 def _b64_decode(segment: str) -> bytes:
-    """URL-safe base64 decode with automatic padding."""
+
     segment += "=" * (-len(segment) % 4)
     return base64.urlsafe_b64decode(segment)
 
 
 def _parse_jwt(token: str):
-    """Parse JWT into (header, payload, signature, raw_header, raw_payload) or None."""
+
     parts = token.strip().split(".")
     if len(parts) != 3:
         return None
@@ -108,14 +91,14 @@ def _analyze(token: str):
     result = _parse_jwt(token)
     if not result:
         print(
-            f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED}"
+            f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED}"
             f" Invalid JWT format (expected header.payload.signature)."
         )
         return
 
     header, payload, _, raw_header, raw_payload = result
 
-    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE} JWT Analysis\n")
+    print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE} JWT Analysis\n")
     _print_header(header)
     _print_payload(payload)
 
@@ -124,13 +107,13 @@ def _analyze(token: str):
     print(f"{Color.DARK_GRAY}  {Color.LIGHT_RED}Payload: {Color.DARK_GRAY}{raw_payload}")
 
     print(f"\n{Color.DARK_RED}└" + "─" * 45)
-    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Analysis complete.")
+    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Analysis complete.")
 
 
 def _crack(token: str, wordlist_path: str):
     result = _parse_jwt(token)
     if not result:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Invalid JWT format.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Invalid JWT format.")
         return
 
     header, _, _, raw_header, raw_payload = result
@@ -138,7 +121,7 @@ def _crack(token: str, wordlist_path: str):
 
     if alg not in _SUPPORTED_ALGOS:
         print(
-            f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED}"
+            f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED}"
             f" Algorithm '{alg}' not supported for cracking. Only HS256/384/512."
         )
         return
@@ -215,11 +198,11 @@ def _crack(token: str, wordlist_path: str):
     print(f"\n{Color.DARK_RED}└" + "─" * 45)
     if found:
         print(
-            f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
+            f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
             f" SECRET FOUND: {Color.WHITE}{found}"
         )
     else:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Secret not found in wordlist.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Secret not found in wordlist.")
 
 
 def jwt_analyzer_tool(data=None):
@@ -228,31 +211,31 @@ def jwt_analyzer_tool(data=None):
         mode = data.get("mode", "analyze")
         wordlist = data.get("wordlist", "")
     else:
-        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} JWT Analyzer\n")
+        print(f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} JWT Analyzer\n")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}1{Color.DARK_GRAY}]{Color.DARK_RED} Analyze token")
         print(f"  {Color.DARK_GRAY}[{Color.DARK_RED}2{Color.DARK_GRAY}]{Color.DARK_RED} Crack secret (wordlist)\n")
 
-        mode_sel = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Select mode: ").strip()
+        mode_sel = input(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Select mode: ").strip()
         mode = "crack" if mode_sel == "2" else "analyze"
 
         token = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED} Enter JWT token: {Color.RESET}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED} Enter JWT token: {Color.RESET}"
         ).strip()
 
         wordlist = ""
         if mode == "crack":
             wordlist = input(
-                f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
                 f" Enter wordlist path: {Color.RESET}"
             ).strip()
 
     if not token:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No token provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No token provided.")
         return
 
     if mode == "crack":
         if not wordlist:
-            print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No wordlist path provided.")
+            print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No wordlist path provided.")
             return
         _crack(token, wordlist)
     else:

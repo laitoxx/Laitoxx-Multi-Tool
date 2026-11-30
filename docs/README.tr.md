@@ -1,13 +1,13 @@
-# Laitoxx Multi-Tool 3.0.0-rc.1
+# Laitoxx Multi-Tool 3.0.0
 
 [English](../README.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [Türkçe](README.tr.md)
 
-<img src="../screenshot.png" alt="Laitoxx Multi-Tool arayüzü" width="100%"/>
+<img src="images/workspace-refresh.png" alt="Laitoxx Multi-Tool arayüzü" width="100%"/>
 
-> **Sürüm adayı:** 3.0.0-rc.1, bir sonraki büyük sürümün önizlemesidir.
-> Mimari, yükleyici, tarama, grafik ve OSINT araçlarında kapsamlı değişiklikler
-> içerir. 2.x sürümünden yükseltmeden önce önemli raporlarınızı ve ayarlarınızı
-> yedekleyin.
+> **Windows taşınabilir sürümü:** `Laitoxx-Portable-Windows-x64.zip` dosyasını
+> [3.0.0 sürümünden](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.0.0)
+> indirin, arşivin tamamını yazılabilir bir klasöre çıkarın ve `Laitoxx.exe` dosyasını
+> çalıştırın. Python kurmanız gerekmez. 2.x sürümünden yükseltmeden önce önemli raporları ve ayarları yedekleyin.
 
 Laitoxx; herkese açık teknik kanıtları toplamak, ilişkilendirmek ve dışa
 aktarmak için geliştirilmiş masaüstü OSINT ve savunma güvenliği çalışma
@@ -20,6 +20,14 @@ ve yasal güvenlik değerlendirmeleri için tasarlanmıştır. Geliştiriciler k
 kullanımdan sorumlu değildir.
 
 ## 3.0 sürümündeki yenilikler
+
+- **Minecraft takma ad araması:** Java Edition takma adı veya UUID'si için ad
+  geçmişi, oynanan sunucular, sunucu profilleri, skinler ve pelerinler,
+  yaptırımlar, Discord bağlantıları, sunucu altyapısı ve ilişkili hesaplar.
+- **Tasarlanmış HTML ve PDF raporları:** her araç, kendi kapağı, paleti ve
+  düzeni olan bir rapor dışa aktarır.
+- **Daha sıkı Lua korumalı alanı:** süre, komut, çıktı, HTTP ve dosya sınırları,
+  iptal, her yönlendirmede SSRF koruması ve manifest izinleri.
 
 - **Advanced Web Scanner:** DNS, kayıt, sertifika, yönlendirme, açık servis,
   tehdit istihbaratı, arşiv ve güvenlik açığı kaynaklarını tek bir kanıt grafiği
@@ -40,7 +48,7 @@ kullanımdan sorumlu değildir.
   merkezi ağ politikası, işletim sistemine özel çalışma verileri, daha güvenli
   Lua eklentileri, modüler GUI denetleyicileri ve ortak grafik/rapor bileşenleri.
 
-3.0.0-rc.1 değişikliklerinin tamamı ve karşılaştırma temeli için
+3.0.0 değişikliklerinin tamamı ve karşılaştırma temeli için
 [CHANGELOG.md](../CHANGELOG.md) dosyasına bakın.
 
 ## Yetenekler
@@ -101,8 +109,7 @@ kullanımdan sorumlu değildir.
 ## Gereksinimler
 
 - Desteklenen x86/x64 veya ARM64 platformunda Windows, Linux ya da macOS.
-- Python **3.10 ile 3.13 arası**. PyQt ve bağımlılık yığınının bazı parçaları
-  henüz uyumlu olmadığından Python 3.14 bu sürümde desteklenmez.
+- Python **3.11 ile 3.14 arası** (GIL içeren standart CPython sürümleri).
 - Bağımlılık kurulumu ve çevrimiçi OSINT sağlayıcıları için internet bağlantısı.
 - Git önerilir. Sabitlenmiş kaynak arşivi normal şekilde indirilemezse
   doğrulanabilir yedek yöntem olarak da kullanılır.
@@ -143,6 +150,10 @@ ardından uygulamayı başlatın:
 install.bat
 python start.py
 ```
+
+Windows üzerinde konsolsuz başlatmak için `start.pyw` dosyasına çift tıklayın.
+Yükleme penceresi ilerlemeyi ve günlükleri gösterir; ağ kontrolleri arka planda
+devam eder. Performans modu kısa animasyonları kapatır.
 
 Yükleyici `venv` oluşturur, Python gereksinimlerini kurar, CogniPass'i derler,
 doğrulanmış bağımsız tarayıcı sürümlerini yükler ve sabitlenmiş Masscan
@@ -220,7 +231,7 @@ servisleri sunar. Birlikte verilen şablon ve geliştirme kılavuzuyla başlayı
 - [Eklenti Geliştirme Kılavuzu](pluginBuilding.tr.md)
 
 2.x sürümünden geçiş yapan eklenti geliştiricileri, mevcut bir eklentiyi
-3.0.0-rc.1 içinde yüklemeden önce host API değişikliklerini incelemelidir.
+3.0.0 içinde yüklemeden önce host API değişikliklerini incelemelidir.
 
 ## Mimari ve doğrulama
 

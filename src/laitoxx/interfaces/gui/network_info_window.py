@@ -1,4 +1,3 @@
-"""Composition root for NetworkInfoWindow."""
 # ruff: noqa: F405
 
 from .network_info_window_context import *  # noqa: F403
@@ -12,6 +11,7 @@ class NetworkInfoWindow(NetworkInfoWindowMixin1, NetworkInfoWindowMixin2, Networ
     subdomain_progress = pyqtSignal(object)
     subdomain_ready = pyqtSignal(object)
     subdomain_failed = pyqtSignal(str)
+    domain_report_ready = pyqtSignal(dict)
 
     def __init__(self, parent=None, mode="ip", theme_data=None):
         super().__init__(parent)
@@ -24,17 +24,33 @@ class NetworkInfoWindow(NetworkInfoWindowMixin1, NetworkInfoWindowMixin2, Networ
         else:
             self.setWindowTitle(translator.get("ni_title_website"))
         self.resize(1100, 750)
-        self.setWindowOpacity(0.92)  # Keep the workspace background visible.
+        self.setWindowOpacity(0.92)
+        self._search_task = None
+        self._osint_cancel = threading.Event()
+        self._closed = False
+        self.finished.connect(self._cancel_background)
         self.osint_data_ready.connect(self._on_osint_data_ready)
         self.subdomain_progress.connect(self._on_subdomain_progress)
         self.subdomain_ready.connect(self._on_subdomain_ready)
         self.subdomain_failed.connect(self._on_subdomain_failed)
+        self.domain_report_ready.connect(self._on_domain_report)
+        self._domain_report = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(10)
 
-        # Search controls.
+        self.header = None
+        if mode == "website":
+            from .secondary_windows import WindowHeader
+
+            self.header = WindowHeader(
+                translator.get("ni_title_website"),
+                translator.get("di_header_hint"),
+                "domain",
+            )
+            layout.addWidget(self.header)
+
         top_bar = QHBoxLayout()
         self.input_field = QLineEdit()
         if mode == "ip":
@@ -44,36 +60,16 @@ class NetworkInfoWindow(NetworkInfoWindowMixin1, NetworkInfoWindowMixin2, Networ
         else:
             self.input_field.setPlaceholderText(translator.get("ni_placeholder_domain"))
         self.input_field.returnPressed.connect(self.run_search)
-        self.input_field.setStyleSheet("""
-            QLineEdit {
-                background-color: #2b2b2b;
-                color: #ffffff;
-                border: 1px solid #3d3d3d;
-                border-radius: 4px;
-                padding: 6px;
-                font-size: 14px;
-            }
-        """)
 
         self.search_btn = QPushButton(translator.get("ni_search"))
-        self.search_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #007acc;
-                color: white;
-                border: none;
-                border-radius: 4px;
-                padding: 6px 16px;
-                font-size: 14px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #0098ff;
-            }
-        """)
         self.search_btn.clicked.connect(self.run_search)
 
         top_bar.addWidget(self.input_field)
         top_bar.addWidget(self.search_btn)
+        from .report_export import report_button
+
+        self.report_btn = report_button(self, self._build_report)
+        top_bar.addWidget(self.report_btn)
         if self.mode == "website":
             self.subdomain_btn = QPushButton(translator.get("di_discover_subdomains"))
             self.subdomain_btn.setToolTip(translator.get("di_subdomain_hint"))
@@ -82,25 +78,48 @@ class NetworkInfoWindow(NetworkInfoWindowMixin1, NetworkInfoWindowMixin2, Networ
         layout.addLayout(top_bar)
 
         self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 0)  # Use indeterminate progress for the main profile.
+        self.progress_bar.setRange(0, 0)
         self.progress_bar.setTextVisible(False)
         self.progress_bar.setFixedHeight(4)
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
 
-        # Main workspace splitter.
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        layout.addWidget(splitter)
 
-        # Result tabs.
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        layout.addWidget(splitter, 1)
+
+
         self.tabs = QTabWidget()
+        self.overview = None
+        if self.mode == "website":
+            from .domain_intelligence_view import DomainOverview
+
+            self.overview_tab = QWidget()
+            overview_layout = QVBoxLayout(self.overview_tab)
+            overview_layout.setContentsMargins(10, 10, 10, 10)
+            self.overview = DomainOverview()
+            overview_layout.addWidget(self.overview)
+            actions = QHBoxLayout()
+            actions.addStretch()
+            self.copy_report_btn = QPushButton(translator.get("di_copy_json"))
+            self.copy_report_btn.setEnabled(False)
+            self.copy_report_btn.clicked.connect(self._copy_domain_report)
+            self.export_report_btn = QPushButton(translator.get("di_export"))
+            self.export_report_btn.setEnabled(False)
+            self.export_report_btn.clicked.connect(self._export_domain_report)
+            actions.addWidget(self.copy_report_btn)
+            actions.addWidget(self.export_report_btn)
+            overview_layout.addLayout(actions)
+            self.tabs.addTab(self.overview_tab, translator.get("di_overview"))
         self.console_tab = QWidget()
         console_layout = QVBoxLayout(self.console_tab)
         console_layout.setContentsMargins(0, 0, 0, 0)
         self.console_output = QTextEdit()
         self.console_output.setReadOnly(True)
         console_layout.addWidget(self.console_output)
-        self.tabs.addTab(self.console_tab, translator.get("ni_terminal"))
+        self.tabs.addTab(
+            self.console_tab, translator.get("di_raw_json") if self.mode == "website" else translator.get("ni_terminal")
+        )
 
         if self.mode == "website":
             self.subdomain_tab = QWidget()
@@ -157,33 +176,16 @@ class NetworkInfoWindow(NetworkInfoWindowMixin1, NetworkInfoWindowMixin2, Networ
 
         splitter.addWidget(self.tabs)
 
-        # Map panel for IP and MAC modes.
+
+        self.location = None
+        self.map_view = None
         if self.mode in ("ip", "mac"):
-            map_container = QWidget()
-            map_layout = QVBoxLayout(map_container)
-            map_layout.setContentsMargins(0, 0, 0, 0)
+            from .location_map_panel import LocationMapPanel
 
-            if QWebEngineView:
-                self.map_view = QWebEngineView()
-                settings = self.map_view.settings()
-                settings.setAttribute(
-                    QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls,
-                    True,
-                )
-                settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
-                self._load_empty_map()
-                map_layout.addWidget(self.map_view)
-            else:
-                self.map_view = None
-                lbl = QLabel("Map view requires PyQt6-WebEngine.\nPlease install it via 'pip install PyQt6-WebEngine'")
-                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                lbl.setStyleSheet("color: #ff5555; font-size: 14px;")
-                map_layout.addWidget(lbl)
-
-            splitter.addWidget(map_container)
+            self.location = LocationMapPanel()
+            splitter.addWidget(self.location)
             splitter.setSizes([550, 550])
         else:
-            self.map_view = None
             splitter.setSizes([1100])
 
         self._worker_thread = None

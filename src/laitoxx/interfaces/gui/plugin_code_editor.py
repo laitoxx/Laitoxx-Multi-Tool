@@ -1,8 +1,3 @@
-"""
-Lua Plugin Builder - code editor with syntax highlighting, code snippets,
-syntax checking, and OS-dependent template generation.
-"""
-
 import re
 
 from PyQt6.QtCore import QRect, Qt
@@ -22,10 +17,6 @@ from PyQt6.QtWidgets import (
 
 from laitoxx.interfaces.gui.design_system import resolved_theme
 
-# ============================================================================
-# Lua Syntax Highlighter
-# ============================================================================
-
 
 class LineNumberArea(QWidget):
     def __init__(self, editor):
@@ -40,7 +31,7 @@ class LineNumberArea(QWidget):
 
 
 class LuaCodeEditor(QPlainTextEdit):
-    """Code editor with line numbers, auto-indent, and tab handling."""
+
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -141,11 +132,11 @@ class LuaCodeEditor(QPlainTextEdit):
         self.setExtraSelections(selections)
 
     def keyPressEvent(self, event: QKeyEvent):
-        # Tab -> 4 spaces
+
         if event.key() == Qt.Key.Key_Tab:
             self.insertPlainText("    ")
             return
-        # Auto-indent on Enter
+
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             cursor = self.textCursor()
             line = cursor.block().text()
@@ -155,7 +146,7 @@ class LuaCodeEditor(QPlainTextEdit):
                     indent += ch
                 else:
                     break
-            # Increase indent after lines ending with: then, do, else, function(
+
             stripped = line.rstrip()
             if stripped.endswith(("then", "do", "else", "function", "repeat")):
                 indent += "    "
@@ -167,7 +158,7 @@ class LuaCodeEditor(QPlainTextEdit):
         super().keyPressEvent(event)
 
     def insert_snippet(self, code: str):
-        """Insert a code snippet at the current cursor position."""
+
         cursor = self.textCursor()
         cursor.insertText(code)
         self.setTextCursor(cursor)

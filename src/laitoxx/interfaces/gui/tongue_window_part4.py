@@ -1,7 +1,8 @@
-"""Focused behavior slice for TongueWindow."""
 # ruff: noqa: F405
 
+from .secondary_windows import polish_window
 from .tongue_window_context import *  # noqa: F403
+from .vector_icons import icon
 
 
 class TongueWindowMixin4:
@@ -65,6 +66,9 @@ QToolButton[spinControl="true"]:hover {{
 QToolButton[spinControl="true"]:pressed {{ background: {theme["surface_pressed_color"]}; }}
 """
         self.setStyleSheet(build_workspace_qss(self.theme_data) + custom)
+        polish_window(self, self.theme_data)
+        for index, name in enumerate(("dashboard", "user-scan", "clock", "graph", "code")):
+            self.tabs.setTabIcon(index, icon(name, theme["text_secondary_color"]))
         if hasattr(self, "depth_up"):
             icon_color = theme["text_secondary_color"]
             self.depth_up.setIcon(_chevron_icon(icon_color, True))
@@ -79,4 +83,13 @@ QToolButton[spinControl="true"]:pressed {{ background: {theme["surface_pressed_c
             self.status.setText(_t("tongue_close_wait", "Stopping the investigation before closing…"))
             event.ignore()
             return
+        self._cancel_report_views()
         super().closeEvent(event)
+
+    def reject(self):
+        if self._thread and self._thread.isRunning():
+            self._close_pending = True
+            self._cancel()
+            return
+        self._cancel_report_views()
+        super().reject()

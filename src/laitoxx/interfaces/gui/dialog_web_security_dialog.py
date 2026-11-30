@@ -7,39 +7,39 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from laitoxx.core.localization.i18n import translator
+
 from .dialog_helpers import build_ok_cancel_buttons as _build_ok_cancel_buttons
 
 
 class WebSecurityDialog(QDialog):
     _CHECKS = [
-        ("SSL/TLS Checker", "ssl"),
-        ("CORS Checker", "cors"),
-        ("Open Redirect Scanner", "redirect"),
-        ("Security Headers", "headers"),
-        ("Run All Checks", "all"),
+        ("ws_check_ssl", "ssl"),
+        ("ws_check_cors", "cors"),
+        ("ws_check_redirect", "redirect"),
+        ("ws_check_headers", "headers"),
+        ("ws_check_all", "all"),
     ]
 
     def __init__(self, parent=None, tool_name="Web Security Tools"):
         super().__init__(parent)
-        self.setWindowTitle("Web Security Tools")
+        self.setWindowTitle(translator.get("Web Security Tools"))
         self.setMinimumWidth(460)
         layout = QVBoxLayout(self)
 
-        info = QLabel(
-            "Passive web security checks - no payloads injected.\nEnter the target URL and select which check to run."
-        )
+        info = QLabel(translator.get("ws_dialog_hint"))
         info.setWordWrap(True)
         layout.addWidget(info)
 
         form = QFormLayout()
         self.url_input = QLineEdit()
-        self.url_input.setPlaceholderText("https://example.com")
-        form.addRow("Target URL:", self.url_input)
+        self.url_input.setPlaceholderText(translator.get("ws_target").rstrip(":"))
+        form.addRow(translator.get("ws_target"), self.url_input)
 
         self.check_combo = QComboBox()
         for label, value in self._CHECKS:
-            self.check_combo.addItem(label, value)
-        form.addRow("Check:", self.check_combo)
+            self.check_combo.addItem(translator.get(label), value)
+        form.addRow(translator.get("ws_check"), self.check_combo)
         layout.addLayout(form)
 
         layout.addWidget(_build_ok_cancel_buttons(self))

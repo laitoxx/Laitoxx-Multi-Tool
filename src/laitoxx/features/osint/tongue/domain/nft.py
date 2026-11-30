@@ -1,11 +1,11 @@
-"""NFT and Telegram collectible correlation rules."""
-
 from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict
 from typing import Any
+
+from laitoxx.shared.identifiers import ton_address
 
 from ..provider.toncenter import TonCenterError
 from .constants import GIFT_KEYWORDS
@@ -22,7 +22,7 @@ from .primitives import flatten_text, safe_int, stable_id, ts_to_iso
 
 
 def telegram_collectible_from_nft(item: Mapping[str, Any], context: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Strictly classify Telegram-related NFTs without claiming account identity."""
+
     bundle = nft_metadata_bundle(item, context)
     text = str(bundle.get("all_text") or "")
     lower = text.casefold()
@@ -174,8 +174,8 @@ def score_gift_nft(
     if exact_slug == gift.slug:
         score += 0.82
         evidence.append("exact gift slug in NFT metadata")
-    elif gift.slug.lower() in lower:
-        score += 0.62
+    elif re.search(r"(?<![a-z0-9_-])" + re.escape(gift.slug.lower()) + r"(?![a-z0-9_-])", lower):
+        score += 0.4
         evidence.append("gift slug occurs in NFT metadata text")
     token = bundle.get("token_info") or {}
     candidate_title, candidate_number = parse_title_number(
@@ -206,14 +206,17 @@ def score_gift_nft(
         if actual and normalize_name(actual) == normalize_name(expected_value):
             score += 0.09
             evidence.append(f"{key} trait matches")
-    if owner_hint and owner and owner == owner_hint:
+    if owner_hint and owner and ton_address(owner) and ton_address(owner) == ton_address(owner_hint):
         score += 0.08
         evidence.append("current NFT owner matches wallet hint")
-    score = min(score, 1.0)
+
+    score = min(score, .85 if exact_slug == gift.slug else .49)
+    if (exact_slug and exact_slug != gift.slug) or (gift.number and candidate_number and candidate_number != gift.number):
+        score = 0.0
+        evidence.append("Conflicting collectible identifier; candidate rejected")
+    evidence.append("NFT metadata can be copied; not proof of authenticity or personal identity")
     status = (
-        "MATCH_VERIFIED"
-        if score >= 0.90
-        else "MATCH_STRONG"
+        "MATCH_STRONG"
         if score >= 0.75
         else "MATCH_PROBABLE"
         if score >= 0.55

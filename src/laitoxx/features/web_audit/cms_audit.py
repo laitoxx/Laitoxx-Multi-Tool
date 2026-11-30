@@ -31,24 +31,17 @@ _SENSITIVE_PATHS = [
 
 
 def cms_audit(data=None):
-    """
-    Passive CMS and security audit - GET requests only, no payloads.
-    Detects CMS versions, reads robots.txt / security.txt / sitemap.xml,
-    checks for exposed sensitive files.
 
-    GUI  → cms_audit({"url": "https://example.com"})
-    CLI  → cms_audit()
-    """
     if data:
         url = data.get("url", "").strip()
     else:
         url = input(
-            f"{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.DARK_RED}"
+            f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.DARK_RED}"
             f" Enter target URL for CMS audit: {Color.RESET}"
         ).strip()
 
     if not url:
-        print(f"{Color.DARK_GRAY}[{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} No URL provided.")
+        print(f"{Color.DARK_GRAY}[{Color.RED}x{Color.DARK_GRAY}]{Color.RED} No URL provided.")
         return
 
     if not url.startswith(("http://", "https://")):
@@ -58,7 +51,7 @@ def cms_audit(data=None):
     base_url = f"{parsed.scheme}://{parsed.netloc}"
 
     print(
-        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}⛧{Color.DARK_GRAY}]{Color.LIGHT_BLUE}"
+        f"\n{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_BLUE}"
         f" CMS Audit: {Color.WHITE}{base_url}\n"
     )
 
@@ -111,16 +104,16 @@ def cms_audit(data=None):
         print(f"\n{Color.DARK_GRAY}[{Color.RED}!{Color.DARK_GRAY}]{Color.RED} {len(exposed)} exposed file(s) found.")
     else:
         print(
-            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
+            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
             f" No sensitive files exposed from the common list."
         )
 
     print(f"\n{Color.DARK_RED}└" + "─" * 45)
-    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} CMS audit complete.")
+    print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} CMS audit complete.")
 
 
 def _get(session, url: str, timeout: int = 10):
-    """Return response if status 200, else None."""
+
     try:
         r = session.get(url, timeout=timeout, allow_redirects=True)
         return r if r.status_code == 200 and r.text.strip() else None
@@ -157,7 +150,7 @@ def _detect_wordpress(session, base_url: str) -> bool:
 
     if version:
         print(
-            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]"
+            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]"
             f"{Color.LIGHT_GREEN} WordPress {Color.WHITE}v{version}"
         )
         return True
@@ -165,7 +158,7 @@ def _detect_wordpress(session, base_url: str) -> bool:
     r = _get(session, base_url)
     if r and re.search(r"/wp-content/|/wp-includes/|wp-json", r.text, re.IGNORECASE):
         print(
-            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]"
+            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]"
             f"{Color.LIGHT_GREEN} WordPress detected {Color.DARK_GRAY}(version unknown)"
         )
         return True
@@ -178,7 +171,7 @@ def _detect_joomla(session, base_url: str) -> bool:
         m = re.search(r"<version>([\d.]+)</version>", r.text)
         version = m.group(1) if m else "unknown"
         print(
-            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]"
+            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]"
             f"{Color.LIGHT_GREEN} Joomla {Color.WHITE}v{version}"
         )
         return True
@@ -207,7 +200,7 @@ def _detect_drupal(session, base_url: str) -> bool:
 
     if version:
         print(
-            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]"
+            f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]"
             f"{Color.LIGHT_GREEN} Drupal {Color.WHITE}v{version}"
         )
         return True
@@ -220,7 +213,7 @@ def _fetch_text(session, url: str, max_lines: int = 30) -> bool:
         print(f"{Color.DARK_GRAY}  - {Color.DARK_GRAY}Not found: {url}")
         return False
     lines = [ln for ln in r.text.strip().splitlines() if ln.strip()]
-    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Found: {Color.WHITE}{url}")
+    print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Found: {Color.WHITE}{url}")
     for line in lines[:max_lines]:
         print(f"{Color.DARK_GRAY}    {Color.WHITE}{line}")
     if len(lines) > max_lines:
@@ -237,13 +230,13 @@ def _fetch_sitemap(session, base_url: str):
         soup = BeautifulSoup(r.text, "html.parser")
         locs = [tag.get_text(strip=True) for tag in soup.find_all("loc")]
     except Exception:
-        print(f"{Color.DARK_GRAY}  [{Color.RED}✖{Color.DARK_GRAY}]{Color.RED} Could not parse sitemap.xml")
+        print(f"{Color.DARK_GRAY}  [{Color.RED}x{Color.DARK_GRAY}]{Color.RED} Could not parse sitemap.xml")
         return
     if not locs:
         print(f"{Color.DARK_GRAY}  - {Color.DARK_GRAY}sitemap.xml is empty or unsupported format.")
         return
     print(
-        f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}✔{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
+        f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN}"
         f" {len(locs)} URL(s) found. Showing first 20:"
     )
     for loc in locs[:20]:

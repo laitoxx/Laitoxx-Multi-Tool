@@ -1,7 +1,11 @@
-"""Focused behavior slice for TongueWindow."""
 # ruff: noqa: F405
 
+from PyQt6.QtWidgets import QPlainTextEdit
+
+from .secondary_windows import MetricCard
+from .tongue_table_model import EvidenceTable, entity_values, timeline_values
 from .tongue_window_context import *  # noqa: F403
+from .vector_icons import set_icon
 
 
 class TongueWindowMixin2:
@@ -16,6 +20,14 @@ class TongueWindowMixin2:
         layout = QVBoxLayout(content)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.setSpacing(10)
+
+        metrics = QHBoxLayout()
+        self._metric_nodes = MetricCard(_t("tongue_entities"), "user-scan")
+        self._metric_edges = MetricCard(_t("ge_relations_action"), "graph")
+        self._metric_events = MetricCard(_t("tongue_timeline"), "clock")
+        for card in (self._metric_nodes, self._metric_edges, self._metric_events):
+            metrics.addWidget(card, 1)
+        layout.addLayout(metrics)
 
         self.chain_card = QFrame()
         self.chain_card.setObjectName("ChainStatusCard")
@@ -99,10 +111,12 @@ class TongueWindowMixin2:
         self.address_fields[key] = field
         layout.addWidget(field, row, 1)
         copy_button = QPushButton(_t("tongue_copy", "Copy"))
+        set_icon(copy_button, "copy")
         copy_button.setProperty("variant", "ghost")
         copy_button.clicked.connect(lambda _=False, name=key: self._copy_address(name))
         layout.addWidget(copy_button, row, 2)
-        open_button = QPushButton("↗")
+        open_button = QPushButton()
+        set_icon(open_button, "external")
         open_button.setProperty("variant", "ghost")
         open_button.setFixedWidth(38)
         open_button.clicked.connect(lambda _=False, name=key: self._open_address(name))
@@ -115,17 +129,16 @@ class TongueWindowMixin2:
         self.entity_search.setPlaceholderText(_t("tongue_entity_search", "Filter entities, evidence or identifiers"))
         self.entity_search.textChanged.connect(self._filter_entities)
         layout.addWidget(self.entity_search)
-        self.entities = QTableWidget(0, 4)
-        self.entities.setHorizontalHeaderLabels(
+        self.entities = EvidenceTable(
             [
                 _t("tongue_col_type", "Type"),
                 _t("tongue_col_entity", "Entity"),
                 _t("tongue_col_confidence", "Confidence"),
                 _t("tongue_col_evidence", "Evidence"),
-            ]
+            ], entity_values,
         )
         self.entities.setSortingEnabled(True)
-        self.entities.cellDoubleClicked.connect(self._investigate_entity_row)
+        self.entities.doubleClicked.connect(lambda index: self._investigate_entity_row(index.row(), index.column()))
         self.entities.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.entities)
         self.tabs.addTab(tab, _t("tongue_entities", "Entities"))
@@ -136,8 +149,7 @@ class TongueWindowMixin2:
         self.timeline_totals = QLabel(_t("tongue_timeline_empty", "No transfer totals yet"))
         self.timeline_totals.setObjectName("Muted")
         layout.addWidget(self.timeline_totals)
-        self.timeline = QTableWidget(0, 6)
-        self.timeline.setHorizontalHeaderLabels(
+        self.timeline = EvidenceTable(
             [
                 _t("tongue_col_time", "Time"),
                 _t("tongue_col_flow", "Flow"),
@@ -145,7 +157,7 @@ class TongueWindowMixin2:
                 "TON",
                 _t("tongue_col_usd", "USD at transaction"),
                 _t("tongue_col_asset", "Asset / evidence"),
-            ]
+            ], timeline_values,
         )
         header = self.timeline.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
@@ -160,27 +172,28 @@ class TongueWindowMixin2:
         self.tabs.addTab(tab, _t("tongue_timeline", "Timeline"))
 
     def _build_graph_tab(self):
-        tab = QWidget()
+        tab = self._graph_tab = QWidget()
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(0, 0, 0, 0)
         self.graph_notice = QLabel()
         self.graph_notice.setObjectName("Muted")
         layout.addWidget(self.graph_notice)
-        self.graph_editor = GraphEditorWindow(tab, theme_data=self.theme_data)
-        self.graph_editor.setWindowFlags(Qt.WindowType.Widget)
-        self.graph_editor.setModal(False)
-        self.graph_editor.set_embedded_analysis_mode(True)
+        from .embedded_graph import EmbeddedGraphSlot
+
+        self.graph_editor = EmbeddedGraphSlot(lambda: self.theme_data, tab)
         layout.addWidget(self.graph_editor, 1)
         self.tabs.addTab(tab, _t("tongue_graph", "Evidence graph"))
 
     def _build_json_tab(self):
-        tab = QWidget()
+        tab = self._json_tab = QWidget()
         layout = QVBoxLayout(tab)
-        self.raw_json = QTextEdit()
+        self.raw_json = QPlainTextEdit()
+        self.raw_json.setUndoRedoEnabled(False)
+        self.raw_json.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.raw_json.setReadOnly(True)
         self.raw_json.setObjectName("CodeText")
         layout.addWidget(self.raw_json)
-        self.tabs.addTab(tab, "JSON")
+        self.tabs.addTab(tab, _t("di_raw_json", "All data"))
 
     def _apply_profile(self):
         profile = self.profile_combo.currentData()
@@ -240,6 +253,10 @@ class TongueWindowMixin2:
             trace_sales=self.trace_sales.isChecked(),
             preserve_raw=self.preserve_raw.isChecked(),
             price_estimates=self.price_estimates.isChecked(),
+            trace_fund_flows=self.trace_flows.isChecked(),
+            public_service_labels=self.service_labels.isChecked(),
+            flow_depth=self.flow_depth.value(),
+            flow_wallet_budget=self.flow_budget.value(),
             **profiles[self.profile_combo.currentData()],
         )
 
@@ -252,9 +269,14 @@ class TongueWindowMixin2:
         settings.tongue = {
             **settings.tongue,
             "api_key": self.api_key.text().strip(),
+            "trace_flows": self.trace_flows.isChecked(),
+            "service_labels": self.service_labels.isChecked(),
+            "flow_depth": self.flow_depth.value(),
+            "flow_budget": self.flow_budget.value(),
             "tonapi_key": self.tonapi_key.text().strip(),
         }
         self.report = None
+        self._invalidate_report_views()
         self.start_button.setEnabled(False)
         self.cancel_button.setEnabled(True)
         self.export_button.setEnabled(False)

@@ -1,5 +1,3 @@
-"""Derived HTTP/TLS hardening observations from authorized fingerprints."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime

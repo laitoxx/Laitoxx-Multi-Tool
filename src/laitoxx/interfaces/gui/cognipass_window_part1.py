@@ -1,7 +1,8 @@
-"""Focused behavior slice for CogniPassWindow."""
 # ruff: noqa: F405
 
 from .cognipass_window_context import *  # noqa: F403
+from .secondary_windows import WindowHeader
+from .vector_icons import set_icon
 
 
 class CogniPassWindowMixin1:
@@ -16,20 +17,13 @@ class CogniPassWindowMixin1:
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
 
-        titles = QVBoxLayout()
-        titles.setSpacing(2)
-        title = QLabel(_t("cognipass_title", "Targeted password generator"))
-        title.setObjectName("PageTitle")
-        subtitle = QLabel(
-            _t(
-                "cognipass_subtitle",
-                "Generate audit candidates from known personal context with CogniPass",
+        root.addWidget(
+            WindowHeader(
+                _t("cognipass_title", "CogniPass"),
+                _t("cognipass_subtitle", "Generate candidates from personal context"),
+                "fingerprint",
             )
         )
-        subtitle.setObjectName("PageSubtitle")
-        titles.addWidget(title)
-        titles.addWidget(subtitle)
-        root.addLayout(titles)
 
         notice = QLabel(
             _t(
@@ -65,6 +59,10 @@ class CogniPassWindowMixin1:
         self.open_folder_button.setEnabled(False)
         self.open_folder_button.clicked.connect(self._open_folder)
         action_row.addStretch()
+        from .report_export import report_button
+        from .window_reports import cognipass_report
+
+        action_row.addWidget(report_button(self, lambda: cognipass_report(self)))
         action_row.addWidget(self.open_folder_button)
         action_row.addWidget(self.cancel_button)
         action_row.addWidget(self.generate_button)
@@ -95,7 +93,8 @@ class CogniPassWindowMixin1:
         form.addRow(_t("cognipass_team", "Favorite team"), self.team)
         layout.addWidget(person)
 
-        self.additional_toggle = QPushButton("› " + _t("cognipass_additional", "Additional family details"))
+        self.additional_toggle = QPushButton(_t("cognipass_additional", "Additional family details"))
+        set_icon(self.additional_toggle, "chevron")
         self.additional_toggle.setObjectName("AdditionalToggle")
         self.additional_toggle.setCheckable(True)
         self.additional_toggle.setChecked(False)
@@ -186,8 +185,7 @@ class CogniPassWindowMixin1:
 
     def _toggle_additional(self, expanded: bool) -> None:
         self.additional_panel.setVisible(expanded)
-        arrow = "⌄" if expanded else "›"
-        self.additional_toggle.setText(f"{arrow} " + _t("cognipass_additional", "Additional family details"))
+        set_icon(self.additional_toggle, "chevron-down" if expanded else "chevron")
 
     def _add_child(self) -> None:
         row = self.children.rowCount()

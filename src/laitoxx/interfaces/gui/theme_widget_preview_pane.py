@@ -3,7 +3,7 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _PreviewPane(QWidget):
-    """Live preview of how the current theme looks on real UI elements."""
+
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -55,7 +55,7 @@ class _PreviewPane(QWidget):
         lay.addStretch()
 
     def apply_theme(self, td: dict, colorblind_mode: str = "none", dark_bg: bool = True):
-        """Restyle all preview widgets from theme data."""
+
 
         def col(key: str, fallback: str = "#888") -> str:
             css = td.get(key, fallback)

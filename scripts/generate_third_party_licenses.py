@@ -1,5 +1,3 @@
-"""Generate a reproducible third-party dependency and license inventory."""
-
 from __future__ import annotations
 
 import importlib.metadata as metadata
@@ -33,6 +31,7 @@ def _license_name(dist: metadata.Distribution) -> str:
 
 def generate() -> None:
     destination = ROOT / "licenses" / "python"
+    crlf_paths = {path.relative_to(destination) for path in destination.rglob("*") if path.is_file() and b"\r\n" in path.read_bytes()}
     if destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -52,9 +51,16 @@ def generate() -> None:
         "| Nerva rules | Packaged fingerprint subset | Apache-2.0 | `licenses/external/nerva-Apache-2.0.txt` |",
         "| JA3 lists | Packaged fingerprint subset | BSD-3-Clause | `licenses/external/ja3-BSD-3-Clause.txt` |",
         "| HASSH metadata | Packaged fingerprint subset | BSD-3-Clause | `licenses/external/hassh-BSD-3-Clause.txt` |",
+        "| Lucide icons 0.469.0 | Interface icon artwork in `resources/icons/lucide.json` | ISC | `licenses/external/lucide-ISC.txt` |",
         "",
         "The packaged database intentionally excludes Nmap service probes, WhatWeb, Leetha, p0f and Wappalyzer-derived rows. "
         "Those sources have copyleft or NPSL terms which cannot be applied to the whole project without an explicit project-license decision.",
+        "",
+        "## Network allocation data",
+        "",
+        "RU/CN IPv4 and IPv6 allocations come from ipverse/rir-ip under CC0-1.0. "
+        "The snapshot, URLs and SHA-256 values are recorded in `resources/network/sources.json`. "
+        "Full text: `licenses/network/ipverse-CC0.txt`.",
         "",
         "## Declared Python dependencies",
         "",
@@ -83,7 +89,10 @@ def generate() -> None:
             source = Path(dist.locate_file(file))
             if source.is_file():
                 package_dir.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, package_dir / f"{index:02d}-{source.name}")
+                target = package_dir / f"{index:02d}-{source.name}"
+                shutil.copyfile(source, target)
+                if target.relative_to(destination) in crlf_paths:
+                    target.write_bytes(target.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     lines.extend(
         (
             "",
@@ -92,7 +101,9 @@ def generate() -> None:
             "",
         )
     )
-    (ROOT / "THIRD_PARTY_LICENSES.md").write_text("\n".join(lines), encoding="utf-8")
+    inventory = ROOT / "THIRD_PARTY_LICENSES.md"
+    newline = "\r\n" if inventory.exists() and b"\r\n" in inventory.read_bytes() else "\n"
+    inventory.write_bytes(newline.join(lines).encode("utf-8"))
 
 
 if __name__ == "__main__":

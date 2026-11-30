@@ -1,10 +1,4 @@
-"""Terms-of-Service acceptance state.
-
-Acceptance is bound to the current machine via a hash of the hostname and
-OS username. If the archive is transferred to another machine the stored
-token will not match and the ToS dialog will be shown again.
-"""
-
+import getpass
 import hashlib
 import os
 import socket
@@ -13,8 +7,8 @@ from .paths import TOS_FILE
 
 
 def _machine_token() -> str:
-    """Return a short hash that identifies this machine/user combination."""
-    raw = f"{socket.gethostname()}::{os.getlogin()}"
+
+    raw = f"{socket.gethostname()}::{getpass.getuser()}"
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
 
 

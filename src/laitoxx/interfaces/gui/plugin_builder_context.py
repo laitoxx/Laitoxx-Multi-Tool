@@ -1,4 +1,3 @@
-"""Shared dependencies for plugin-builder composition slices."""
 # ruff: noqa: F401
 
 import os

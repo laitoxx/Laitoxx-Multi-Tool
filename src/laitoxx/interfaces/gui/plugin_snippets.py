@@ -1,9 +1,7 @@
-"""Lua snippets and authoring tips."""
-
 CODE_SNIPPETS = {
     "http_get": {
-        "label": "HTTP GET Request",
-        "description": "Make an HTTP GET request and parse JSON response",
+        "label": "Get data from a website",
+        "description": "Download data from an address and read it",
         "fields": [
             {
                 "key": "url",
@@ -21,8 +19,8 @@ CODE_SNIPPETS = {
 """,
     },
     "http_post": {
-        "label": "HTTP POST Request",
-        "description": "Make an HTTP POST request with JSON body",
+        "label": "Send data to a website",
+        "description": "Send data to an address",
         "fields": [
             {
                 "key": "url",
@@ -46,8 +44,8 @@ CODE_SNIPPETS = {
 """,
     },
     "json_parse": {
-        "label": "Parse JSON Response",
-        "description": "Decode a JSON string into a Lua table",
+        "label": "Read received data",
+        "description": "Turn received text into a usable list",
         "fields": [],
         "template": """
     local data, err = host:json_decode(body)
@@ -57,8 +55,8 @@ CODE_SNIPPETS = {
 """,
     },
     "http_get_json": {
-        "label": "GET + Parse JSON (Full)",
-        "description": "Complete HTTP GET with JSON parsing and error handling",
+        "label": "Get and read data (complete)",
+        "description": "Download data, read it and handle errors",
         "fields": [
             {
                 "key": "url",
@@ -87,10 +85,10 @@ CODE_SNIPPETS = {
 """,
     },
     "config_check": {
-        "label": "Check Config Value",
-        "description": "Read and validate a user-configured API key",
+        "label": "Check a setting",
+        "description": "Read and check a key the user entered in settings",
         "fields": [
-            {"key": "config_key", "label": "Config key", "placeholder": "api_key"},
+            {"key": "config_key", "label": "Setting name", "placeholder": "api_key"},
         ],
         "template": """
     local api_key = host:get_config("{config_key}")
@@ -115,8 +113,8 @@ CODE_SNIPPETS = {
 """,
     },
     "error_handling": {
-        "label": "Error Handling (pcall)",
-        "description": "Wrap code in pcall for safe execution",
+        "label": "Safe execution",
+        "description": "Run code without stopping on errors",
         "fields": [],
         "template": """
     local ok, result = pcall(function()
@@ -130,12 +128,12 @@ CODE_SNIPPETS = {
 """,
     },
     "file_cache": {
-        "label": "File-based Cache",
-        "description": "Cache results to a file in the plugin directory",
+        "label": "Remember results",
+        "description": "Save results to a file in the plugin folder",
         "fields": [
             {
                 "key": "cache_file",
-                "label": "Cache filename",
+                "label": "File name",
                 "placeholder": "cache.json",
             },
         ],
@@ -174,10 +172,10 @@ CODE_SNIPPETS = {
 """,
     },
     "hash_data": {
-        "label": "Hash Data",
-        "description": "Hash input text with a chosen algorithm",
+        "label": "Fingerprint text",
+        "description": "Turn text into a fingerprint",
         "fields": [
-            {"key": "algorithm", "label": "Algorithm", "placeholder": "sha256"},
+            {"key": "algorithm", "label": "Fingerprint type", "placeholder": "sha256"},
         ],
         "template": """
     local hash_result = host:hash(query, "{algorithm}")

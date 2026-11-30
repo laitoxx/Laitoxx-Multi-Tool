@@ -1,5 +1,3 @@
-"""Rate-limited TON Center HTTP client with raw evidence preservation."""
-
 from __future__ import annotations
 
 import json
@@ -26,7 +24,7 @@ class TonCenterError(RuntimeError):
 
 
 class OperationCancelled(RuntimeError):
-    """Raised when the GUI asks a running public investigation to stop."""
+
 
     pass
 
@@ -46,7 +44,7 @@ class TonCenterClient:
         self.raw_dir = raw_dir
         self.max_retries = max_retries
         self.cancel_check = cancel_check
-        # Official public mode: 1 RPS. Free API key: up to 10 RPS.
+
         self.min_interval = min_interval if min_interval is not None else (0.12 if self.api_key else 1.05)
         self._last_request_at = 0.0
         self.session = get_session()
@@ -55,7 +53,7 @@ class TonCenterClient:
             self.headers["X-API-Key"] = self.api_key
 
     def close(self) -> None:
-        # The application-wide session owns proxy/DNS policy and its lifecycle.
+
         return None
 
     def _throttle(self) -> None:
@@ -181,8 +179,3 @@ class TonCenterClient:
             offset += len(page)
 
         return items[:max_items], merged_context
-
-
-# ---------------------------------------------------------------------------
-# Public Telegram/Fragment collectible resolver (no Telegram session)
-# ---------------------------------------------------------------------------

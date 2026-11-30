@@ -1,0 +1,161 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["release/**"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (empty: trial build of the selected branch without a release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  portable:
+    name: Windows portable build
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: "1"
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Check version matches tag
+        if: env.RELEASE_TAG != ''
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/laitoxx/__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:RELEASE_TAG) { throw "Tag $env:RELEASE_TAG does not match __version__ $version" }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Create build environment
+        shell: pwsh
+        run: |
+          python -m venv venv
+          .\venv\Scripts\python.exe -m pip install --upgrade pip
+          .\venv\Scripts\python.exe -m pip install -r requirements.txt
+          .\venv\Scripts\python.exe -m pip install -r scripts/portable/requirements-build.txt
+
+      - name: Cache downloaded assets
+        uses: actions/cache@v4
+        with:
+          path: cache/portable-assets
+          key: portable-assets-${{ hashFiles('scripts/portable/assets.lock.json') }}
+
+      - name: Install external tools
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          .\venv\Scripts\python.exe scripts/install_scanner_binaries.py --dest cache/portable-tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\venv\Scripts\python.exe scripts/install_masscan.py --dest cache/portable-tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\venv\Scripts\python.exe scripts/install_cognipass.py --dest cache/portable-tools --cpu baseline
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem cache/portable-tools
+
+      - name: Build portable bundle
+        shell: pwsh
+        run: |
+          .\venv\Scripts\python.exe scripts/build_portable.py --output dist/Laitoxx-Portable-Windows-x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Self-test and validate the packaged build
+        shell: pwsh
+        run: |
+          # The bundle is moved to a path with spaces and Cyrillic letters, as users often extract it there.
+          $target = Join-Path $env:RUNNER_TEMP "Пробная папка Laitoxx"
+          New-Item -ItemType Directory -Force $target | Out-Null
+          Move-Item dist/Laitoxx-Portable-Windows-x64 $target
+          $bundle = Join-Path $target "Laitoxx-Portable-Windows-x64"
+          .\venv\Scripts\python.exe scripts/validate_portable.py $bundle --logs cache/portable-validation/final
+          $code = $LASTEXITCODE
+          Move-Item $bundle dist/
+          if ($code) { exit $code }
+
+      - name: Show self-test report
+        if: always()
+        shell: pwsh
+        run: |
+          $report = "dist/Laitoxx-Portable-Windows-x64/data/portable-check.json"
+          if (Test-Path $report) { Get-Content $report -Raw } else { "No self-test report" }
+
+      - name: Create archive
+        shell: pwsh
+        run: |
+          .\venv\Scripts\python.exe scripts/build_portable.py --output dist/Laitoxx-Portable-Windows-x64 --archive-only
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem dist -File
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-logs
+          path: |
+            cache/portable-validation/final
+            dist/Laitoxx-Portable-Windows-x64/data/portable-check.json
+            dist/Laitoxx-Portable-Windows-x64/data/logs
+          if-no-files-found: warn
+
+      - name: Upload portable archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Laitoxx-Portable-Windows-x64
+          path: |
+            dist/Laitoxx-Portable-Windows-x64.zip
+            dist/Laitoxx-Portable-Windows-x64.zip.sha256
+            dist/Laitoxx-Portable-Windows-x64.validation.json
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    name: Draft GitHub release
+    needs: portable
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Laitoxx-Portable-Windows-x64
+          path: assets
+
+      - name: Extract release notes
+        run: |
+          version="${RELEASE_TAG#v}"
+          awk -v head="## [$version]" 'index($0, head) == 1 {found=1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md > notes.md
+          printf '\n## Windows portable\n\nExtract the whole archive to a writable folder and run `Laitoxx.exe`. Python is not required.\nThe `.sha256` file lists the archive checksum.\n' >> notes.md
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" assets/* --draft --title "Laitoxx Multi-Tool ${RELEASE_TAG#v}" --notes-file notes.md
+          fi

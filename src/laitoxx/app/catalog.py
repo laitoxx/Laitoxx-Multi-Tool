@@ -1,10 +1,3 @@
-"""Application-level tool descriptors and lazy handler loading.
-
-The catalog contains metadata only. Feature modules are imported when a tool is
-actually executed, so one optional dependency cannot break the whole GUI at
-startup.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -14,7 +7,7 @@ from importlib import import_module
 
 @dataclass
 class ToolSpec:
-    """Declarative description of a tool exposed by the application."""
+
 
     handler: str
     input_type: str | None
@@ -22,11 +15,20 @@ class ToolSpec:
     desc: str
     threaded: bool
     disabled: bool = False
+    requires: str = ""
     _resolved_handler: Callable | None = field(default=None, init=False, repr=False)
 
     @property
+    def available(self) -> bool:
+        if self.requires == "leakosint":
+            from laitoxx.features.osint.leakosint.config import is_configured
+
+            return is_configured()
+        return True
+
+    @property
     def func(self) -> Callable:
-        """Resolve ``package.module:callable`` once, on first use."""
+
         if self._resolved_handler is None:
             module_name, separator, attribute = self.handler.partition(":")
             if not separator or not module_name or not attribute:

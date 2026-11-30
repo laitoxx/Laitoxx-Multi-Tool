@@ -1,9 +1,6 @@
-"""Elementary transposition, deletion, and case variants."""
-
-
 class NicknameEditMixin:
     def transposition_variants(self) -> list[str]:
-        """Swap adjacent characters (common typos)."""
+
         results = set()
         chars = list(self.username.lower())
         for i in range(len(chars) - 1):
@@ -14,7 +11,7 @@ class NicknameEditMixin:
         return list(results)
 
     def deletion_variants(self) -> list[str]:
-        """Delete one character at a time."""
+
         results = set()
         for i in range(len(self.username)):
             variant = self.username[:i] + self.username[i + 1 :]

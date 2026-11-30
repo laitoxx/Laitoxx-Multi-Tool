@@ -1,4 +1,3 @@
-"""Composition root for CogniPassWindow."""
 # ruff: noqa: F405
 
 from .cognipass_window_context import *  # noqa: F403

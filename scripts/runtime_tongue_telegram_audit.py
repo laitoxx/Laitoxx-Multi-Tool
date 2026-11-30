@@ -1,5 +1,3 @@
-"""Runtime audit for the combined Telegram → TONgue workflow."""
-
 from __future__ import annotations
 
 import os
@@ -98,7 +96,7 @@ def gui_pivot() -> None:
     )
     window._populate_report()
     gift_row = next(
-        row for row in range(window.entities.rowCount()) if window.entities.item(row, 0).text() == "telegram_gift"
+        row for row in range(window.entities.rowCount()) if window.entities.model().index(row, 0).data() == "telegram_gift"
     )
     window._investigate_entity_row(gift_row, 1)
     assert window.target_input.text() == "plushpepe-123"

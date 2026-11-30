@@ -1,18 +1,16 @@
-"""Passive, structured profile used by the Domain Intelligence workspace."""
-
 from __future__ import annotations
 
 import ipaddress
 import json
 import re
-import socket
-import urllib.request
+import ssl
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from urllib.parse import quote, urlparse
 
 from laitoxx.core.dns import query_dns
-from laitoxx.core.settings.network_manager import NetworkManager, get_session
+from laitoxx.core.settings.network_manager import NetworkManager, create_connection, get_session
 from laitoxx.core.settings.tls import trusted_ssl_context
 
 _DOMAIN_RE = re.compile(
@@ -28,6 +26,10 @@ _SECURITY_HEADERS = (
     "referrer-policy",
     "permissions-policy",
     "cross-origin-opener-policy",
+)
+_INTERCEPTION_MARKERS = (
+    "avast", "avg ", "kaspersky", "eset", "bitdefender", "fortinet", "fortigate", "zscaler", "sophos",
+    "mcafee", "norton", "dr.web", "netfilter", "fiddler", "mitmproxy", "charles proxy", "burp", "ssl/tls scanning",
 )
 
 
@@ -65,29 +67,61 @@ def _dns_profile(domain: str) -> dict:
     return records
 
 
+def _vcard_name(entity: dict) -> str:
+    vcard = entity.get("vcardArray")
+    if not isinstance(vcard, list) or len(vcard) < 2 or not isinstance(vcard[1], list):
+        return ""
+    for field in vcard[1]:
+        if isinstance(field, list) and len(field) >= 4 and field[0] == "fn":
+            return str(field[3])
+    return ""
+
+
+def _parse_iso(value: str) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _days_since(value: str) -> int | None:
+    parsed = _parse_iso(value)
+    return (datetime.now(UTC) - parsed).days if parsed else None
+
+
+def _days_until(value: str) -> int | None:
+    parsed = _parse_iso(value)
+    return (parsed - datetime.now(UTC)).days if parsed else None
+
+
 def _rdap_profile(domain: str) -> dict:
     url = f"https://rdap.org/domain/{quote(domain)}"
     headers = {"Accept": "application/rdap+json", "User-Agent": "Laitoxx-Domain-Intelligence/1.0"}
-    try:
-        response = get_session().get(url, timeout=8, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-    except Exception:
-        if NetworkManager.is_active():
-            raise
-        request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=8, context=trusted_ssl_context()) as response:  # noqa: S310
-            data = json.load(response)
+    response = get_session().get(url, timeout=8, headers=headers)
+    response.raise_for_status()
+    data = response.json()
+    registrar = ""
+    for item in data.get("entities", []):
+        if isinstance(item, dict) and "registrar" in (item.get("roles") or []):
+            registrar = _vcard_name(item) or str(item.get("handle") or "")
+            break
+    events = {
+        str(item.get("eventAction", "")): str(item.get("eventDate", ""))
+        for item in data.get("events", [])
+        if isinstance(item, dict)
+    }
+    secure_dns = data.get("secureDNS") if isinstance(data.get("secureDNS"), dict) else {}
     return {
         "handle": data.get("handle"),
         "ldh_name": data.get("ldhName"),
+        "registrar": registrar,
+        "dnssec": bool(secure_dns.get("delegationSigned")),
+        "age_days": _days_since(events.get("registration", "")),
+        "expires_in_days": _days_until(events.get("expiration", "")),
         "status": data.get("status") or [],
         "port43": data.get("port43"),
-        "events": {
-            str(item.get("eventAction", "")): str(item.get("eventDate", ""))
-            for item in data.get("events", [])
-            if isinstance(item, dict)
-        },
+        "events": events,
         "nameservers": sorted(
             {
                 str(item.get("ldhName", "")).casefold()
@@ -96,7 +130,7 @@ def _rdap_profile(domain: str) -> dict:
             }
         ),
         "entities": [
-            {"roles": item.get("roles") or [], "handle": item.get("handle") or ""}
+            {"roles": item.get("roles") or [], "handle": item.get("handle") or "", "name": _vcard_name(item)}
             for item in data.get("entities", [])
             if isinstance(item, dict)
         ][:20],
@@ -104,15 +138,19 @@ def _rdap_profile(domain: str) -> dict:
 
 
 def _http_profile(domain: str) -> dict:
-    def build_result(status: int, final_url: str, response_headers, body: bytes, encoding: str = "utf-8") -> dict:
+    def build_result(
+        status: int, final_url: str, response_headers, body: bytes, encoding: str = "utf-8", history=()
+    ) -> dict:
         text = body.decode(encoding or "utf-8", errors="replace")
         title = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
         headers = {key.casefold(): value for key, value in response_headers.items()}
         return {
             "status": status,
             "final_url": final_url,
+            "redirects": [f"{item.status_code} {item.url}" for item in history],
             "title": re.sub(r"\s+", " ", title.group(1)).strip()[:300] if title else "",
             "server": headers.get("server", ""),
+            "powered_by": headers.get("x-powered-by", ""),
             "content_type": headers.get("content-type", ""),
             "security_headers": {name: headers[name] for name in _SECURITY_HEADERS if name in headers},
             "missing_security_headers": [name for name in _SECURITY_HEADERS if name not in headers],
@@ -130,42 +168,104 @@ def _http_profile(domain: str) -> dict:
                 headers={"User-Agent": "Laitoxx-Domain-Intelligence/1.0"},
             ) as response:
                 body = response.raw.read(65_536, decode_content=True)
-                return build_result(response.status_code, response.url, response.headers, body, response.encoding)
-        except Exception as error:  # independent network provider boundary
+                return build_result(
+                    response.status_code, response.url, response.headers, body, response.encoding, response.history
+                )
+        except Exception as error:
             last_error = str(error)
             if NetworkManager.is_active():
                 continue
-        try:
-            request = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Laitoxx-Domain-Intelligence/1.0"},
-            )
-            with urllib.request.urlopen(  # noqa: S310
-                request,
-                timeout=12,
-                context=trusted_ssl_context(),
-            ) as response:
-                body = response.read(65_536)
-                encoding = response.headers.get_content_charset() or "utf-8"
-                return build_result(response.status, response.url, response.headers, body, encoding)
-        except Exception as error:  # system trust-store fallback boundary
-            last_error = str(error)
     raise RuntimeError(last_error or "No HTTP endpoint responded")
 
 
 def _tls_profile(domain: str) -> dict:
-    with socket.create_connection((domain, 443), timeout=8) as raw:
+    with create_connection((domain, 443), timeout=8) as raw:
         with trusted_ssl_context().wrap_socket(raw, server_hostname=domain) as connection:
             certificate, cipher = connection.getpeercert(), connection.cipher()
+            not_after = certificate.get("notAfter", "")
+            days_left = None
+            if not_after:
+                try:
+                    days_left = int((ssl.cert_time_to_seconds(not_after) - time.time()) // 86400)
+                except ValueError:
+                    days_left = None
             return {
                 "protocol": connection.version(),
                 "cipher": cipher[0] if cipher else "",
                 "subject": dict(item[0] for item in certificate.get("subject", [])),
                 "issuer": dict(item[0] for item in certificate.get("issuer", [])),
                 "not_before": certificate.get("notBefore", ""),
-                "not_after": certificate.get("notAfter", ""),
+                "not_after": not_after,
+                "days_left": days_left,
+                "serial": certificate.get("serialNumber", ""),
                 "san_count": len(certificate.get("subjectAltName", [])),
+                "san": [value for _, value in certificate.get("subjectAltName", [])][:100],
             }
+
+
+def analyze_domain_report(report: dict) -> dict:
+    findings: list[dict[str, str]] = []
+
+    def add(level: str, title: str, detail: str = "") -> None:
+        findings.append({"level": level, "title": title, "detail": detail})
+
+    dns = report.get("dns") or {}
+    http = report.get("http") or {}
+    tls = report.get("tls") or {}
+    registration = report.get("registration") or {}
+    txt = " ".join(dns.get("TXT", [])).casefold()
+    dmarc = " ".join(dns.get("DMARC", [])).casefold()
+    if dns.get("MX"):
+        if "v=spf1" not in txt:
+            add("medium", "SPF record missing", "Mail from this domain is easier to spoof.")
+        elif "+all" in txt:
+            add("high", "SPF allows any sender (+all)")
+        if "v=dmarc1" not in dmarc:
+            add("medium", "DMARC policy missing")
+        elif "p=none" in dmarc:
+            add("low", "DMARC policy is monitoring only (p=none)")
+    if dns and not dns.get("CAA"):
+        add("low", "No CAA record", "Any certificate authority may issue certificates for this domain.")
+    if registration and not registration.get("dnssec"):
+        add("info", "DNSSEC is not enabled")
+    expires = registration.get("expires_in_days")
+    if isinstance(expires, int) and expires < 30:
+        add("high" if expires < 7 else "medium", f"Domain registration expires in {expires} days")
+    age = registration.get("age_days")
+    if isinstance(age, int) and age < 90:
+        add("medium", f"Recently registered domain ({age} days old)")
+    days_left = tls.get("days_left")
+    if isinstance(days_left, int):
+        if days_left < 0:
+            add("high", "TLS certificate has expired")
+        elif days_left < 14:
+            add("medium", f"TLS certificate expires in {days_left} days")
+    issuer_text = " ".join(str(value) for value in (tls.get("issuer") or {}).values()).casefold()
+    if any(marker in issuer_text for marker in _INTERCEPTION_MARKERS):
+        add(
+            "info",
+            "TLS connection is intercepted locally",
+            "The certificate was issued by local inspection software, so certificate details do not reflect the server.",
+        )
+    if tls.get("protocol") in {"TLSv1", "TLSv1.1", "SSLv3"}:
+        add("high", "Outdated TLS protocol", str(tls.get("protocol")))
+    missing = http.get("missing_security_headers") or []
+    final_url = str(http.get("final_url", ""))
+    if final_url.startswith("http://"):
+        add("high", "Site is served over plain HTTP")
+    elif "strict-transport-security" in missing and final_url:
+        add("medium", "HSTS header missing")
+    if "content-security-policy" in missing:
+        add("low", "Content-Security-Policy header missing")
+    if http.get("powered_by"):
+        add("info", "Technology disclosed via X-Powered-By", str(http.get("powered_by")))
+    for name, message in (report.get("errors") or {}).items():
+        add("info", f"{name.upper()} check failed", str(message)[:200])
+    weights = {"high": 25, "medium": 10, "low": 4, "info": 0}
+    score = max(0, 100 - sum(weights.get(item["level"], 0) for item in findings))
+    order = {"high": 0, "medium": 1, "low": 2, "info": 3}
+    findings.sort(key=lambda item: order.get(item["level"], 4))
+    return {"score": score, "findings": findings}
 
 
 def collect_domain_intelligence(value: str) -> dict:
@@ -188,6 +288,7 @@ def collect_domain_intelligence(value: str) -> dict:
                 report[name] = future.result()
             except Exception as error:
                 report["errors"][name] = str(error)
+    report["analysis"] = analyze_domain_report(report)
     return report
 
 

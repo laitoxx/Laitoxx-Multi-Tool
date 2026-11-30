@@ -1,5 +1,3 @@
-"""Runtime lifecycle audit for the main-window activity registry."""
-
 from __future__ import annotations
 
 import os
@@ -19,7 +17,7 @@ class ActivityHost(MainWindowTasksMixin, QWidget):
         self._zombie_threads = set()
         self.active_tools_widget = QWidget(self)
         self.activity_items_layout = QVBoxLayout(self.active_tools_widget)
-        self.activity_status = QLabel("●  System ready")
+        self.activity_status = QLabel("System ready")
         self.activity_hint = QLabel("Empty")
         self.activity_items_layout.addWidget(self.activity_status)
         self.activity_items_layout.addWidget(self.activity_hint)
@@ -45,7 +43,7 @@ def main() -> int:
     host._add_running_tool("Same tool", first, worker)
     host._add_running_tool("Same tool", second, Worker())
     assert len(host.running_tools) == 2
-    assert host.activity_status.text() == "●  2 active"
+    assert host.activity_status.text() == "2 active"
 
     dialog = QDialog(host)
     host._add_open_window("Modeless tool", dialog)
@@ -61,7 +59,7 @@ def main() -> int:
     assert worker.cancelled and first.wait(2000)
     host._remove_running_tool(f"task:{id(second)}")
     assert not host.running_tools
-    assert host.activity_status.text() == "●  System ready"
+    assert host.activity_status.text() == "System ready"
     print("PASS active_task_and_window_lifecycle")
     return 0
 

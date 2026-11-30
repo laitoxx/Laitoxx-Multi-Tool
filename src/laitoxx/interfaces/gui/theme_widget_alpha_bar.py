@@ -3,7 +3,7 @@ from .theme_widget_context import *  # noqa: F403
 
 
 class _AlphaBar(QWidget):
-    """Horizontal alpha slider rendered on a checkerboard + color gradient."""
+
 
     alpha_changed = pyqtSignal(float)
 
@@ -26,14 +26,14 @@ class _AlphaBar(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h = self.width(), self.height()
 
-        # Checkerboard
+
         sq = 8
         for xi in range(0, w, sq):
             for yi in range(0, h, sq):
                 light = ((xi // sq) + (yi // sq)) % 2 == 0
                 p.fillRect(xi, yi, sq, sq, QColor("#aaaaaa" if light else "#777777"))
 
-        # Gradient overlay
+
         grad = QLinearGradient(0, 0, w, 0)
         transparent = QColor(self._color)
         transparent.setAlpha(0)
@@ -43,7 +43,7 @@ class _AlphaBar(QWidget):
         grad.setColorAt(1, opaque)
         p.fillRect(0, 0, w, h, QBrush(grad))
 
-        # Handle
+
         x = int(self._alpha * (w - 6))
         p.setPen(QPen(QColor("white"), 2))
         p.setBrush(QBrush(QColor("white")))

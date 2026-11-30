@@ -1,5 +1,3 @@
-"""Shodan account capability and scoped search enrichment."""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +20,7 @@ from .shodan_matches import project_shodan_matches
 
 
 def shodan_account_info() -> ProviderResult:
-    """Return account capabilities without attempting a membership-only host lookup."""
+
     key = credential("shodan_account")
     if not key:
         return skipped("Shodan Account", "SHODAN_API_KEY is not configured")
@@ -76,7 +74,7 @@ def _shodan_scope_query(kind: str, value: str) -> tuple[str, str]:
 
 
 def _shodan_compact_match(match: dict) -> dict:
-    """Retain enrichment fields and explicitly discard raw service banners."""
+
     http_data = match.get("http") or {}
     ssl_data = match.get("ssl") or {}
     certificate = ssl_data.get("cert") or {}
@@ -133,12 +131,7 @@ def shodan_search_enrichment(
     allow_search_results: bool = True,
     collision_prone: bool = False,
 ) -> ProviderResult:
-    """Use free filtered facets and, when credits exist, compact search results.
 
-    `/shodan/host/count` is the important free-account path: it accepts search
-    filters and facets without consuming query credits. The membership-only
-    `/shodan/host/{ip}` endpoint is deliberately never called here.
-    """
     name = "Shodan Search Enrichment"
     key = credential("shodan_account")
     if not key:

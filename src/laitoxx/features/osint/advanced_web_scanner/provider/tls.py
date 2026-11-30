@@ -1,11 +1,8 @@
-"""Live TLS certificate extraction provider."""
-
 from __future__ import annotations
 
-import socket
 import ssl
 
-from laitoxx.core.settings.network_manager import NetworkManager
+from laitoxx.core.settings.network_manager import NetworkManager, create_connection
 
 from .. import provider_common as _common
 from ..models import Entity, ProviderResult, Relation, TimelineEvent
@@ -22,7 +19,7 @@ def tls_certificate(host: str, port: int = 443) -> ProviderResult:
 
     def load():
         context = ssl.create_default_context()
-        with socket.create_connection((host, port), timeout=8) as sock:
+        with create_connection((host, port), timeout=8) as sock:
             with context.wrap_socket(sock, server_hostname=host) as tls:
                 certificate = tls.getpeercert()
                 der = tls.getpeercert(binary_form=True)

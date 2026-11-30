@@ -1,13 +1,8 @@
-"""Bounded client and parser for public collectible web pages."""
-
 from __future__ import annotations
 
 import html
-import os
 import random
 import re
-import shutil
-import subprocess
 import time
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -22,7 +17,7 @@ from .toncenter import OperationCancelled
 
 
 class PublicPageParser(HTMLParser):
-    """Small dependency-free HTML extractor for public collectible pages."""
+
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -145,9 +140,9 @@ class PublicWebClient:
                 self._save_raw(final_url, response.status_code, text)
                 return text, final_url, response.status_code
             except requests.exceptions.SSLError as exc:
-                # Some Windows Python installations cannot see enterprise or
-                # local root CAs while Schannel can. Keep verification enabled
-                # and use the operating-system trust store through curl.
+                # I retry certificate verification through the system trust store when Python cannot load local root CAs.
+
+
                 try:
                     return self._get_text_with_system_curl(url)
                 except PublicWebError as fallback_error:
@@ -162,53 +157,24 @@ class PublicWebClient:
         raise PublicWebError(str(last_error or f"Failed to fetch {url}"))
 
     def _get_text_with_system_curl(self, url: str) -> tuple[str, str, int]:
-        executable = shutil.which("curl.exe" if os.name == "nt" else "curl")
-        if not executable:
-            raise PublicWebError("System curl is unavailable")
-        marker = b"\nLAITOXX_CURL_META:"
-        command = [
-            executable,
-            "--fail",
-            "--location",
-            "--silent",
-            "--show-error",
-            "--max-time",
-            str(max(1, round(self.timeout))),
-            "--max-filesize",
-            str(self.max_bytes),
-            "--user-agent",
-            self.headers["User-Agent"],
-            "--write-out",
-            "\nLAITOXX_CURL_META:%{http_code}:%{url_effective}",
-        ]
-        if os.name == "nt":
-            command.append("--ssl-revoke-best-effort")
-        command.append(url)
+        from laitoxx.core.settings.network_manager import new_session
+        from laitoxx.core.settings.network_tls import apply_system_trust
+
         try:
-            result = subprocess.run(
-                command,
-                check=True,
-                capture_output=True,
-                timeout=self.timeout + 5,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
+            with new_session() as session:
+                apply_system_trust(session)
+                with session.get(url, headers=self.headers, timeout=self.timeout, stream=True) as response:
+                    response.raise_for_status()
+                    body = bytearray()
+                    for chunk in response.iter_content(65536):
+                        body.extend(chunk)
+                        if len(body) > self.max_bytes:
+                            raise PublicWebError(f"Page exceeds {self.max_bytes} bytes: {url}")
+                    text = body.decode("utf-8", errors="replace")
+                    self._save_raw(response.url, response.status_code, text)
+                    return text, response.url, response.status_code
+        except requests.RequestException as error:
             raise PublicWebError(str(error)) from error
-        body, separator, metadata = result.stdout.rpartition(marker)
-        if not separator:
-            raise PublicWebError("System curl returned no response metadata")
-        status_text, separator, final_url = metadata.partition(b":")
-        if not separator:
-            raise PublicWebError("System curl returned malformed response metadata")
-        try:
-            status = int(status_text)
-        except ValueError as error:
-            raise PublicWebError("System curl returned an invalid HTTP status") from error
-        if len(body) > self.max_bytes:
-            raise PublicWebError(f"Page exceeds {self.max_bytes} bytes: {url}")
-        text = body.decode("utf-8", errors="replace")
-        resolved_url = final_url.decode("utf-8", errors="replace")
-        self._save_raw(resolved_url, status, text)
-        return text, resolved_url, status
 
     def _save_raw(self, url: str, status: int, text: str) -> None:
         if not self.raw_dir:

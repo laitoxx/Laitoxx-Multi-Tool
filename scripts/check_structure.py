@@ -20,7 +20,7 @@ FORBIDDEN_IMPORT_ROOTS = {
 }
 
 LARGE_FILE_BASELINE = {
-    # Existing decomposition debt. New files over MAX_FILE_LINES still fail.
+
     "src/laitoxx/core/settings/settings_window_part1.py",
     "src/laitoxx/features/network/masscan_scanner/scanner.py",
     "src/laitoxx/features/osint/advanced_web_scanner/local_scanners.py",
@@ -43,8 +43,7 @@ LARGE_FILE_BASELINE = {
     "src/laitoxx/interfaces/gui/web_crawler_window.py",
 }
 
-# Generated sources are not hand-maintained architecture debt. Their size is
-# controlled by the upstream schema/compiler and they must not be hand-split.
+
 GENERATED_FILE_EXEMPTIONS = set()
 
 

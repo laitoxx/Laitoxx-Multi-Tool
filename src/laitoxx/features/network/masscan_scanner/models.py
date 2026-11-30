@@ -1,5 +1,3 @@
-"""Domain models for the Masscan workspace."""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field

@@ -3,7 +3,7 @@ from datetime import datetime
 
 
 class MetadataForensics:
-    # Known indicators of privacy leaks
+
     PRIVACY_LEAK_KEYS = [
         "GPS",
         "Latitude",
@@ -56,7 +56,7 @@ class MetadataForensics:
     def detect_anomalies(cls, metadata: dict) -> list:
         anomalies = []
 
-        # Helper to find keys safely
+
         def get_val(keys):
             for k in keys:
                 if k in metadata:
@@ -91,10 +91,10 @@ class MetadataForensics:
             ]
         )
 
-        # 1. Date vs Software version
+
         if create_date and software:
             year_match = re.search(r"(19|20)\d{2}", str(create_date))
-            soft_year_match = re.search(r"20\d{2}", str(software))  # Looking for e.g. Photoshop 2023
+            soft_year_match = re.search(r"20\d{2}", str(software))
             if year_match and soft_year_match:
                 c_year = int(year_match.group())
                 s_year = int(soft_year_match.group())
@@ -103,7 +103,7 @@ class MetadataForensics:
                         f"Anomaly: Created in {c_year}, but software version implies {s_year} ({software}). Possible forgery."
                     )
 
-        # 2. Mod < Create (Time Travel)
+
         if create_date and mod_date:
             try:
                 c_str = str(create_date)[:10].replace(":", "-")
@@ -115,8 +115,7 @@ class MetadataForensics:
             except Exception:
                 pass
 
-        # 3. Hidden Data or Steganography indicators
-        # If filesize is much larger than typical for image dimensions (very basic heuristic)
+
         if "FileExtension" in metadata and metadata["FileExtension"] in [
             ".jpg",
             ".png",
@@ -141,19 +140,19 @@ class MetadataForensics:
                 except Exception:
                     pass
 
-        # 4. Binwalk embedded files
+
         if "Binwalk:Steganography/Embedded" in metadata:
             anomalies.append(
                 f"CRITICAL ANOMALY (Binwalk): Embedded files/signatures detected: {metadata['Binwalk:Steganography/Embedded']}"
             )
 
-        # 5. Hachoir structural anomalies
+
         hachoir_keys = [k for k in metadata.keys() if k.startswith("Hachoir:")]
         if hachoir_keys:
-            # We just add a note that Hachoir found structural data
+
             pass
 
-        # 6. PDFiD anomalies
+
         pdfid_js = metadata.get("PDFiD:/JavaScript", 0)
         pdfid_js_upper = metadata.get("PDFiD:/JS", 0)
         pdfid_openact = metadata.get("PDFiD:/OpenAction", 0)

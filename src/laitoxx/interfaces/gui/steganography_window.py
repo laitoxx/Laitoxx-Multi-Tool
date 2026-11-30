@@ -1,4 +1,3 @@
-"""Composition root for SteganographyWindow."""
 # ruff: noqa: F405
 
 from .steganography_window_context import *  # noqa: F403

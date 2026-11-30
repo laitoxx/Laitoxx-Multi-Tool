@@ -1,5 +1,3 @@
-"""Shared imports and dependencies for the image search workspace slices."""
-
 from __future__ import annotations
 
 import hashlib
@@ -21,7 +19,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QScrollArea,
     QSizePolicy,
     QSlider,
@@ -76,6 +73,7 @@ from .image_models import (
     _SLIDER_DEFS,
 )
 from .image_widgets import ScalableImageLabel as _ScalableImageLabel
+from .motion import AnimatedButton as QPushButton
 
 try:
     from PIL import Image as Image

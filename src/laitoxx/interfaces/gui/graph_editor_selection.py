@@ -1,4 +1,3 @@
-"""Focused GraphEditorWindow responsibility mixin."""
 # ruff: noqa: F405
 
 from __future__ import annotations
@@ -34,16 +33,13 @@ class GraphEditorSelectionMixin:
         self._edge_props.load_edge(edge, self._graph)
         self._node_props.clear()
 
-    # ------------------------------------------------------------------
-    # Refresh
-    # ------------------------------------------------------------------
 
-    def _refresh_all(self):
+    def _refresh_all(self, *, prepared=None):
         if not self._embedded_analysis_mode:
             self._refresh_nodes_list()
             self._refresh_edges_list()
         self._sync_analysis_filters()
-        self._refresh_view()
+        self._refresh_view(prepared=prepared)
 
     def _refresh_nodes_list(self):
         self._nodes_list.setUpdatesEnabled(False)
@@ -74,14 +70,11 @@ class GraphEditorSelectionMixin:
         self._edges_list.blockSignals(False)
         self._edges_list.setUpdatesEnabled(True)
 
-    def _refresh_view(self):
-        self._mermaid_view.render_graph(self._graph)
+    def _refresh_view(self, *, prepared=None):
+        self._mermaid_view.render_graph(self._graph, prepared=prepared)
         if not self._embedded_analysis_mode:
             self._raw_code.setPlainText(generate_mermaid(self._graph))
 
-    # ------------------------------------------------------------------
-    # Status
-    # ------------------------------------------------------------------
 
     def _set_status(self, msg: str):
         self._status.setText(msg)

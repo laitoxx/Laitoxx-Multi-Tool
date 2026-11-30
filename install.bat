@@ -10,7 +10,7 @@ echo Checking Python version...
 set VALID_PYTHON=
 
 for %%P in (python python3) do (
-    %%P -c "import sys; sys.exit(0 if (sys.version_info.major == 3 and 10 <= sys.version_info.minor <= 13) else 1)" 2>nul
+    %%P -c "import sys; sys.exit(0 if (sys.version_info.major == 3 and 11 <= sys.version_info.minor <= 14) else 1)" 2>nul
     if !ERRORLEVEL! EQU 0 (
         set VALID_PYTHON=%%P
         goto :found_python
@@ -19,9 +19,9 @@ for %%P in (python python3) do (
 
 :found_python
 if "%VALID_PYTHON%"=="" (
-    echo [ERROR] Valid Python ^<= 3.13 not found! 
-    echo Python 3.14+ has known compatibility issues with PyQt6 and some dependencies during startup.
-    echo Please go to https://www.python.org/downloads/ and download Python 3.12 or 3.13.
+    echo [ERROR] Python 3.11 through 3.14 not found!
+    echo Supported versions are Python 3.11 through 3.14.
+    echo Please go to https://www.python.org/downloads/ and download Python 3.13 or 3.14.
     pause
     exit /b 1
 )
@@ -84,7 +84,7 @@ if !INSTALL_FAILURES! NEQ 0 (
 echo.
 echo ========================================
 echo Installation complete! 
-echo Run 'python start.py' to launch Laitoxx.
+echo Double-click start.pyw to launch Laitoxx without a console.
 echo ========================================
 pause
 exit /b 0

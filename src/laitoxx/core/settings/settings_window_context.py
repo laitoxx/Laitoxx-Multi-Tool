@@ -1,10 +1,3 @@
-"""Settings window - unified dialog with sections:
-• General (open website on startup, language)
-• Themes  (dropdown from resources/themes, theme editor button)
-• Background (dropdown + import file)
-• Proxy  (type, host, port, username, password)
-"""
-
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -20,7 +13,6 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPushButton,
     QSpinBox,
     QStackedWidget,
     QStyledItemDelegate,
@@ -29,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laitoxx.interfaces.gui.design_system import STYLE_MODES, build_workspace_qss, resolved_theme
+from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 
 from .app_settings import settings
 from .background import SUPPORTED_EXT, import_background, list_backgrounds
@@ -56,12 +49,12 @@ _SAFE_CODE_FONTS = (
 
 
 def _font_choices(current: str, preferred: tuple[str, ...]) -> list[str]:
-    """Return stable scalable-font choices without probing legacy faces."""
+
     return list(dict.fromkeys((current.strip(), *preferred))) if current.strip() else list(preferred)
 
 
 class _FontPreviewDelegate(QStyledItemDelegate):
-    """Render each font name with that font without changing the combo itself."""
+
 
     def initStyleOption(self, option, index):
         super().initStyleOption(option, index)

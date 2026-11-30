@@ -9,7 +9,7 @@ from .orchestration.executor import merge_result, run_jobs
 class CorrelationMixin:
     @staticmethod
     def _reconcile_exposure_states(report: ScanReport):
-        """Separate indexed candidates from services confirmed during this scan."""
+
         live_services = {
             relation.target
             for relation in report.relations
@@ -149,7 +149,7 @@ class CorrelationMixin:
 
     @staticmethod
     def _current_dns_ips(report: ScanReport, domains: set[str] | None = None) -> list[str]:
-        """Return deterministic live A/AAAA pivots, excluding passive history."""
+
         domain_ids = {f"domain:{domain.casefold()}" for domain in domains} if domains is not None else None
         entity_by_id = {entity.id: entity for entity in report.entities}
         ips = []
@@ -167,8 +167,8 @@ class CorrelationMixin:
             try:
                 normalized_ip = str(ipaddress.ip_address(entity.value))
             except ValueError:
-                # Provider data is untrusted.  A mislabeled CNAME must not be
-                # passed into RDAP/InternetDB/Botoi as an IP pivot.
+                # I validate IP pivots before passing provider values to IP-only services.
+
                 continue
             if normalized_ip in seen:
                 continue

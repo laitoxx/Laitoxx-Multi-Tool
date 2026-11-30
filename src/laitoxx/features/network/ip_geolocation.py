@@ -4,9 +4,9 @@ from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""  # https://www.abuseipdb.com/
-VIRUSTOTAL_API_KEY = ""  # https://www.virustotal.com/
-SHODAN_API_KEY = ""  # https://shodan.io/
+ABUSEIPDB_API_KEY = ""
+VIRUSTOTAL_API_KEY = ""
+SHODAN_API_KEY = ""
 
 TIMEOUT = 12
 from .ip_runtime import _end, _err, _ok, _row, _safe_get, _section, _warn
@@ -29,7 +29,7 @@ def _layer_geo(ip: str) -> dict:
         return {}
 
     _row("IP", info.get("ip"))
-    _row("Type", info.get("type"))  # IPv4 / IPv6
+    _row("Type", info.get("type"))
     _row("Continent", info.get("continent"))
     _row("Country", f"{info.get('country')} ({info.get('country_code')})")
     _row("Region", info.get("region"))
@@ -72,7 +72,7 @@ def _layer_ipapi(ip: str):
         _end()
         return
 
-    # Extract company info
+
     comp = data.get("company")
     if isinstance(comp, dict):
         ctype = comp.get("type", "unknown").upper()
@@ -85,11 +85,11 @@ def _layer_ipapi(ip: str):
     elif isinstance(comp, str) and comp:
         _row("Company Name", comp)
 
-    # Security flags
+
     def row_bool(label, val, danger=True):
         if val is None:
             return
-        # Val can be boolean True/False
+
         if val:
             color = Color.RED if danger else Color.YELLOW
             text = "Yes"
@@ -118,7 +118,13 @@ def _layer_ipapi(ip: str):
 def _layer_rdns(ip: str):
     _section("L2 · Reverse DNS (PTR)")
     try:
-        hostname, _, _ = socket.gethostbyaddr(ip)
+        import ipaddress
+
+        from laitoxx.core.dns import query_dns
+        names = query_dns(ipaddress.ip_address(ip).reverse_pointer, "PTR")
+        if not names:
+            raise socket.herror("No PTR record")
+        hostname = names[0].rstrip(".")
         _ok(hostname)
         keywords = [
             "mail",

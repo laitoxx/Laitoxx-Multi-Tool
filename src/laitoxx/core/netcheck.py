@@ -1,5 +1,3 @@
-"""Connectivity pre-flight checker, called from start.py before the GUI launches."""
-
 from __future__ import annotations
 
 import sys
@@ -31,7 +29,7 @@ def _ping(url: str, proxies: dict | None, timeout: int) -> bool:
 
 
 def run() -> int:
-    """Check connectivity to key resources. Returns number of failed resources."""
+
     proxy_cfg = _read_proxy_settings()
     proxies = build_proxies(proxy_cfg)
 
@@ -58,7 +56,7 @@ def run() -> int:
 
     if len(failed) >= 2:
         print()
-        print(f"  ⚠  {len(failed)}/{len(CHECK_URLS)} resources unreachable ({', '.join(failed)}).")
+        print(f"  !  {len(failed)}/{len(CHECK_URLS)} resources unreachable ({', '.join(failed)}).")
         print("     Your connection may be too slow, or these resources are")
         print("     blocked in your region. Consider using a proxy or VPN")
         print("     (Settings → Proxy).")

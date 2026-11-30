@@ -1,5 +1,3 @@
-"""Safe report export helpers shared by GUI features."""
-
 from __future__ import annotations
 
 import csv
@@ -9,7 +7,7 @@ from pathlib import Path
 
 
 def write_json_report(path: str | Path, data: Mapping) -> Path:
-    """Write a structured report as UTF-8 JSON."""
+
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -18,7 +16,7 @@ def write_json_report(path: str | Path, data: Mapping) -> Path:
 
 
 def write_csv_rows(path: str | Path, fieldnames: list[str], rows: Iterable[Mapping]) -> Path:
-    """Write RFC compatible CSV rows with proper quoting."""
+
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)

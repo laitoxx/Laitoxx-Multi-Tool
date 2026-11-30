@@ -1,5 +1,3 @@
-"""Human-readable gift investigation reports."""
-
 from __future__ import annotations
 
 import html
@@ -10,6 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ..domain.primitives import jsonable, safe_int, short
+from .flows import render_flow_section
 from .wallet import mermaid_escape
 
 
@@ -144,4 +143,4 @@ header{{padding:24px 28px 10px}}h1{{margin:0 0 7px}}.muted{{color:var(--muted)}}
 <section class="panel"><h2>NFT chronology</h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>From</th><th>To</th><th>Confidence</th><th>Tx</th></tr></thead><tbody>{timeline_html}</tbody></table></div></section>
 <details><summary>Summary JSON</summary><pre>{raw_summary}</pre></details>
 <script>for(const n of document.querySelectorAll('.node')){{const show=()=>{{try{{document.getElementById('detail').textContent=JSON.stringify(JSON.parse(n.dataset.detail),null,2)}}catch(e){{document.getElementById('detail').textContent=n.dataset.detail}}}};n.addEventListener('click',show);n.addEventListener('keydown',e=>{{if(e.key==='Enter'||e.key===' ')show()}})}}</script>
-</body></html>"""
+{render_flow_section(report)}</body></html>"""

@@ -1,5 +1,3 @@
-"""Wallet collectible enrichment behavior."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -18,7 +16,7 @@ class GiftEnrichmentMixin:
         collectible_budget: int = 60,
         public_profile_budget: int = 20,
     ) -> None:
-        """Find current/historical Telegram collectibles and evidence transitions."""
+
         current_items = [dict(item) for item in report.get("nft_items") or [] if isinstance(item, Mapping)]
         transfers = [dict(row) for row in report.get("nft_transfers") or [] if isinstance(row, Mapping)]
         current_ids = {str(item.get("address") or item.get("nft_address") or "") for item in current_items}

@@ -1,5 +1,3 @@
-"""LSB payload decoder."""
-
 from __future__ import annotations
 
 import zlib
@@ -12,42 +10,32 @@ from .models import HEADER_SIZE, Channel, EncodingStrategy, StegConfig, StegHead
 
 
 def decode(image: Image.Image, config: StegConfig | None = None, verify_checksum: bool = True) -> bytes:
-    """
-    Decode data from image using LSB steganography.
 
-    Args:
-        image: PIL Image with embedded data
-        config: Optional config (if None, auto-detect from header)
-        verify_checksum: Whether to verify CRC32 checksum
 
-    Returns:
-        Extracted bytes
-    """
-    # Convert to RGBA numpy array
     img = image.convert("RGBA")
     pixels = np.array(img, dtype=np.uint8)
     height, width = pixels.shape[:2]
     total_pixels = height * width
     flat_pixels = pixels.reshape(-1, 4)
 
-    # First, we need to extract the header to get config
+
     if config is None:
         from .image_analysis import detect_encoding
 
-        # Auto-detect: exhaustive search across all channel/bit combos
+
         detected = detect_encoding(image)
         if detected:
-            # Reconstruct config from detection result
+
             channel_map = {"R": Channel.R, "G": Channel.G, "B": Channel.B, "A": Channel.A}
             channels = [channel_map[c] for c in detected["config"]["channels"]]
             header_config = StegConfig(channels=channels, bits_per_channel=detected["config"]["bits_per_channel"])
         else:
-            # Fallback to default
+
             header_config = StegConfig()
     else:
         header_config = config
 
-    # Extract header bytes
+
     header_bits_needed = HEADER_SIZE * 8
     header_units_needed = header_bits_needed // header_config.bits_per_channel
     if header_bits_needed % header_config.bits_per_channel:
@@ -57,16 +45,16 @@ def decode(image: Image.Image, config: StegConfig | None = None, verify_checksum
 
     header_bytes = _bits_array_to_bytes(header_units, header_config.bits_per_channel, header_bits_needed)[:HEADER_SIZE]
 
-    # Parse header
+
     try:
         header = StegHeader.from_bytes(header_bytes)
     except ValueError as e:
         raise ValueError(f"Failed to decode header: {e}. Image may not contain encoded data or config mismatch.") from e
 
-    # Use config from header if not provided
+
     actual_config = config if config else header.config
 
-    # Now extract the full payload using actual config
+
     total_data_len = HEADER_SIZE + header.payload_length
     total_bits_needed = total_data_len * 8
     total_units_needed = total_bits_needed // actual_config.bits_per_channel
@@ -77,13 +65,13 @@ def decode(image: Image.Image, config: StegConfig | None = None, verify_checksum
 
     all_bytes = _bits_array_to_bytes(all_units, actual_config.bits_per_channel, total_bits_needed)
 
-    # Extract payload (skip header)
+
     payload = all_bytes[HEADER_SIZE : HEADER_SIZE + header.payload_length]
 
     if len(payload) < header.payload_length:
         raise ValueError(f"Incomplete payload: got {len(payload)}, expected {header.payload_length}")
 
-    # Decompress if needed
+
     if actual_config.use_compression:
         try:
             data = zlib.decompress(payload)
@@ -92,11 +80,11 @@ def decode(image: Image.Image, config: StegConfig | None = None, verify_checksum
     else:
         data = payload
 
-    # Verify length
+
     if len(data) != header.original_length:
         raise ValueError(f"Length mismatch: got {len(data)}, expected {header.original_length}")
 
-    # Verify checksum
+
     if verify_checksum:
         actual_crc = zlib.crc32(data) & 0xFFFFFFFF
         if actual_crc != header.crc32:
@@ -108,18 +96,7 @@ def decode(image: Image.Image, config: StegConfig | None = None, verify_checksum
 
 
 def _extract_bit_units(flat_pixels: np.ndarray, num_units: int, config: StegConfig, total_pixels: int) -> np.ndarray:
-    """
-    Extract bit units from pixel array.
 
-    Args:
-        flat_pixels: Flattened pixel array (N, 4)
-        num_units: Number of bit units to extract
-        config: Steganography configuration
-        total_pixels: Total number of pixels
-
-    Returns:
-        Array of extracted bit values
-    """
     channel_indices = config.channel_indices
     num_channels = len(channel_indices)
     bits_per_ch = config.bits_per_channel
@@ -159,7 +136,7 @@ def _extract_bit_units(flat_pixels: np.ndarray, num_units: int, config: StegConf
                 break
 
     else:
-        # Spread or randomized
+
         pixels_needed = (num_units + num_channels - 1) // num_channels
         pixel_indices = _generate_pixel_indices(total_pixels, pixels_needed, config.strategy, config.seed)
 

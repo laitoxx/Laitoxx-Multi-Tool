@@ -1,10 +1,3 @@
-"""Runtime constructor audit for project-owned Qt widgets.
-
-This is a developer diagnostic, not a test suite.  It imports every package
-module, discovers concrete QWidget subclasses and constructs them with small
-local fixtures.  Network and QtWebEngine work is intentionally disabled.
-"""
-
 from __future__ import annotations
 
 import importlib
@@ -18,16 +11,32 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from PyQt6 import sip  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 
 def _fixture(parameter: inspect.Parameter, created: dict[str, QWidget]):
     name = parameter.name.lower()
+    if name in {"target", "bar"}:
+        from PyQt6.QtWidgets import QTabBar
+
+        host = QTabBar() if name == "bar" else QWidget()
+        created["Fixture_" + name] = host
+        return host
+    if name == "headers":
+        return ["Fixture"]
+    if name == "values":
+        return lambda row: (str(row),)
+    if name == "kind":
+        return "focus_pulse"
+    if name == "color":
+        return "#a78bfa"
     if name in {"parent", "host"}:
         return None
     if name in {
         "text",
         "title",
+        "subtitle",
         "label",
         "name",
         "message",
@@ -71,8 +80,8 @@ def _arguments(cls: type[QWidget], created: dict[str, QWidget]) -> tuple[list, d
     try:
         signature = inspect.signature(cls)
     except ValueError:
-        # SIP subclasses which inherit a Qt constructor do not expose a Python
-        # signature.  Text is accepted by both QPushButton and QLabel.
+
+
         return ["demo"], {}
     args: list[object] = []
     kwargs: dict[str, object] = {}
@@ -103,8 +112,7 @@ def main() -> int:
         except Exception:
             import_errors.append((item.name, traceback.format_exc()))
 
-    # Chromium cannot start in the automation desktop session.  Exercise the
-    # application's documented fallback instead of instantiating WebEngine.
+
     network_module = importlib.import_module("laitoxx.interfaces.gui.network_info_window")
     network_module.QWebEngineView = None
     network_module.QWebEngineSettings = None
@@ -139,6 +147,8 @@ def main() -> int:
             failed.append((f"{cls.__module__}.{cls.__name__}", traceback.format_exc()))
 
     for widget in reversed(list(created.values())):
+        if sip.isdeleted(widget):
+            continue
         widget.close()
         widget.deleteLater()
     app.processEvents()

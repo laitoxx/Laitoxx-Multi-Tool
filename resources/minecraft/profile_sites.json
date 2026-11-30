@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "name": "Funcraft", "url": "https://www.funcraft.net/", "category": "server",
+      "request": {"url": "https://www.funcraft.net/fr/joueurs?q={username}", "type": "html",
+                  "exists": {"type": "url", "value": "/fr/joueur/"},
+                  "fields": [{"name": "First joined", "path": ".info-entry:nth-child(1) span"},
+                             {"name": "Last seen", "path": ".info-entry:nth-child(2) span"}]}
+    },
+    {
+      "name": "Erisium", "url": "https://erisium.com/", "category": "server",
+      "request": {"url": "https://erisium.com/player/{username}", "type": "next",
+                  "exists": {"type": "status", "value": 200},
+                  "fields": [{"name": "First joined", "path": "$.player.statistics.firstConnection"},
+                             {"name": "Last seen", "path": "$.player.statistics.lastConnection"}]}
+    },
+    {
+      "name": "Wynncraft", "url": "https://wynncraft.com/", "category": "server",
+      "request": {"url": "https://web-api.wynncraft.com/api/v3/player/{username}", "type": "json",
+                  "exists": {"type": "status", "value": 200},
+                  "fields": [{"name": "First joined", "path": "$.firstJoin"}, {"name": "Last seen", "path": "$.lastJoin"},
+                             {"name": "Rank", "path": "$.supportRank"}, {"name": "Playtime hours", "path": "$.playtime"},
+                             {"name": "Guild", "path": "$.guild.name"}]}
+    },
+    {
+      "name": "Icarya", "url": "https://www.icarya.fr/", "category": "server",
+      "request": {"url": "https://www.icarya.fr/joueur/general/{username}", "type": "html",
+                  "exists": {"type": "absent", "value": "A PHP Error was encountered"},
+                  "fields": [{"name": "Last seen", "path": "tr:nth-child(3) td:nth-child(2)"}]}
+    },
+    {
+      "name": "PvpGym", "url": "https://pvpgym.net/", "category": "server",
+      "request": {"url": "https://pvpgym.net/profile/{username}/__data.json", "type": "json",
+                  "exists": {"type": "status", "value": 200},
+                  "fields": [{"name": "First joined", "path": "$.nodes[1].data[9]"}, {"name": "Last seen", "path": "$.nodes[1].data[10]"}]}
+    },
+    {
+      "name": "HelloMinecraft", "url": "https://www.hellominecraft.fr/", "category": "server",
+      "request": {"url": "https://hellominecraft.fr/stats-perso-{username}.html", "type": "html",
+                  "exists": {"type": "absent", "value": "introuvable|pas .t. aper.u"},
+                  "fields": [{"name": "Last seen", "path": "#content > p:nth-child(4) > em:nth-child(4)", "match": "le (.*?)$"}]}
+    },
+    {
+      "name": "Battle Adventure", "url": "https://www.battle-adventure.eu/", "category": "server",
+      "request": {"url": "https://www.battle-adventure.eu/stats/ajax/?call=allPlayers&page=0&search={username}", "type": "json",
+                  "exists": {"type": "nonempty", "value": "$.data[0].uuid"}, "profile": false,
+                  "next": {"pass": "$.data[0].uuid",
+                           "request": {"url": "https://www.battle-adventure.eu/stats/player/{value}/", "type": "html",
+                                       "exists": {"type": "status", "value": 200},
+                                       "fields": [{"name": "Last seen", "path": "main .container .row", "match": "Vu derni.rement Date (\\S+ \\S+)"}]}}}
+    },
+    {
+      "name": "MCBrawl", "url": "https://www.mcbrawl.com/", "category": "server",
+      "request": {"url": "https://www.mcbrawl.com/players/{username}", "type": "html",
+                  "exists": {"type": "absent", "value": "Search for a player\\.\\.\\."},
+                  "fields": [{"name": "First joined", "path": "tr:nth-child(2) td:nth-child(2)"},
+                             {"name": "Last seen", "path": "tr:nth-child(3) td:nth-child(2)"}]}
+    },
+    {
+      "name": "StoneWorks", "url": "https://www.stoneworks.gg/", "category": "sanctions",
+      "request": {"url": "https://www.stoneworks.gg/bans/history.php?uuid={uuid}", "type": "html",
+                  "exists": {"type": "absent", "value": "has not joined before"},
+                  "fields": [{"name": "Sanctions", "path": "tbody tr", "many": true}]}
+    },
+    {
+      "name": "OPBlocks", "url": "https://opblocks.com/", "category": "sanctions",
+      "request": {"url": "https://opblocks.com/bans/history.php?uuid={dash_uuid}", "type": "html",
+                  "exists": {"type": "absent", "value": "Player not found in database\\."},
+                  "fields": [{"name": "Sanctions", "path": "tbody tr", "many": true}]}
+    },
+    {
+      "name": "Cosmic Prisons", "url": "https://cosmicprisons.com/", "category": "sanctions",
+      "request": {"url": "https://bans-api.cosmic.games/prisons/player/{username}", "type": "json",
+                  "exists": {"type": "nonempty", "value": "$"},
+                  "fields": [{"name": "Sanctions", "path": "$", "many": true}]}
+    }
+  ],
+  "litebans": [],
+  "tebex": ["https://store.mineplex.com", "https://shop.manacube.com", "https://buy.cubecraft.net"]
+}

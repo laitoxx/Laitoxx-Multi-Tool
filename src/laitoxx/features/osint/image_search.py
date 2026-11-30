@@ -1,5 +1,3 @@
-"""Upload an image and build reverse image search URLs."""
-
 from __future__ import annotations
 
 import base64
@@ -9,8 +7,6 @@ from importlib.util import find_spec
 
 HAS_REQUESTS = find_spec("requests") is not None
 
-
-# Supported search engines.
 
 ALL_ENGINES: dict[str, str] = {
     "Yandex": "https://yandex.com/images/search?rpt=imageview&url={url}",
@@ -26,17 +22,14 @@ ALL_ENGINES: dict[str, str] = {
 }
 
 
-# Image upload providers.
-
-
 def _encode_image_b64(file_path: str) -> str:
-    """Read a file and return its Base64 representation."""
+
     with open(file_path, "rb") as f:
         return base64.b64encode(f.read()).decode("utf-8")
 
 
 def _upload_reverseimg(b64: str) -> str:
-    """Upload an image to reverseimg.net and return its public URL."""
+
     import requests
 
     url = "https://reverseimg.net/api/upload"
@@ -63,7 +56,7 @@ def _upload_reverseimg(b64: str) -> str:
 
 
 def _upload_imgbb(b64: str) -> str:
-    """Upload through the public imgbb fallback endpoint."""
+
     import requests
 
     resp = requests.post(
@@ -77,7 +70,7 @@ def _upload_imgbb(b64: str) -> str:
 
 
 def upload_image(file_path: str) -> str:
-    """Upload an image through the primary provider and then the fallback."""
+
     if not HAS_REQUESTS:
         raise ImportError("Библиотека 'requests' не установлена.")
     if not os.path.isfile(file_path):
@@ -101,11 +94,8 @@ def upload_image(file_path: str) -> str:
         raise RuntimeError(f"Не удалось загрузить изображение ни на один хостинг. Последняя ошибка: {e2}") from e2
 
 
-# Search URL construction.
-
-
 def build_search_urls(image_url: str, engines: list[str] | None = None) -> dict[str, str]:
-    """Build reverse search URLs for the selected engines."""
+
     encoded = urllib.parse.quote(image_url, safe="")
     result: dict[str, str] = {}
     selected = engines if engines is not None else list(ALL_ENGINES.keys())
@@ -116,11 +106,8 @@ def build_search_urls(image_url: str, engines: list[str] | None = None) -> dict[
     return result
 
 
-# Tool registry entry point.
-
-
 def image_search_tool(data: dict) -> None:
-    """Run reverse image search for a file and optional engine list."""
+
     file_path: str = data.get("file_path", "").strip().strip('"').strip("'")
     engines: list[str] | None = data.get("search_engines") or None
 
@@ -146,4 +133,4 @@ def image_search_tool(data: dict) -> None:
     for engine, link in urls.items():
         print(f"\n[{engine}]:\n{link}")
 
-    print("\n[✓] Готово.")
+    print("\n[OK] Готово.")

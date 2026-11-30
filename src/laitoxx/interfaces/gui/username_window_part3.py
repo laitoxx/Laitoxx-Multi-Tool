@@ -15,7 +15,7 @@ class UsernameOsintMixin3:
         txt_sec = td["text_secondary_color"]
         font_family = td.get("font_family", "Segoe UI")
         font_size = int(td.get("font_size", 13))
-        # Update module-level tokens so newly created widgets pick them up
+
         import laitoxx.interfaces.gui.username_osint_window as _self_mod
 
         _self_mod._ACCENT = accent
@@ -24,7 +24,7 @@ class UsernameOsintMixin3:
         _self_mod._BORDER_FOCUS = accent
         _self_mod._TEXT_PRI = text_color
         _self_mod._TEXT_SEC = txt_sec
-        _self_mod._TEXT_DIM = txt_sec  # dim ≈ sec for better readability
+        _self_mod._TEXT_DIM = txt_sec
 
         self.setStyleSheet(f"""
             QDialog {{
@@ -141,13 +141,14 @@ class UsernameOsintMixin3:
             self._finish_ui()
         else:
             self._start_search()
-
     def _start_search(self):
         username = self._username_input.text().strip()
         if not username:
             return
 
         self._stop_search()
+        self._cancel_account_correlation()
+        self._account_comparisons = []
         self._results.clear()
         self._avatar_paths.clear()
         self._clear_results_ui()
@@ -218,7 +219,7 @@ class UsernameOsintMixin3:
         found = [r for r in results if r.is_found]
         self._progress.setFormat(f"{_t('uo_done', 'Done')}  ·  {_t('uo_found', 'Found')}: {len(found)}/{len(results)}")
 
-        # Portrait
+
         username = self._username_input.text().strip()
         portrait = DigitalPortrait(username, results)
         self._portrait_text.setPlainText(portrait.to_text())

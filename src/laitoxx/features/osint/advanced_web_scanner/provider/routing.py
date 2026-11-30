@@ -1,5 +1,3 @@
-"""IP ownership, routing history and RPKI providers."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -72,7 +70,7 @@ def ripestat(value: str) -> ProviderResult:
 
 
 def ripestat_routing(value: str, prefix: str = "", asn: str = "") -> ProviderResult:
-    """Add bounded RPKI and routing-history context to an IP/prefix/ASN."""
+
 
     def load():
         root_kind = "asn" if value.upper().startswith("AS") else "prefix" if "/" in value else "ip"

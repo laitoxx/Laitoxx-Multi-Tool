@@ -1,40 +1,32 @@
-"""
-terminal_window.py - Pop-out terminal window.
-Shares the same QTextEdit model as the main output_area via signal bridge.
-Styled with glassmorphism to match the app theme.
-"""
-
 from __future__ import annotations
 
 from PyQt6.QtCore import QPoint, Qt, pyqtSignal
-from PyQt6.QtGui import QTextCursor
 from PyQt6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPlainTextEdit,
-    QPushButton,
     QSizeGrip,
     QVBoxLayout,
     QWidget,
 )
 
+from laitoxx.interfaces.gui.buffered_output import BufferedPlainTextEdit
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
+
+from .motion import AnimatedButton as QPushButton
+from .motion import refresh_visuals
+from .vector_icons import set_icon
 
 
 class TerminalWindow(QDialog):
-    """
-    Floating semi-transparent terminal that mirrors main output_area.
-    - Shares text via append_text / set_text / clear_text signals.
-    - Glassmorphism style: blurred dark background, accent border.
-    - Frameless, draggable, resizable.
-    """
+
 
     closed = pyqtSignal()
 
     def __init__(self, theme_data: dict, parent=None):
         super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Terminal")
         self.setMinimumSize(520, 340)
         self.resize(820, 520)
@@ -44,23 +36,20 @@ class TerminalWindow(QDialog):
         self._build_ui()
         self._apply_style()
 
-    # ------------------------------------------------------------------
-    # Build
-    # ------------------------------------------------------------------
 
     def _build_ui(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(0)
 
-        # Glass card container
+
         self._card = QWidget(self)
         self._card.setObjectName("termCard")
         card_layout = QVBoxLayout(self._card)
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
 
-        # ── Title bar ────────────────────────────────────────────────
+
         title_bar = QWidget()
         title_bar.setObjectName("titleBar")
         title_bar.setFixedHeight(34)
@@ -85,9 +74,11 @@ class TerminalWindow(QDialog):
         btn_clear.setToolTip("Clear output")
         btn_clear.clicked.connect(self._output.clear if hasattr(self, "_output") else lambda: None)
 
-        btn_close = QPushButton("✕")
+        btn_close = QPushButton()
+        set_icon(btn_close, "close")
         btn_close.setObjectName("termBtnClose")
         btn_close.setFixedSize(26, 26)
+        btn_close.setToolTip("Close")
         btn_close.clicked.connect(self.close)
 
         tb_layout.addWidget(btn_clear)
@@ -95,24 +86,23 @@ class TerminalWindow(QDialog):
 
         card_layout.addWidget(title_bar)
 
-        # ── Separator line ───────────────────────────────────────────
+
         sep = QWidget()
         sep.setFixedHeight(1)
         sep.setObjectName("termSep")
         card_layout.addWidget(sep)
 
-        # ── Output area ──────────────────────────────────────────────
-        self._output = QPlainTextEdit()
-        self._output.setReadOnly(True)
+
+        self._output = BufferedPlainTextEdit()
         self._output.setObjectName("termOutput")
         self._output.setMaximumBlockCount(2000)
         card_layout.addWidget(self._output, 1)
 
-        # Fix clear button now that _output exists
+
         btn_clear.clicked.disconnect()
         btn_clear.clicked.connect(self._output.clear)
 
-        # ── Resize grip ──────────────────────────────────────────────
+
         grip_row = QHBoxLayout()
         grip_row.addStretch()
         grip = QSizeGrip(self._card)
@@ -123,9 +113,6 @@ class TerminalWindow(QDialog):
 
         root.addWidget(self._card)
 
-    # ------------------------------------------------------------------
-    # Style
-    # ------------------------------------------------------------------
 
     def _apply_style(self):
         td = resolved_theme(self._theme)
@@ -209,20 +196,14 @@ class TerminalWindow(QDialog):
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
         """)
         self.setStyleSheet(self.styleSheet() + build_workspace_qss(td))
+        refresh_visuals(self, td)
 
-    # ------------------------------------------------------------------
-    # Public API - called from main_window to mirror output
-    # ------------------------------------------------------------------
 
     def set_text(self, text: str):
         self._output.setPlainText(text)
 
     def append_text(self, text: str):
-        cursor = self._output.textCursor()
-        cursor.movePosition(QTextCursor.MoveOperation.End)
-        cursor.insertText(text)
-        self._output.setTextCursor(cursor)
-        self._output.ensureCursorVisible()
+        self._output.append_text(text)
 
     def clear_text(self):
         self._output.clear()
@@ -234,9 +215,6 @@ class TerminalWindow(QDialog):
         self._theme = theme_data
         self._apply_style()
 
-    # ------------------------------------------------------------------
-    # Dot helper
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _dot(color: str) -> QLabel:
@@ -245,13 +223,10 @@ class TerminalWindow(QDialog):
         lbl.setStyleSheet(f"background:{color}; border-radius:6px; border:none;")
         return lbl
 
-    # ------------------------------------------------------------------
-    # Draggable frameless window
-    # ------------------------------------------------------------------
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            # Only drag from title bar area (top 34px)
+
             if event.position().y() < 46:
                 self._drag_pos = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
         super().mousePressEvent(event)

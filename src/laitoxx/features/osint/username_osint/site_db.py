@@ -1,5 +1,3 @@
-"""Validated site database and search profile selection."""
-
 from __future__ import annotations
 
 import json
@@ -19,14 +17,14 @@ _DEFAULT_DB_PATH = PROJECT_ROOT / "bd" / "sites_db.json"
 
 @dataclass(frozen=True)
 class SiteValidationIssue:
-    """One site definition rejected during database validation."""
+
 
     site: str
     message: str
 
 
 class SiteDB:
-    """Load, validate, rank and filter username provider definitions."""
+
 
     def __init__(self, path: str | Path | None = None):
         self.path = Path(path or _DEFAULT_DB_PATH).resolve()
@@ -60,7 +58,7 @@ class SiteDB:
         return ""
 
     def load(self) -> list[SiteEntry]:
-        """Load valid providers while retaining diagnostics for rejected rows."""
+
 
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict) or not isinstance(raw.get("sites"), dict):
@@ -115,7 +113,7 @@ class SiteDB:
         return score, site.name.casefold()
 
     def select(self, mode: str = "standard", categories: list[str] | None = None) -> list[SiteEntry]:
-        """Select a ranked quick, standard, full or custom provider set."""
+
 
         candidates = [site for site in self.sites if not site.disabled]
         if categories:
@@ -136,7 +134,7 @@ class SiteDB:
         return len(self.sites)
 
     def health_summary(self) -> dict:
-        """Return database validation and provider tier statistics."""
+
 
         enabled = [site for site in self.sites if not site.disabled]
         stable = [site for site in enabled if self._quality_score(site)[0] >= 4]
