@@ -173,8 +173,10 @@ jobs:
       - name: Extract release notes
         run: |
           version="${RELEASE_TAG#v}"
-          awk -v head="## [$version]" 'index($0, head) == 1 {found=1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md > notes.md
+          # The short summary goes to the release page; detailed notes stay in CHANGELOG.md.
+          awk -v head="## [$version]" 'index($0, head) == 1 {found=1; next} found && (/^## \[/ || /^### Detailed changes/) {exit} found {print}' CHANGELOG.md > notes.md
           printf '\n## Windows portable\n\nExtract the whole archive to a writable folder and run `Laitoxx.exe`. Python is not required.\nThe `.sha256` file lists the archive checksum.\n' >> notes.md
+          printf '\nFull changelog: https://github.com/%s/blob/%s/CHANGELOG.md\n' "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> notes.md
 
       - name: Create or update draft release
         env:
@@ -182,6 +184,7 @@ jobs:
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" assets/* --clobber
+            gh release edit "$RELEASE_TAG" --notes-file notes.md
           else
             gh release create "$RELEASE_TAG" assets/* --draft --title "Laitoxx Multi-Tool ${RELEASE_TAG#v}" --notes-file notes.md
           fi

@@ -9,9 +9,56 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ## [3.0.0] - 2026-11-30
 
+The first stable 3.0 release. It includes everything from 3.0.0-rc.1 plus the
+changes below.
+
+### Added
+
+- Windows portable build: download one archive, extract it anywhere and run
+  `Laitoxx.exe`. Python is not required. Every build is checked on a clean
+  Windows machine, inside a folder with spaces and Cyrillic letters, before it
+  is published: themes, translations, Lua plugins, saving data, the main window
+  and the built-in browser must all work.
+- Minecraft Nickname Search: account and skin history, servers where the player
+  was seen, capes, bans on supplied panels, store purchases, linked Discord
+  accounts and possible alternative accounts. Linked accounts are searched only
+  after confirmation.
+- HTML and PDF report export for every tool, the main output and Lua plugins.
+  Each kind of report has its own design. Reports carry the Laitoxx star logo
+  and links to the project website, Telegram, chat, GitHub and Boosty.
+- New icon set from the open Lucide library, with its own short animation for
+  every icon.
+- Windows can be resized and maximised to fit any screen, and remember their
+  size.
+
+### Changed
+
+- The interface responds immediately after start. Extra modules load only while
+  the user is idle and pause as soon as they click or type; the map engine no
+  longer starts in the background.
+- Interface texts describe what each tool does, without technical details.
+  Labels, hints, table headers and sources are written in plain words in all
+  four languages.
+- Safer Lua plugins: time, memory, network and file limits for every run,
+  stopping from the task controls, protection against requests to local and
+  private addresses, and plugins can declare which permissions they need.
+
+### Fixed
+
+- Domain Intelligence stopped with an error when a search started.
+- Minecraft skin heads were drawn completely black for many skins.
+- Icons with filled parts turned black while animating.
+- Report headers could break when collected data contained special characters.
+
+### Detailed changes
+
 - Added a Windows portable build produced by GitHub Actions. The release
   workflow verifies themes, translations, Lua plugins and a writable data folder
   inside the packaged build before publishing it.
+- Replaced the hidden web view used to prewarm maps with a background download
+  of the map scripts into the shared cache. Starting and deleting that view
+  blocked the interface for up to 2.9 seconds when the user returned after a
+  short pause.
 
 - Added Minecraft Nickname Search: Mojang identity with PlayerDB fallback,
   offline-mode UUID, Crafty name and skin history, server sightings from
