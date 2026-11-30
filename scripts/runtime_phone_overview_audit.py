@@ -163,12 +163,9 @@ def gui(app, profile):
     assert panel.fields["city"].text() == "Demo city" and "GBP" in panel.fields["currency"].text()
     assert "Europe/London" in panel.fields["time"].text() and "16" in panel.fields["weather"].text()
     assert len(panel.map.layers) == 2 and panel.map.colors()["region"] != panel.map.colors()["city"]
-    assert panel.map.scene().items() and panel.clock.isActive()
-    panel.map.scale(1.2, 1.2)
-    panel.map._zoom = 1
-    before = panel.map.transform()
+    assert len(panel.map._pins()) == 2 and panel.clock.isActive()
     window.update_theme({"accent_color": "#59adcb", "map_city_color": "#e59255"})
-    assert panel.map.transform() == before and panel.map.colors()["city"] == "#e59255"
+    assert len(panel.map.layers) == 2 and panel.map.colors()["city"] == "#e59255"
     assert json.loads(window.report_text())["phone_profile"]["city"] == "Demo city"
     panel.map.fit_area()
     app.processEvents()

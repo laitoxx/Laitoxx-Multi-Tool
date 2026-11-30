@@ -72,37 +72,24 @@ jobs:
           LAITOXX_DATA_DIR: /tmp/laitoxx-ci
         run: |
           Xvfb :99 -screen 0 1024x768x24 &
-          python scripts/runtime_localization_audit.py
-          python scripts/runtime_network_routing_audit.py
-          python scripts/runtime_plugin_system_audit.py
-          python scripts/runtime_plugin_sandbox_audit.py
-          python scripts/runtime_report_export_audit.py
-          python scripts/runtime_minecraft_audit.py
-          python scripts/runtime_plugin_network_gui_audit.py
-          python scripts/runtime_managed_map_audit.py
-          python scripts/runtime_activity_audit.py
-          python scripts/runtime_core_audit.py
-          python scripts/runtime_provider_audit.py
-          python scripts/runtime_steganography_audit.py
-          python scripts/runtime_photo_geo_audit.py
-          python scripts/runtime_photo_screen_audit.py
-          python scripts/runtime_text_cipher_audit.py
-          python scripts/runtime_tongue_telegram_audit.py
-          python scripts/runtime_contact_lookup_audit.py
-          python scripts/runtime_contact_gui_audit.py
-          python scripts/runtime_phone_overview_audit.py
-          python scripts/runtime_optimization_audit.py
-          python scripts/runtime_correlation_audit.py
-          python scripts/runtime_tongue_flow_audit.py
-          python scripts/runtime_evidence_gui_audit.py
-          python scripts/runtime_web_osint_audit.py
-          python scripts/runtime_window_lifecycle_audit.py
-          python scripts/runtime_tongue_views_audit.py
-          python scripts/runtime_theme_compat_audit.py
-          python scripts/runtime_worker_audit.py
-          python scripts/runtime_gui_audit.py
-          python scripts/runtime_gui_performance_audit.py
-          python scripts/runtime_graph_render_audit.py
-          python scripts/runtime_visual_audit.py
-          python scripts/runtime_power_saving_audit.py
-          python scripts/runtime_secondary_visual_audit.py
+          failed=0
+          for audit in \
+            runtime_localization_audit runtime_network_routing_audit runtime_plugin_system_audit \
+            runtime_plugin_sandbox_audit runtime_report_export_audit runtime_minecraft_audit \
+            runtime_plugin_network_gui_audit runtime_managed_map_audit runtime_activity_audit \
+            runtime_core_audit runtime_provider_audit runtime_steganography_audit \
+            runtime_photo_geo_audit runtime_photo_screen_audit runtime_text_cipher_audit \
+            runtime_tongue_telegram_audit runtime_contact_lookup_audit runtime_contact_gui_audit \
+            runtime_phone_overview_audit runtime_optimization_audit runtime_correlation_audit \
+            runtime_tongue_flow_audit runtime_evidence_gui_audit runtime_web_osint_audit \
+            runtime_window_lifecycle_audit runtime_tongue_views_audit runtime_theme_compat_audit \
+            runtime_worker_audit runtime_gui_audit runtime_gui_performance_audit \
+            runtime_graph_render_audit runtime_visual_audit runtime_power_saving_audit \
+            runtime_secondary_visual_audit; do
+            if ! python "scripts/$audit.py" > "/tmp/$audit.log" 2>&1; then
+              failed=1
+              tail -n 40 "/tmp/$audit.log"
+              echo "::error title=$audit failed::$(tail -n 8 "/tmp/$audit.log" | tr '\n' ' ' | cut -c1-900)"
+            fi
+          done
+          exit $failed

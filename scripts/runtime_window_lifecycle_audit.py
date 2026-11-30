@@ -112,7 +112,7 @@ def ip_tasks(host):
     controller = ToolInputController(host)
     with patch.object(module, "QWebEngineView", None):
         controller._open_special("network_info_ip")
-        window = host._network_info_window
+        window = host._network_info_ip_window
         window.input_field.setText("192.0.2.1")
         with patch("laitoxx.features.network.ip_info.get_ip", lambda data: print(data["ip"])):
             window.run_search()
@@ -122,9 +122,9 @@ def ip_tasks(host):
             until(lambda: not _live_tasks)
         window.close()
         events()
-        assert host._network_info_window is None
+        assert host._network_info_ip_window is None
         controller._open_special("network_info_ip")
-        window = host._network_info_window
+        window = host._network_info_ip_window
         window.input_field.setText("192.0.2.2")
         started, release = threading.Event(), threading.Event()
 

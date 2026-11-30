@@ -101,11 +101,12 @@ CATEGORY_ICONS = {
 
 
 def svg_markup(name: str, color: str = "currentColor") -> str:
-
+    # I resolve filled details too, since Qt SVG paints an unresolved currentColor fill black.
+    artwork = PATHS.get(name, PATHS["info"]).replace("currentColor", color)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" '
         f'fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" '
-        f'stroke-linejoin="round">{PATHS.get(name, PATHS["info"])}</svg>'
+        f'stroke-linejoin="round">{artwork}</svg>'
     )
 
 
