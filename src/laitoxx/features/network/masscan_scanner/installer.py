@@ -118,6 +118,15 @@ def _apply_windows_compatibility(source: Path, progress: Progress | None) -> Non
         safe_strings.write_text(safe_text.replace(marker, replacement, 1), encoding="utf-8")
     elif replacement not in safe_text:
         raise RuntimeError("Masscan safe-string source changed; refusing to apply an unknown MinGW patch")
+    # I let MinGW parse io.h before the banned-function macros, since GCC 14 rejects its inline strncpy use.
+    header = source / "src" / "string_s.h"
+    header_text = header.read_text(encoding="utf-8")
+    anchor = "#include <stdint.h>\n"
+    guarded = anchor + "#if defined(_WIN32)\n#include <io.h>\n#endif\n"
+    if guarded not in header_text:
+        if anchor not in header_text:
+            raise RuntimeError("Masscan safe-string header changed; refusing to apply an unknown MinGW patch")
+        header.write_text(header_text.replace(anchor, guarded, 1), encoding="utf-8")
     if progress:
         progress("Applied the upstream-compatible Windows timer fix")
 
