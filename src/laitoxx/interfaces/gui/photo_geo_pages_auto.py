@@ -124,7 +124,7 @@ class AutoPage(MethodPage):
         if (facts.get("stars") or {}).get("has_stars"):
             rows.append((_t("pg_auto_stars"), str(facts["stars"]["count"])))
         if facts.get("utc"):
-            rows.append((_t("pg_auto_utc"), esc(facts["utc"][:16].replace("T", " ")) + " UTC · " + esc(_t("pg_time_source_" + facts["utc_source"]))))
+            rows.append((_t("pg_auto_utc"), esc(facts["utc"][:16].replace("T", " ")) + " GMT · " + esc(_t("pg_time_source_" + facts["utc_source"]))))
         if facts.get("timezone"):
             rows.append((_t("pg_auto_zone"), esc(facts["timezone"])))
         place = facts.get("place") or {}

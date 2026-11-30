@@ -6,7 +6,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 from PyQt6 import sip
-from PyQt6.QtCore import QBuffer, QIODevice, Qt, QUrl, pyqtSignal
+from PyQt6.QtCore import QBuffer, QIODevice, QUrl, pyqtSignal
 from PyQt6.QtWebEngineCore import (
     QWebEnginePage,
     QWebEngineProfile,
@@ -178,24 +178,25 @@ def configure_map_view(view):
     view._managed_profile = profile
 
 
-_PREWARM_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body></body></html>"""
+PREWARM_RESOURCES = (
+    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+)
+
+
+def _prefetch(urls):
+    with new_session() as client:
+        for url in urls:
+            try:
+                _fetch(client, url)
+            except Exception:
+                return
 
 
 def prewarm_web_engine():
     if _SHARED.get("prewarm") is not None:
         return
-    from PyQt6.QtCore import QTimer
-    from PyQt6.QtWebEngineWidgets import QWebEngineView
-
-    view = QWebEngineView()
-    view.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
-    configure_map_view(view)
-    _SHARED["prewarm"] = view
-
-    def release(_ok=True):
-        QTimer.singleShot(2000, view.deleteLater)
-
-    view.loadFinished.connect(release)
-    view.setHtml(_PREWARM_PAGE, QUrl("http://localhost"))
+    # I only prefetch map scripts into the shared cache: starting a hidden Chromium view blocked the interface thread.
+    urls = [QUrl(url).toString(QUrl.ComponentFormattingOption.FullyEncoded) for url in PREWARM_RESOURCES]
+    _SHARED["prewarm"] = threading.Thread(target=_prefetch, args=(urls,), name="map-prefetch", daemon=True)
+    _SHARED["prewarm"].start()

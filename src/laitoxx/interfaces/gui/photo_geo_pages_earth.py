@@ -68,7 +68,7 @@ class WeatherPage(MethodPage):
 
     def _done(self, result: dict) -> None:
         summary = environment.snow_and_clouds(result["rows"], self.case.moment)
-        hour = self.case.moment.astimezone(UTC).strftime("%H:00 UTC")
+        hour = self.case.moment.astimezone(UTC).strftime("%H:00 GMT")
         cloud = summary.get("cloud_cover_at_time")
         snow = summary.get("snow_depth_at_time_m")
         rows = [
@@ -169,7 +169,7 @@ class TidesPage(MethodPage):
                 current = None
         if current:
             windows.append(current)
-        table = [(start[:10], f"{start[11:16]} - {end[11:16]} UTC") for start, end in windows]
+        table = [(start[:10], f"{start[11:16]} - {end[11:16]} GMT") for start, end in windows]
         body = self.section(_t("pg_tides_windows", count=len(windows)), table or [(_t("pg_none"), "")])
         if self.case.moment is not None:
             target = self.case.moment.astimezone(UTC).strftime("%Y-%m-%dT%H:00")

@@ -37,7 +37,7 @@ class JwtAnalyzerDialog(QDialog):
         form = QFormLayout()
         self.token_input = QLineEdit()
         self.token_input.setPlaceholderText("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
-        form.addRow("JWT Token:", self.token_input)
+        form.addRow(translator.get("jwt_token_label"), self.token_input)
 
         self._wordlist_row_label = QLabel(translator.get("jwt_wordlist"))
         self._wordlist_row_widget = QWidget()

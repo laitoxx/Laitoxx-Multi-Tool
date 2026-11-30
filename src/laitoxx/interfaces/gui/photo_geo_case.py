@@ -144,7 +144,7 @@ class CaseBar(QFrame):
         self.when.setCalendarPopup(True)
         self.zone = QComboBox()
         for hours in range(-12, 15):
-            self.zone.addItem(f"UTC{hours:+d}", hours)
+            self.zone.addItem(_t("tz_offset_label", offset=f"{hours:+d}"), hours)
         self.zone.setCurrentIndex(self.zone.findData(0))
         self.hfov = QDoubleSpinBox()
         self.hfov.setRange(5, 180)

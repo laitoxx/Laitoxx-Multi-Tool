@@ -164,7 +164,7 @@ class DomainOverview(QWidget):
         parts = [
             f"<p style='font-size:20px; font-weight:700; margin:0;'>{_esc(report.get('domain', ''))}</p>"
             f"<p style='color:{self._c('text_secondary')}; margin:2px 0 0 0;'>"
-            f"{_esc(_t('di_collected_at', 'Collected'))}: {_esc(report.get('collected_at', '')[:19].replace('T', ' '))} UTC</p>"
+            f"{_esc(_t('di_collected_at', 'Collected'))}: {_esc(report.get('collected_at', '')[:19].replace('T', ' '))} GMT</p>"
         ]
         level_tone = {"high": "danger", "medium": "warning", "low": "accent", "info": "text_secondary"}
         finding_rows = [

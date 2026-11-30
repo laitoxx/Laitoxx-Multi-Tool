@@ -125,7 +125,7 @@ class TextCipherDialog(QDialog):
         root.addLayout(self._build_footer())
 
         self.setStyleSheet(build_workspace_qss(self._theme) + self._local_style())
-        self._populate_modes(self.category_combo.currentText())
+        self._populate_modes(self.category_combo.currentData())
         QShortcut(QKeySequence("Ctrl+Return"), self).activated.connect(self._accept_if_valid)
         QShortcut(QKeySequence("Ctrl+L"), self).activated.connect(self._focus_source)
         QShortcut(QKeySequence("Ctrl+F"), self).activated.connect(self.search_input.setFocus)
@@ -167,8 +167,11 @@ class TextCipherDialog(QDialog):
         layout.addWidget(self.search_input)
 
         self.category_combo = QComboBox()
-        self.category_combo.addItems(["All results", *dict.fromkeys(spec.category for spec in SPECS)])
-        self.category_combo.currentTextChanged.connect(self._populate_modes)
+        self.category_combo.addItem(translator.get("cipher_cat_all"), "All results")
+        for category in dict.fromkeys(spec.category for spec in SPECS):
+            key = "cipher_cat_" + category.lower().replace(" ", "_")
+            self.category_combo.addItem(translator.get(key), category)
+        self.category_combo.currentIndexChanged.connect(lambda _index: self._populate_modes(self.category_combo.currentData()))
         layout.addWidget(self.category_combo)
 
         self.mode_combo = QComboBox()
@@ -308,7 +311,7 @@ class TextCipherDialog(QDialog):
         self.mode_combo.blockSignals(True)
         self.mode_combo.clear()
         if category == "All results":
-            self.mode_combo.addItem("All compatible transformations", "all")
+            self.mode_combo.addItem(translator.get("cipher_all_formats"), "all")
         else:
             for spec in SPECS:
                 if spec.category == category:
@@ -322,7 +325,7 @@ class TextCipherDialog(QDialog):
         query = query.strip().casefold()
         if not query:
             self.category_combo.setEnabled(True)
-            self._populate_modes(self.category_combo.currentText())
+            self._populate_modes(self.category_combo.currentData())
             return
         previous = self.mode_combo.currentData()
         self.category_combo.setEnabled(False)
