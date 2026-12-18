@@ -17,6 +17,11 @@ ignore = [
     "B006",# I retain the existing Qt constructor defaults.
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

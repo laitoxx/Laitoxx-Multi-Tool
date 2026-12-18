@@ -33,7 +33,13 @@ def python_issues(path):
 
 
 def main():
-    paths = [*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").rglob("*.py"), *ROOT.glob("*.py"), *ROOT.glob("*.pyw")]
+    paths = [
+        *(ROOT / "src").rglob("*.py"),
+        *(ROOT / "scripts").rglob("*.py"),
+        *(ROOT / "tests").rglob("*.py"),
+        *ROOT.glob("*.py"),
+        *ROOT.glob("*.pyw"),
+    ]
     # I exclude generated protocol bindings and third-party license text from editorial changes.
     failures = [issue for path in paths if not path.name.endswith("_pb2.py") for issue in python_issues(path)]
     for path in (ROOT / "src/laitoxx/core/translations").glob("*.json"):
