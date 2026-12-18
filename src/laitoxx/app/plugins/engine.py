@@ -34,7 +34,7 @@ from .discovery import (
 )
 from .host_api_graph import GraphHostMixin
 from .host_api_http import HttpHostMixin
-from .host_api_services import ServiceHostMixin, apply_system_trust
+from .host_api_services import ServiceHostMixin
 from .host_api_username import UsernameHostMixin
 from .limits import PluginBudgetExceeded, PluginLimits, RunBudget
 from .lua_values import _lua_str as _lua_str
@@ -43,6 +43,7 @@ from .lua_values import _lua_table_to_python as _lua_table_to_python
 from .lua_values import _python_to_lua as _python_to_lua
 from .models import LuaPluginMeta as LuaPluginMeta
 from .module_loader import ModuleLoader
+from .net_pinning import pin_session
 from .sandbox import _create_sandbox_env as _create_sandbox_env
 from .sandbox import install_instruction_hook, remove_instruction_hook
 
@@ -65,8 +66,7 @@ class HostAPI(HttpHostMixin, GraphHostMixin, UsernameHostMixin, ServiceHostMixin
         self._budget = budget or RunBudget()
         from laitoxx.core.settings.network_manager import new_session
 
-        self._session = new_session(scope="plugin")
-        apply_system_trust(self._session)
+        self._session = pin_session(new_session(scope="plugin"))
 
 
 def _attribute_filter(obj, name, setting):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import ipaddress
 import socket
 import urllib.parse
+from typing import NamedTuple
 
 from .limits import PluginPermissions
 
@@ -14,6 +15,11 @@ class PluginNetworkDenied(PermissionError):
     pass
 
 
+class Destination(NamedTuple):
+    host: str
+    addresses: tuple[str, ...] | None
+
+
 def _public(address: str) -> bool:
     ip = ipaddress.ip_address(address)
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
@@ -21,10 +27,14 @@ def _public(address: str) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
-def _addresses(host: str) -> tuple[str, ...]:
+def _proxy_active() -> bool:
     from laitoxx.core.settings.network_manager import NetworkManager
 
-    if NetworkManager.is_active():
+    return NetworkManager.is_active()
+
+
+def _addresses(host: str) -> tuple[str, ...]:
+    if _proxy_active():
         # I resolve through protected DNS because the local resolver is blocked while a proxy route is active.
         from laitoxx.core.settings.network_dns import protected_addresses
 
@@ -36,7 +46,7 @@ def _addresses(host: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(row[4][0].split("%", 1)[0] for row in rows))
 
 
-def check_destination(url: str, permissions: PluginPermissions) -> str:
+def resolve_destination(url: str, permissions: PluginPermissions) -> Destination:
     parsed = urllib.parse.urlsplit(str(url))
     if parsed.scheme not in ("http", "https"):
         raise PluginNetworkDenied("Plugins may only request http and https URLs")
@@ -52,7 +62,7 @@ def check_destination(url: str, permissions: PluginPermissions) -> str:
     if not permissions.allows_host(host):
         raise PluginNetworkDenied(f"Plugin manifest does not permit requests to {host}")
     if permissions.local_network:
-        return host
+        return Destination(host, None)
     if host == "localhost" or host.endswith(_LOCAL_SUFFIXES) or host in _METADATA_HOSTS or "." not in host.strip("[]"):
         try:
             ipaddress.ip_address(host.strip("[]"))
@@ -65,9 +75,18 @@ def check_destination(url: str, permissions: PluginPermissions) -> str:
     if literal is not None:
         if not _public(str(literal)):
             raise PluginNetworkDenied(f"Plugin requests to non-public address {literal} are blocked")
-        return host
+        return Destination(host, (str(literal),))
     addresses = _addresses(host)
     blocked = [item for item in addresses if not _public(item)]
     if blocked:
         raise PluginNetworkDenied(f"{host} resolves to non-public address {blocked[0]}")
-    return host
+    if _proxy_active():
+        # I leave connection routing to the proxy layer, which resolves through protected DNS on its own.
+        return Destination(host, None)
+    if not addresses:
+        raise PluginNetworkDenied(f"{host} did not resolve to any address")
+    return Destination(host, addresses)
+
+
+def check_destination(url: str, permissions: PluginPermissions) -> str:
+    return resolve_destination(url, permissions).host
