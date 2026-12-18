@@ -1,10 +1,16 @@
 import ipaddress
+from itertools import islice
 
 from laitoxx.features.utilities.shared_utils import Color
 
 
 def _row(label: str, value, width: int = 22):
     print(f"{Color.DARK_GRAY}  - {Color.LIGHT_RED}{label:<{width}}{Color.WHITE}{value}")
+
+
+def _usable_range(net: ipaddress.IPv4Network) -> tuple[ipaddress.IPv4Address, ipaddress.IPv4Address]:
+    # I derive the bounds arithmetically because materializing hosts() for a /8 allocates millions of objects.
+    return net.network_address + 1, net.broadcast_address - 1
 
 
 def cidr_calculator_tool(data=None):
@@ -61,10 +67,9 @@ def cidr_calculator_tool(data=None):
     _row("Usable hosts", f"{max(0, num_hosts):,}")
 
     if not is_v6 and net.prefixlen < 31:
-        hosts = list(net.hosts())
-        if hosts:
-            _row("First usable", str(hosts[0]))
-            _row("Last usable", str(hosts[-1]))
+        first, last = _usable_range(net)
+        _row("First usable", str(first))
+        _row("Last usable", str(last))
     elif is_v6:
         hosts_gen = net.hosts()
         try:
@@ -101,21 +106,21 @@ def cidr_calculator_tool(data=None):
                 f" (would require /{new_prefix})."
             )
         else:
-            subnets = list(net.subnets(new_prefix=new_prefix))
-            display_limit = min(len(subnets), 16)
-            per_subnet = subnets[0].num_addresses
+            total_subnets = 1 << bits_needed
+            display_limit = min(total_subnets, 16)
+            per_subnet = 1 << (max_prefix - new_prefix)
 
             print(
                 f"{Color.DARK_GRAY}  New prefix: {Color.WHITE}/{new_prefix}"
                 f"  {Color.DARK_GRAY}Addresses/subnet: {Color.WHITE}{per_subnet:,}"
-                f"  {Color.DARK_GRAY}Total subnets: {Color.WHITE}{len(subnets)}"
+                f"  {Color.DARK_GRAY}Total subnets: {Color.WHITE}{total_subnets}"
             )
             print(f"{Color.DARK_RED}  {'─' * 40}")
 
-            for i, sn in enumerate(subnets[:display_limit]):
+            for i, sn in enumerate(islice(net.subnets(new_prefix=new_prefix), display_limit)):
                 if not is_v6 and sn.prefixlen < 31:
-                    hs = list(sn.hosts())
-                    detail = f"  {Color.DARK_GRAY}hosts: {Color.WHITE}{hs[0]} - {hs[-1]}" if hs else ""
+                    first, last = _usable_range(sn)
+                    detail = f"  {Color.DARK_GRAY}hosts: {Color.WHITE}{first} - {last}"
                 else:
                     detail = ""
                 print(
@@ -123,8 +128,8 @@ def cidr_calculator_tool(data=None):
                     f"  {Color.WHITE}{str(sn):<22}{detail}"
                 )
 
-            if len(subnets) > display_limit:
-                print(f"{Color.DARK_GRAY}  ... ({len(subnets) - display_limit} more subnets)")
+            if total_subnets > display_limit:
+                print(f"{Color.DARK_GRAY}  ... ({total_subnets - display_limit} more subnets)")
 
     print(f"\n{Color.DARK_RED}└" + "─" * 45)
     print(f"{Color.DARK_GRAY}[{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} CIDR calculation complete.")

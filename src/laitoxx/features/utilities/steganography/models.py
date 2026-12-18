@@ -126,8 +126,8 @@ Header Format (32 bytes):
   [6:7]   - Bits per channel: uint8
   [7:8]   - Bit offset: uint8
   [8:9]   - Flags: uint8 (compression, strategy bits)
-  [9:12]  - Reserved: 3 bytes
-  [12:16] - Seed: uint32 (for randomized strategy)
+  [9:13]  - Seed: uint32 (for randomized strategy)
+  [13:16] - Reserved: 3 bytes
   [16:20] - Payload length: uint32
   [20:24] - Original length: uint32 (before compression)
   [24:28] - CRC32: uint32
