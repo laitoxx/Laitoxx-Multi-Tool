@@ -5,7 +5,13 @@ import zlib
 import numpy as np
 from PIL import Image
 
-from .bit_codec import _bytes_to_bits_array, _create_bit_mask, _generate_pixel_indices, calculate_capacity
+from .bit_codec import (
+    _bytes_to_bits_array,
+    _create_bit_mask,
+    _generate_pixel_indices,
+    calculate_capacity,
+    spread_header_pixels,
+)
 from .models import FORMAT_VERSION, EncodingStrategy, StegConfig, StegHeader
 
 
@@ -116,7 +122,9 @@ def encode(image: Image.Image, data: bytes, config: StegConfig, output_path: str
             slots_needed = len(bit_units)
             pixels_needed = (slots_needed + num_channels - 1) // num_channels
 
-            pixel_indices = _generate_pixel_indices(total_pixels, pixels_needed, config.strategy, config.seed)
+            pixel_indices = _generate_pixel_indices(
+                total_pixels, pixels_needed, config.strategy, config.seed, spread_header_pixels(config)
+            )
 
             bit_mask = _create_bit_mask(bits_per_ch, config.bit_offset)
             clear_mask = ~bit_mask & 0xFF

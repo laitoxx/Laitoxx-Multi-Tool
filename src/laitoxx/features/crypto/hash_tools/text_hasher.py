@@ -6,7 +6,10 @@ def hash_text(text, algorithm):
     try:
         hasher = hashlib.new(algorithm)
         hasher.update(text.encode("utf-8"))
-        return hasher.hexdigest()
+        if hasher.digest_size:
+            return hasher.hexdigest()
+        # I use the conventional output sizes because extendable-output functions have no fixed length.
+        return hasher.hexdigest(64 if "256" in hasher.name else 32)
     except ValueError:
         return f"Unsupported hash algorithm: {algorithm}"
 

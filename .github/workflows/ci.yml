@@ -31,9 +31,9 @@ jobs:
           pip install ruff
           pip install -r requirements.txt
       - name: Run ruff check
-        run: ruff check src scripts
+        run: ruff check src scripts tests
       - name: Compile Python sources
-        run: python -m compileall -q src scripts
+        run: python -m compileall -q src scripts tests
       - name: Verify architecture
         env:
           PYTHONPATH: src
@@ -42,6 +42,32 @@ jobs:
           python scripts/check_source_style.py
           python scripts/verify_architecture.py
           python scripts/verify_dependencies.py
+
+  unit-tests:
+    name: Unit tests (pytest)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libglib2.0-0 libxcb-cursor0 \
+            libxkbcommon-x11-0 libmagic1
+      - name: Install Python dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run pytest
+        env:
+          QT_QPA_PLATFORM: offscreen
+          LAITOXX_DATA_DIR: /tmp/laitoxx-pytest
+        run: python -m pytest --cov=laitoxx --cov-report=term-missing:skip-covered
 
   runtime-audit:
     name: Controlled runtime audits
