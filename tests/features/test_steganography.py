@@ -6,7 +6,12 @@ from PIL import Image
 
 from laitoxx.features.utilities.steganography import crypto
 from laitoxx.features.utilities.steganography.api import create_config, decode_text, encode_text
-from laitoxx.features.utilities.steganography.bit_codec import _bits_array_to_bytes, _bytes_to_bits_array
+from laitoxx.features.utilities.steganography.bit_codec import (
+    _bits_array_to_bytes,
+    _bytes_to_bits_array,
+    _generate_pixel_indices,
+    spread_header_pixels,
+)
 from laitoxx.features.utilities.steganography.models import (
     HEADER_SIZE,
     Channel,
@@ -36,6 +41,21 @@ def test_text_round_trip(cover, strategy, channels, bits):
 
 def test_default_config_is_detected_from_header(cover):
     stego = encode_text(cover, MESSAGE, create_config())
+    assert decode_text(stego) == MESSAGE
+
+
+def test_spread_layout_keeps_header_readable_before_payload_length_is_known():
+    header_pixels = spread_header_pixels(create_config(channels="RGB", bits=1))
+    assert header_pixels == 86
+    full = _generate_pixel_indices(10_000, header_pixels + 50, EncodingStrategy.SPREAD, None, header_pixels)
+    header_only = _generate_pixel_indices(10_000, header_pixels, EncodingStrategy.SPREAD, None, header_pixels)
+    assert full[:header_pixels].tolist() == header_only.tolist() == list(range(header_pixels))
+    assert len(set(full.tolist())) == len(full)
+    assert full[-1] > 9_000
+
+
+def test_spread_payload_is_detected_without_config(cover):
+    stego = encode_text(cover, MESSAGE, create_config(strategy="spread"))
     assert decode_text(stego) == MESSAGE
 
 

@@ -61,8 +61,13 @@ def _bits_array_to_bytes(bits: np.ndarray, bits_per_unit: int = 1, total_bits: i
     return np.packbits(bit_array).tobytes()
 
 
+def spread_header_pixels(config: StegConfig) -> int:
+    header_units = -(-HEADER_SIZE * 8 // config.bits_per_channel)
+    return -(-header_units // len(config.channels))
+
+
 def _generate_pixel_indices(
-    num_pixels: int, num_needed: int, strategy: EncodingStrategy, seed: int | None = None
+    num_pixels: int, num_needed: int, strategy: EncodingStrategy, seed: int | None = None, header_pixels: int = 0
 ) -> np.ndarray:
 
     if num_needed > num_pixels:
@@ -73,9 +78,14 @@ def _generate_pixel_indices(
         return np.arange(num_needed, dtype=np.uint32)
 
     elif strategy == EncodingStrategy.SPREAD:
-
-        step = num_pixels / num_needed
-        return np.floor(np.arange(num_needed) * step).astype(np.uint32)
+        # I keep the header contiguous so a decoder can read it before it knows how far the payload is spread.
+        head = min(header_pixels, num_needed)
+        indices = np.arange(num_needed, dtype=np.uint32)
+        tail = num_needed - head
+        if tail:
+            step = (num_pixels - head) / tail
+            indices[head:] = head + np.floor(np.arange(tail) * step).astype(np.uint32)
+        return indices
 
     elif strategy == EncodingStrategy.RANDOMIZED:
 

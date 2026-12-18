@@ -5,7 +5,7 @@ import zlib
 import numpy as np
 from PIL import Image
 
-from .bit_codec import _bits_array_to_bytes, _create_bit_mask, _generate_pixel_indices
+from .bit_codec import _bits_array_to_bytes, _create_bit_mask, _generate_pixel_indices, spread_header_pixels
 from .models import HEADER_SIZE, Channel, EncodingStrategy, StegConfig, StegHeader
 
 
@@ -138,7 +138,9 @@ def _extract_bit_units(flat_pixels: np.ndarray, num_units: int, config: StegConf
     else:
 
         pixels_needed = (num_units + num_channels - 1) // num_channels
-        pixel_indices = _generate_pixel_indices(total_pixels, pixels_needed, config.strategy, config.seed)
+        pixel_indices = _generate_pixel_indices(
+            total_pixels, pixels_needed, config.strategy, config.seed, spread_header_pixels(config)
+        )
 
         unit_idx = 0
         for pix_idx in pixel_indices:
