@@ -4,7 +4,8 @@ import time
 import urllib.parse
 
 from .lua_values import _lua_table_to_python, _python_to_lua
-from .net_guard import check_destination
+from .net_guard import resolve_destination
+from .net_pinning import pinned
 
 _REDIRECTS = {301, 302, 303, 307, 308}
 _BLOCKED_HEADERS = {"host", "proxy-authorization", "proxy-connection", "transfer-encoding", "connection"}
@@ -46,9 +47,10 @@ class HttpHostMixin:
         permissions = self._meta.permissions
         for _hop in range(self._budget.limits.http_redirects + 1):
             self._budget.take_request()
-            check_destination(url, permissions)
-            # I follow redirects myself so every hop passes the destination policy.
-            with self._session.request(method, url, timeout=timeout, stream=True, allow_redirects=False, **arguments) as response:
+            destination = resolve_destination(url, permissions)
+            # I follow redirects myself so every hop passes the destination policy and connects to its own validated addresses.
+            with pinned(destination.host, destination.addresses), \
+                    self._session.request(method, url, timeout=timeout, stream=True, allow_redirects=False, **arguments) as response:
                 location = response.headers.get("Location")
                 if response.status_code in _REDIRECTS and location:
                     url = urllib.parse.urljoin(url, location)
