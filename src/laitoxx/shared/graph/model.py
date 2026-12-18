@@ -14,6 +14,21 @@ NODE_TYPES = _schema.NODE_TYPES
 SHAPE_ID_TO_TOKENS = _schema.SHAPE_ID_TO_TOKENS
 
 
+def _merge_metadata(target: dict, source: dict) -> None:
+    for key, value in source.items():
+        if key not in target:
+            target[key] = value
+            continue
+        if target[key] == value:
+            continue
+        # I coerce to text because imported graphs may carry numbers or booleans in metadata.
+        merged = [item.strip() for item in str(target[key]).split(",") if item.strip()]
+        for item in (part.strip() for part in str(value).split(",")):
+            if item and item not in merged:
+                merged.append(item)
+        target[key] = ", ".join(merged)
+
+
 @dataclass
 class Node:
     label: str
@@ -181,20 +196,7 @@ class Graph:
                 descriptions.append(dup_node.description)
 
 
-            for k, v in dup_node.metadata.items():
-                if k not in primary_node.metadata:
-                    primary_node.metadata[k] = v
-                else:
-                    curr_val = primary_node.metadata[k]
-                    if curr_val != v:
-                        curr_list = [x.strip() for x in curr_val.split(",") if x.strip()]
-                        new_list = [x.strip() for x in v.split(",") if x.strip()]
-                        for item in new_list:
-                            if item not in curr_list:
-                                curr_list.append(item)
-                        primary_node.metadata[k] = ", ".join(curr_list)
-
-
+            _merge_metadata(primary_node.metadata, dup_node.metadata)
             primary_node.valid_from = merge_dates(primary_node.valid_from, dup_node.valid_from, "min")
             primary_node.valid_to = merge_dates(primary_node.valid_to, dup_node.valid_to, "max")
 
@@ -235,19 +237,7 @@ class Graph:
             representative = group[0]
 
             for other in group[1:]:
-                for k, v in other.metadata.items():
-                    if k not in representative.metadata:
-                        representative.metadata[k] = v
-                    else:
-                        curr_val = representative.metadata[k]
-                        if curr_val != v:
-                            curr_list = [x.strip() for x in curr_val.split(",") if x.strip()]
-                            new_list = [x.strip() for x in v.split(",") if x.strip()]
-                            for item in new_list:
-                                if item not in curr_list:
-                                    curr_list.append(item)
-                            representative.metadata[k] = ", ".join(curr_list)
-
+                _merge_metadata(representative.metadata, other.metadata)
                 representative.valid_from = merge_dates(representative.valid_from, other.valid_from, "min")
                 representative.valid_to = merge_dates(representative.valid_to, other.valid_to, "max")
 
