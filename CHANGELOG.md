@@ -7,6 +7,11 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ## [Unreleased]
 
+### Added
+
+- IP Info: the reputation layer also checks the keyless NetAPI compromised-IP feed
+  (honeypot attackers seen in the last 48 hours) for IPv4 addresses.
+
 ## [3.0.0] - 2026-11-30
 
 The first stable 3.0 release. It includes everything from 3.0.0-rc.1 plus the

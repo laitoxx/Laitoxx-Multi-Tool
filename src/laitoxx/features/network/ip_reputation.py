@@ -1,3 +1,5 @@
+import ipaddress
+
 import requests
 
 from laitoxx.core.settings.network_manager import get_session
@@ -10,6 +12,37 @@ SHODAN_API_KEY = ""
 
 TIMEOUT = 12
 from .ip_runtime import _end, _err, _row, _safe_get, _section, _warn
+
+NETAPI_CHECK_URL = "https://netapi.com/api-json/?method=compromised-check"
+
+
+def _netapi_check(ip: str):
+    # I query the keyless NetAPI compromised-IP feed (honeypot attackers of the last 48 hours) and print one result.
+    if ipaddress.ip_address(ip).version != 4:
+        _row("NetAPI feed", "IPv4 only, not checked", color=Color.DARK_GRAY)
+        return
+
+    r_na, err_na = _safe_get(f"{NETAPI_CHECK_URL}&value={ip}")
+    if r_na is None:
+        _row("NetAPI feed", f"unavailable ({err_na})", color=Color.DARK_GRAY)
+        return
+    try:
+        na = r_na.json()
+    except ValueError:
+        _row("NetAPI feed", "unexpected answer", color=Color.DARK_GRAY)
+        return
+    if not isinstance(na, dict) or "listed_now" not in na:
+        _row("NetAPI feed", "unexpected answer", color=Color.DARK_GRAY)
+        return
+
+    if na.get("listed_now"):
+        _row("NetAPI feed", f"listed now, last seen {na.get('last_seen') or '?'}", color=Color.RED)
+        _row("NetAPI reason", na.get("block_reason"))
+    elif na.get("listed_ever"):
+        _row("NetAPI feed", f"not in the live list, last seen {na.get('last_seen') or '?'}", color=Color.YELLOW)
+        _row("NetAPI reason", na.get("block_reason"))
+    else:
+        _row("NetAPI feed", "not listed", color=Color.LIGHT_GREEN)
 
 
 def _layer_reputation(ip: str):
@@ -37,6 +70,8 @@ def _layer_reputation(ip: str):
                 _row("GreyNoise", msg or "no data")
         except ValueError:
             pass
+
+    _netapi_check(ip)
 
     if ABUSEIPDB_API_KEY:
         r_ab, err_ab = _safe_get(
