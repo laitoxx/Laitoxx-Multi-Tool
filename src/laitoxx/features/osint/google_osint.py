@@ -123,7 +123,6 @@ def show_dork_examples():
         ("numrange:1-100 filetype:xls", "Excel files with numbers 1-100"),
         ('source:bbc "Ukraine"', "BBC news about Ukraine"),
         ("define:entropy", "Definition of entropy"),
-        ("phonebook:John Doe New York", "Phonebook search"),
         ("weather:New York", "Weather in New York"),
         ("stocks:AAPL", "Apple stock information"),
         ('movie:"The Matrix"', "Information about The Matrix"),
@@ -142,10 +141,7 @@ def show_dork_examples():
             'ext:sql -site:github.com intext:"DROP TABLE"',
             "SQL files with DROP TABLE (excluding GitHub)",
         ),
-        ("cache:bbc.com", "Google's cached version of BBC"),
         ("related:openai.com", "Sites related to OpenAI"),
-        ("info:example.com", "Information about a site"),
-        ("link:example.com", "Pages linking to example.com"),
     ]
 
     for i, (example, description) in enumerate(examples, 1):

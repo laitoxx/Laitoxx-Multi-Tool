@@ -2,12 +2,9 @@ from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""
-VIRUSTOTAL_API_KEY = ""
-SHODAN_API_KEY = ""
 
 TIMEOUT = 12
-from .ip_runtime import _end, _err, _row, _safe_get, _section, _warn
+from .ip_runtime import _api_key, _end, _err, _row, _safe_get, _section, _warn
 
 
 def _layer_asn(ip: str, geo_info: dict):
@@ -93,8 +90,12 @@ def _layer_ports(ip: str, response=None):
         for v in vulns:
             print(f"{Color.DARK_RED}│   {Color.RED}{v}{Color.RESET}")
 
-    if SHODAN_API_KEY:
-        r2, err2 = _safe_get(f"https://api.shodan.io/shodan/host/{ip}", params={"key": SHODAN_API_KEY})
+    shodan_key = _api_key("shodan")
+    if shodan_key:
+        r2, err2 = _safe_get(f"https://api.shodan.io/shodan/host/{ip}", params={"key": shodan_key})
+        if err2:
+            # I mask the key because connection errors quote the full request URL.
+            _err(f"Shodan failed: {err2.replace(shodan_key, '***')}")
         if r2:
             try:
                 sd = r2.json()

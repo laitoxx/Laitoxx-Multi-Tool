@@ -54,12 +54,12 @@ async def _check_cors_async(url: str):
                                 f"CRITICAL: ACAO reflects '{origin}' + Allow-Credentials: true → CORS bypass possible!"
                             )
                             issues.append("reflect+creds")
+                        elif origin == "null":
+                            _fail("ACAO: null accepted - exploitable via sandboxed iframe!")
+                            issues.append("null")
                         else:
                             _warn(f"ACAO reflects '{origin}' (no credentials) - may be intentional but verify.")
                             issues.append("reflect")
-                    elif acao == "null" and origin == "null":
-                        _fail("ACAO: null accepted - exploitable via sandboxed iframe!")
-                        issues.append("null")
                     else:
                         _ok(f"Origin '{origin}' → not reflected (ACAO: '{acao or 'absent'}')")
 

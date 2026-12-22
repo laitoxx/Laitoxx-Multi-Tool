@@ -27,7 +27,7 @@ def parse(name, text, status=200, query=None):
 
 
 def urls_and_statuses():
-    assert len(PHONE_SOURCES) == 26 and len(EMAIL_SOURCES) == 23
+    assert len(PHONE_SOURCES) == 25 and len(EMAIL_SOURCES) == 22
     assert normalize_query("8 (999) 000-00-00", "phone") == PHONE
     assert normalize_query("9990000000", "phone") == PHONE
     assert normalize_query("+1 (212) 555-0123", "phone") == "+12125550123"
@@ -53,7 +53,7 @@ def urls_and_statuses():
         assert parse(source.id, "<title>Just a moment...</title>").reason == "challenge"
         assert parse(source.id, f"<h1>{query}</h1><p>Search public records</p>").status == "unchecked"
     assert parse("mysmsbox", "<h1>Защита от DDoS</h1>").reason == "challenge"
-    print("PASS 49 provider routes, normalization, challenges and query-echo rejection")
+    print("PASS 47 provider routes, normalization, challenges and query-echo rejection")
 
 
 def html_contracts():
@@ -77,8 +77,6 @@ def html_contracts():
     assert parse("whoxy", f"<title>{EMAIL} owns 0 domain names!</title>").status == "no_data"
     assert parse("okvedo_phone", f"<h1>{PHONE}</h1><p>0 записей по условиям</p>").status == "no_data"
     assert parse("cleantalk", f'<h1 class="search__title">{EMAIL} is Fake</h1>').status == "found"
-    for name in ("bigbase", "mapmyfitness"):
-        assert parse(name, "ИНФОРМАЦИЯ НАЙДЕНА").status == "unchecked"
     schema = {"@graph": [{"@type": "Person", "name": "Test profile", "email": EMAIL,
                           "url": "https://profiles.example.org/analyst", "image": "/portrait.png"}]}
     result = parse("eecolog", '<script type="application/ld+json">' + json.dumps(schema) + '</script>')

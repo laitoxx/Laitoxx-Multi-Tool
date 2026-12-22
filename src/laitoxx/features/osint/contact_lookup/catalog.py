@@ -32,7 +32,6 @@ PHONE_SOURCES = (
     Source("ktozvonil_net", "WhoCalled.net", "phone", "https://ktozvonil.net/en/number/{digits}"),
     Source("movizor", "Мовизор", "phone", "https://movizor-info.ru/phones/search/?q={encoded}", "directory", "ru"),
     Source("spravkaru", "SpravkaRU", "phone", "http://en.spravkaru.net/peoples/7/{prefix}/{subscriber}/", "directory", "ru"),
-    Source("bigbase", "Bigbase", "phone", "https://bigbase.cc", "landing"),
 )
 
 EMAIL_SOURCES = (
@@ -52,7 +51,6 @@ EMAIL_SOURCES = (
     Source("whoisology", "Whoisology", "email", "https://whoisology.com/email/{encoded}/1", "directory"),
     Source("whoxy", "Whoxy", "email", "https://www.whoxy.com/search.php?email={encoded}", "directory"),
     Source("kontrchk_email", "КонтрЧек", "email", "https://kontrchk.ru/search?query={encoded}", "directory"),
-    Source("mapmyfitness", "MapMyFitness", "email", "https://www.mapmyfitness.com/", "landing"),
     Source("okvedo_email", "ОКВЭДО", "email", "https://okvedo.ru/search?q={encoded}", "directory"),
     Source("cleantalk", "CleanTalk", "email", "https://cleantalk.org/email-checker/{encoded}", "directory"),
     Source("mailru_otvet", "Wayback: Mail.ru answers", "email", "https://web.archive.org/web/*/http://otvet.mail.ru/mail/{local}/*", "wayback", "mailru"),

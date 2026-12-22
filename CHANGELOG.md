@@ -7,6 +7,27 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ## [Unreleased]
 
+### Fixed
+
+- Database search shows every matching line of a text file (up to 100) instead
+  of the first one, ignores letter case in every format including Cyrillic in
+  SQLite, and searches the first line of files without a header. Its report no
+  longer claims that nothing was found.
+- Check IP uses the AbuseIPDB, VirusTotal and Shodan keys saved for Advanced
+  Web Scanner. Previously these checks never ran.
+- CORS Checker reports an accepted `null` origin as a failure even without
+  credentials.
+- Tech Detector finds F5 BIG-IP by its cookie and reports the Cloudflare WAF
+  only when a challenge or block page is returned.
+- CMS Audit checks file contents, so sites that answer every path with status
+  200 no longer produce false exposure findings.
+
+### Removed
+
+- Bigbase and MapMyFitness contact sources, which had no lookup route.
+- Google operators `cache:`, `info:`, `link:` and `phonebook:`, which Google
+  has discontinued.
+
 ## [3.0.0] - 2026-11-30
 
 The first stable 3.0 release. It includes everything from 3.0.0-rc.1 plus the

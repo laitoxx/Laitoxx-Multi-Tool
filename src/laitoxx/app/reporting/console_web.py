@@ -104,8 +104,10 @@ def database_search(context: ConsoleContext):
     sections = parse_console(context.text, "Matches", mono_text=True)
     query = subject_of(context.input)
     report = new_report("database_search", "Local Database Search", context, query, "Matches in locally stored data sets")
-    matches = len(re.findall(r"(?im)^\s*(?:\[\+\]|found|match)", context.text))
-    files = len(set(re.findall(r"(?i)(?:in|file)[: ]+([\w./\\-]+\.(?:txt|csv|json|sql|db))", context.text)))
+    sources = re.findall(
+        r"(?m)^┌─\[ (.+?)(?: \((?:Parquet|MongoDB BSON)\)| -> Table: .+? \(SQLite\))? \]─", context.text
+    )
+    matches, files = len(sources), len(set(sources))
     report.metrics = [Metric("Matches", matches, "accent" if matches else "neutral"), Metric("Sources", files)]
     if not matches:
         sections.insert(0, Section("Result").add(Callout(text="No matches were found for this query.", tone="info")))
