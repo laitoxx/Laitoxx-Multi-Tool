@@ -4,12 +4,9 @@ from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""
-VIRUSTOTAL_API_KEY = ""
-SHODAN_API_KEY = ""
 
 TIMEOUT = 12
-from .ip_runtime import _end, _err, _row, _safe_get, _section, _warn
+from .ip_runtime import _api_key, _end, _err, _row, _safe_get, _section, _warn
 
 
 def _layer_reputation(ip: str):
@@ -38,12 +35,15 @@ def _layer_reputation(ip: str):
         except ValueError:
             pass
 
-    if ABUSEIPDB_API_KEY:
+    abuseipdb_key = _api_key("abuseipdb")
+    if abuseipdb_key:
         r_ab, err_ab = _safe_get(
             "https://api.abuseipdb.com/api/v2/check",
-            headers={"Key": ABUSEIPDB_API_KEY, "Accept": "application/json"},
+            headers={"Key": abuseipdb_key, "Accept": "application/json"},
             params={"ipAddress": ip, "maxAgeInDays": 90, "verbose": ""},
         )
+        if err_ab:
+            _err(f"AbuseIPDB failed: {err_ab}")
         if r_ab:
             try:
                 ab = r_ab.json().get("data", {})
@@ -72,11 +72,14 @@ def _layer_reputation(ip: str):
             except ValueError:
                 pass
 
-    if VIRUSTOTAL_API_KEY:
+    virustotal_key = _api_key("virustotal")
+    if virustotal_key:
         r_vt, err_vt = _safe_get(
             f"https://www.virustotal.com/api/v3/ip_addresses/{ip}",
-            headers={"x-apikey": VIRUSTOTAL_API_KEY},
+            headers={"x-apikey": virustotal_key},
         )
+        if err_vt:
+            _err(f"VirusTotal failed: {err_vt}")
         if r_vt:
             try:
                 vt = r_vt.json().get("data", {}).get("attributes", {})

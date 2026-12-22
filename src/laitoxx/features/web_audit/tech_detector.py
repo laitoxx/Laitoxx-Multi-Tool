@@ -19,13 +19,14 @@ CDN_SIGNATURES = {
 }
 
 WAF_SIGNATURES = {
-    "Cloudflare WAF": lambda h, b: "cf-ray" in h,
-    "Sucuri": lambda h, b: "x-sucuri-id" in h,
-    "ModSecurity": lambda h, b: "mod_security" in b or "modsecurity" in b,
-    "Incapsula": lambda h, b: "x-iinfo" in h,
-    "Imperva": lambda h, b: "x-cdn" in h and "imperva" in b,
-    "F5 BIG-IP": lambda h, b: "bigipserver" in h,
-    "Wordfence": lambda h, b: "wordfence" in b,
+    # I require a challenge or block page because cf-ray marks every site behind the Cloudflare CDN.
+    "Cloudflare WAF": lambda h, b, c: "cf-mitigated" in h or "attention required! | cloudflare" in b,
+    "Sucuri": lambda h, b, c: "x-sucuri-id" in h,
+    "ModSecurity": lambda h, b, c: "mod_security" in b or "modsecurity" in b,
+    "Incapsula": lambda h, b, c: "x-iinfo" in h,
+    "Imperva": lambda h, b, c: "x-cdn" in h and "imperva" in b,
+    "F5 BIG-IP": lambda h, b, c: any(name.startswith("bigipserver") for name in c),
+    "Wordfence": lambda h, b, c: "wordfence" in b,
 }
 
 CMS_PATTERNS = {
@@ -121,6 +122,7 @@ def tech_detector(data=None):
     html = response.text
     headers_lower = {k.lower() for k in headers}
     html_lower = html.lower()
+    cookie_names = [cookie.name.lower() for item in (*response.history, response) for cookie in item.cookies]
 
     try:
         soup = BeautifulSoup(html, "html.parser")
@@ -148,7 +150,7 @@ def tech_detector(data=None):
     detected_wafs = []
     for name, checker in WAF_SIGNATURES.items():
         try:
-            if checker(headers_lower, html_lower):
+            if checker(headers_lower, html_lower, cookie_names):
                 detected_wafs.append(name)
                 print(f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {name}")
         except Exception:
@@ -174,7 +176,6 @@ def tech_detector(data=None):
                 f"{Color.DARK_GRAY}  [{Color.LIGHT_GREEN}OK{Color.DARK_GRAY}]{Color.LIGHT_GREEN} {cms_name} (HTML markers)"
             )
 
-    cookie_names = [c.name.lower() for c in response.cookies]
     for cms_name, checker in COOKIE_CMS.items():
         if checker(cookie_names) and cms_name not in cms_found:
             cms_found.append(cms_name)

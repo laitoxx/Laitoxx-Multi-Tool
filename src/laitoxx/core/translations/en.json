@@ -1001,7 +1001,6 @@
   "contact_reason_challenge": "Browser verification / challenge",
   "contact_reason_authentication_required": "Authentication required",
   "contact_reason_javascript_required": "This source cannot be checked automatically",
-  "contact_reason_lookup_not_public": "No public lookup route supplied; homepage only",
   "contact_reason_not_applicable": "Source does not support this country or email domain",
   "contact_reason_timeout": "The source took too long to answer",
   "contact_reason_network_error": "Network request failed",

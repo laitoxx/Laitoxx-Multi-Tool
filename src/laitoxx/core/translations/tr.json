@@ -806,7 +806,6 @@
   "contact_reason_challenge": "Tarayıcı doğrulaması / challenge",
   "contact_reason_authentication_required": "Oturum açılması gerekiyor",
   "contact_reason_javascript_required": "Bu kaynak otomatik olarak kontrol edilemiyor",
-  "contact_reason_lookup_not_public": "Herkese açık arama adresi yok; yalnızca ana sayfa",
   "contact_reason_not_applicable": "Kaynak bu ülkeyi veya e-posta alan adını desteklemiyor",
   "contact_reason_timeout": "Kaynak çok geç yanıt verdi",
   "contact_reason_network_error": "Ağ isteği başarısız",

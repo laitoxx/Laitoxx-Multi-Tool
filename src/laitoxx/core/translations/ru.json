@@ -1021,7 +1021,6 @@
   "contact_reason_challenge": "Проверка браузера / challenge",
   "contact_reason_authentication_required": "Требуется авторизация",
   "contact_reason_javascript_required": "Этот источник нельзя проверить автоматически",
-  "contact_reason_lookup_not_public": "Публичный адрес поиска не указан; доступна только главная страница",
   "contact_reason_not_applicable": "Источник не поддерживает эту страну или почтовый домен",
   "contact_reason_timeout": "Источник слишком долго отвечал",
   "contact_reason_network_error": "Ошибка сетевого запроса",
