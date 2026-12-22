@@ -23,6 +23,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   longer claims that nothing was found.
 - Check IP uses the AbuseIPDB, VirusTotal and Shodan keys saved for Advanced
   Web Scanner. Previously these checks never ran.
+- TLS certificates are verified on every connection. Previously, parallel
+  requests, including those of Lua plugins and requests through a proxy, could
+  accept an untrusted certificate.
 
 ### Removed
 

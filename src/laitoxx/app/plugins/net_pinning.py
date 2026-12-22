@@ -8,7 +8,7 @@ from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util import connection
 
-from laitoxx.core.settings.network_tls import _SystemTrustAdapter
+from laitoxx.core.settings.network_tls import PrivateTLSContextMixin, _SystemTrustAdapter
 
 _UNSET = object()
 _PINNED: contextvars.ContextVar = contextvars.ContextVar("laitoxx_plugin_pinned_destination", default=_UNSET)
@@ -73,7 +73,7 @@ class _PinnedHTTPPool(HTTPConnectionPool):
     ConnectionCls = _PinnedHTTPConnection
 
 
-class _PinnedHTTPSPool(HTTPSConnectionPool):
+class _PinnedHTTPSPool(PrivateTLSContextMixin, HTTPSConnectionPool):
     ConnectionCls = _PinnedHTTPSConnection
 
 
