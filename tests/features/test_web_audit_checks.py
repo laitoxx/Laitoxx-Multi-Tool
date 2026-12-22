@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 
 import pytest
 
@@ -57,6 +58,18 @@ def test_waf_signatures():
 
 
 HTML = b"<!DOCTYPE html><html><head><title>Shop</title></head><body>DB_NAME=x\nname: y</body></html>"
+
+
+def test_html_detection_skips_leading_comments():
+    assert cms_audit._is_html("\n<!-- a --> <!-- b -->\n<HTML lang='en'>")
+    assert not cms_audit._is_html("<!-- unterminated <html>")
+    assert not cms_audit._is_html("<!-- a -->APP_NAME=demo")
+
+
+def test_html_detection_is_fast_on_repeated_comments():
+    started = time.perf_counter()
+    assert not cms_audit._is_exposed(".env", b"<!--" + b"--><!--" * 9000)
+    assert time.perf_counter() - started < 2
 
 
 @pytest.mark.parametrize("path", sorted(cms_audit._SENSITIVE_PATHS))

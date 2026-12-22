@@ -34,15 +34,27 @@ _SENSITIVE_PATHS = {
     "config/database.php": _PHP_SOURCE,
     "config/secrets.yml": _YAML_KEY,
 }
-_HTML_START = re.compile(r"\A\s*(?:<!--[\s\S]*?-->\s*)*<(?:!doctype|html|head|body)\b", re.IGNORECASE)
+_HTML_START = re.compile(r"\s*<(?:!doctype|html|head|body)\b", re.IGNORECASE)
+_COMMENT_START = re.compile(r"\s*<!--")
 _SIGNATURE_BYTES = 65536
+
+
+def _is_html(sample: str) -> bool:
+    # I skip leading comments in a loop because a single pattern backtracks exponentially on hostile pages.
+    position = 0
+    while comment := _COMMENT_START.match(sample, position):
+        end = sample.find("-->", comment.end())
+        if end < 0:
+            return False
+        position = end + 3
+    return _HTML_START.match(sample, position) is not None
 
 
 def _is_exposed(path: str, content: bytes) -> bool:
     # I decode as Latin-1 because it maps every byte and keeps binary signatures intact.
     sample = content[:_SIGNATURE_BYTES].decode("latin-1").removeprefix("\u00ef\u00bb\u00bf")
     pattern = _SENSITIVE_PATHS[path]
-    if pattern != _PHPINFO and _HTML_START.match(sample):
+    if pattern != _PHPINFO and _is_html(sample):
         return False
     return re.search(pattern, sample, re.MULTILINE) is not None
 
