@@ -178,8 +178,8 @@ def _http_profile(domain: str) -> dict:
     raise RuntimeError(last_error or "No HTTP endpoint responded")
 
 
-def _tls_profile(domain: str) -> dict:
-    with create_connection((domain, 443), timeout=8) as raw:
+def _tls_profile(domain: str, port: int = 443) -> dict:
+    with create_connection((domain, port), timeout=8) as raw:
         with trusted_ssl_context().wrap_socket(raw, server_hostname=domain) as connection:
             certificate, cipher = connection.getpeercert(), connection.cipher()
             not_after = certificate.get("notAfter", "")

@@ -96,9 +96,10 @@ comparison baseline.
 - Optional local validation with Naabu, httpx, Nuclei, and an existing WPScan
   installation.
 - Masscan port discovery with local banner and service fingerprint analysis.
-- HTTP inspector, technology fingerprinting, passive CMS audit, and JWT
-  analysis.
-- TLS, CORS, redirect, and security-header checks.
+- Site Passport: response, certificate, technologies, CMS, exposed files, CORS,
+  redirects, and security headers in one check, with a grade and a comparison
+  with the previous check.
+- JWT analysis.
 - IPv4/IPv6 CIDR calculator and regular-expression tester.
 
 ### Local utilities
