@@ -7,6 +7,14 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ## [Unreleased]
 
+### Added
+
+- Site Passport: one address and one run instead of four separate tools. It
+  shows the response, certificate, technologies, CMS version, public and
+  exposed files, CORS, open redirects, cookies and security headers, gives a
+  grade from A to F with advice for every problem, and compares the result with
+  the previous check of the same address.
+
 ### Fixed
 
 - Database search shows every matching line of a text file (up to 100) instead
@@ -15,18 +23,15 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   longer claims that nothing was found.
 - Check IP uses the AbuseIPDB, VirusTotal and Shodan keys saved for Advanced
   Web Scanner. Previously these checks never ran.
-- CORS Checker reports an accepted `null` origin as a failure even without
-  credentials.
-- Tech Detector finds F5 BIG-IP by its cookie and reports the Cloudflare WAF
-  only when a challenge or block page is returned.
-- CMS Audit checks file contents, so sites that answer every path with status
-  200 no longer produce false exposure findings.
 - TLS certificates are verified on every connection. Previously, parallel
   requests, including those of Lua plugins and requests through a proxy, could
   accept an untrusted certificate.
 
 ### Removed
 
+- HTTP Inspector, Tech Detector, CMS Audit and Web Security Tools, replaced by
+  Site Passport. File exposure is now judged by content, so sites that answer
+  every path with status 200 no longer produce false findings.
 - Bigbase and MapMyFitness contact sources, which had no lookup route.
 - Google operators `cache:`, `info:`, `link:` and `phonebook:`, which Google
   has discontinued.

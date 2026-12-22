@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from laitoxx.shared.reports import Findings, KeyValues, Metric, Report, Section, Table
+from laitoxx.shared.reports import KeyValues, Metric, Report, Section, Table
 from laitoxx.shared.reports.text_parser import clean_text, count_findings
 
 TOOL_KINDS = {
@@ -13,9 +13,9 @@ TOOL_KINDS = {
     "Email OSINT": "email_osint", "Phone OSINT": "phone_osint", "Person Search": "person_search",
     "Database search": "database_search", "Check MAC-address": "mac_lookup", "Google Osint": "google_osint",
     "Search Nick": "username_osint", "Web Crawler": "web_crawler", "Masscan Scanner": "masscan",
-    "HTTP Inspector": "http_inspector", "Tech Detector": "tech_detector", "CMS Audit": "cms_audit",
+    "Site Passport": "site_passport",
     "Text Hasher": "text_hasher", "Hash Identifier": "hash_identifier", "Rainbow Table Gen": "rainbow_table",
-    "JWT Analyzer": "jwt_analyzer", "Web Security Tools": "web_security", "Text Cipher": "text_cipher",
+    "JWT Analyzer": "jwt_analyzer", "Text Cipher": "text_cipher",
     "Password Generator": "password_generator", "Regex Tester": "regex_tester", "CIDR Calculator": "cidr",
     "Image Search": "image_search", "Metadata Viewer": "metadata_viewer", "Steganography": "steganography",
     "Advanced Web Scanner": "advanced_web_scanner", "TONgue": "tongue", "CogniPass": "cognipass",
@@ -84,28 +84,6 @@ def severity_metrics(sections: list[Section]) -> list[Metric]:
         metrics.append(Metric("Warnings", warnings, "medium" if warnings else "good"))
         metrics.append(Metric("Passed", passed, "good"))
     return metrics
-
-
-def overall_tone(sections: list[Section]) -> str:
-    counts = count_findings(sections)
-    for tone in ("critical", "high", "medium"):
-        if counts.get(tone):
-            return tone
-    return "good"
-
-
-def lift_findings(sections: list[Section], title: str = "Key findings") -> Section | None:
-    items = []
-    for section in sections:
-        for block in section.blocks:
-            if isinstance(block, Findings):
-                items.extend(item for item in block.items if item.severity in ("critical", "high", "medium"))
-    if not items:
-        return None
-    lifted = Section(title, intro="Issues and warnings collected from every check, most severe first.")
-    order = {"critical": 0, "high": 1, "medium": 2}
-    lifted.add(Findings(items=sorted(items, key=lambda item: order.get(item.severity, 3))))
-    return lifted
 
 
 def kv_lookup(sections: Iterable[Section], *names: str) -> str:

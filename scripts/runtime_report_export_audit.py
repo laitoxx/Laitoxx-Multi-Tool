@@ -15,8 +15,6 @@ CONSOLE_SAMPLES = {
     "Hash Identifier": "Possible hash types for 'x':\n- MD5\n- NTLM",
     "JWT Analyzer": "┌─[ Header ]──\n  - alg           none\n├─[ Payload ]──\n  - exp           1  EXPIRED",
     "CIDR Calculator": "┌─[ Network Info ]──\n  - CIDR                  10.0.0.0/30\n  - Usable hosts          2",
-    "HTTP Inspector": "Inspecting: https://example.com\n\n[ HTTP Status ]------\n  - Status:        200 OK\n  - Response time: 10 ms",
-    "Web Security Tools": "[*] Target: https://example.com\n[!] HSTS missing\n[x] CORS allows any origin\n[OK] TLS 1.3",
 }
 
 

@@ -78,8 +78,10 @@ kullanımdan sorumlu değildir.
 - Naabu, httpx, Nuclei ve mevcut bir WPScan kurulumu ile isteğe bağlı yerel
   doğrulama.
 - Yerel banner ve servis parmak izi analiziyle Masscan port keşfi.
-- HTTP Inspector, teknoloji parmak izi, pasif CMS denetimi ve JWT analizi.
-- TLS, CORS, yönlendirme ve güvenlik başlığı kontrolleri.
+- Site Pasaportu: yanıt, sertifika, teknolojiler, CMS, açık dosyalar, CORS,
+  yönlendirmeler ve güvenlik başlıkları tek denetimde; not ve önceki denetimle
+  karşılaştırma.
+- JWT analizi.
 - IPv4/IPv6 CIDR hesaplayıcı ve düzenli ifade test aracı.
 
 ### Yerel yardımcı araçlar

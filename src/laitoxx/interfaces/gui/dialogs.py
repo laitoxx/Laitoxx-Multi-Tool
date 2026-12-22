@@ -11,4 +11,3 @@ from .dialog_steganography_dialog import SteganographyDialog as SteganographyDia
 from .dialog_text_cipher import TextCipherDialog as TextCipherDialog
 from .dialog_theme_editor_dialog import ThemeEditorDialog as ThemeEditorDialog
 from .dialog_user_agreement_dialog import UserAgreementDialog as UserAgreementDialog
-from .dialog_web_security_dialog import WebSecurityDialog as WebSecurityDialog
