@@ -21,6 +21,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   only when a challenge or block page is returned.
 - CMS Audit checks file contents, so sites that answer every path with status
   200 no longer produce false exposure findings.
+- TLS certificates are verified on every connection. Previously, parallel
+  requests, including those of Lua plugins and requests through a proxy, could
+  accept an untrusted certificate.
 
 ### Removed
 
