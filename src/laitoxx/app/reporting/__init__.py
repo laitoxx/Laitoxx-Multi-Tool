@@ -12,10 +12,6 @@ from .common import TOOL_KINDS, ConsoleContext
 CONSOLE_BUILDERS = {
     "IOC Extractor": "console_misc:ioc_extractor",
     "Database search": "console_web:database_search",
-    "HTTP Inspector": "console_web:http_inspector",
-    "Tech Detector": "console_web:tech_detector",
-    "CMS Audit": "console_web:cms_audit",
-    "Web Security Tools": "console_web:web_security",
     "Text Hasher": "console_crypto:text_hasher",
     "Hash Identifier": "console_crypto:hash_identifier",
     "Rainbow Table Gen": "console_crypto:rainbow_table",
@@ -30,6 +26,7 @@ CONSOLE_BUILDERS = {
 DATA_BUILDERS = {
     "check_ip": "data_network:check_ip",
     "domain_intel": "data_network:domain_intel",
+    "site_passport": "data_passport:site_passport",
     "mac_lookup": "data_network:mac_lookup",
     "masscan": "data_network:masscan",
     "email_osint": "data_identity:contact",
