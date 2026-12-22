@@ -86,7 +86,12 @@ def test_html_detection_skips_leading_comments():
     assert not exposure.is_html("<!-- a -->APP_NAME=demo")
 
 
-@pytest.mark.parametrize("body", [b"<!--" + b"--><!--" * 9000, b"\n" * 65536, b" " * 65536])
+# I name the cases because pytest exports the test id to an environment variable, and Windows limits its length.
+@pytest.mark.parametrize(
+    "body",
+    [b"<!--" + b"--><!--" * 9000, b"\n" * 65536, b" " * 65536],
+    ids=["comments", "newlines", "spaces"],
+)
 def test_file_check_is_fast_on_hostile_content(body):
     started = time.perf_counter()
     assert not any(exposure.is_exposed(path, body) for path in exposure.SENSITIVE_PATHS)
