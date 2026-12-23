@@ -9,6 +9,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ### Added
 
+- IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
+  kept only when their BLAKE2b checksum is valid, shown in their own section
+  and added to the graph like Bitcoin and Ethereum wallets.
 - Advanced Web Scanner: optional NetAPI source in the maximum profile. It shows
   whether a public IPv4 address attacked NetAPI's sensors in the last 48 hours,
   needs no key and can be turned off in the scanner settings.
