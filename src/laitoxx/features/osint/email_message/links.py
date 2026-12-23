@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 
 from laitoxx.features.utilities.ioc_extractor import PATTERNS
 
+from .brands import imitated
 from .parser import organization
 
 MAX_LINKS = 300
@@ -63,7 +64,10 @@ def extract_links(text: str, html: str) -> dict:
     def add(url: str, shown: str) -> None:
         target = unwrap(url.strip())
         if target and len(links) < MAX_LINKS:
-            links.setdefault((target, shown), {"url": target, "text": shown, "host": _host(target), "flags": _flags(target, shown)})
+            host = _host(target)
+            brand, way = imitated(host)
+            flags = _flags(target, shown) + ([way] if way else [])
+            links.setdefault((target, shown), {"url": target, "text": shown, "host": host, "flags": flags, "brand": brand})
 
     if html:
         soup = BeautifulSoup(html, "html.parser")

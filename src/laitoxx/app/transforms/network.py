@@ -13,6 +13,7 @@ from laitoxx.shared import identifiers as ident
 from .model import Cancelled, Found, TransformError, TransformResult
 
 _TIMEOUT = 12
+_SHODAN = "From the Shodan InternetDB database, not checked now"
 MAX_ITEMS = 300
 
 
@@ -121,8 +122,8 @@ def network_owner(address: str, _cancelled: Cancelled) -> TransformResult:
 
 def open_ports(address: str, _cancelled: Cancelled) -> TransformResult:
     data = _json(f"https://internetdb.shodan.io/{_public(address)}")
-    items = [Found(f"{address}:{port}", "Service", "open port") for port in data.get("ports") or []]
-    items += [Found(str(name).casefold(), "Website", "host name") for name in data.get("hostnames") or []]
+    items = [Found(f"{address}:{port}", "Service", "open port", description=_SHODAN) for port in data.get("ports") or []]
+    items += [Found(str(name).casefold(), "Website", "host name", description=_SHODAN) for name in data.get("hostnames") or []]
     items += [Found(str(name), "Vulnerability", "possible vulnerability", description="Reported by Shodan InternetDB, unverified")
               for name in data.get("vulns") or []]
     return TransformResult(items[:MAX_ITEMS])

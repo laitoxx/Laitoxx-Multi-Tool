@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
+from laitoxx.app import command_views
 from laitoxx.core.localization.i18n import TRANSLATIONS
-from laitoxx.shared.graph.model import NODE_TYPES, Graph, Node
+from laitoxx.shared.graph.model import Graph, Node
 
 Cancelled = Callable[[], bool]
 
@@ -127,7 +128,7 @@ def _domain(args: dict, _cancelled: Cancelled) -> dict:
 
 
 def _site(args: dict, _cancelled: Cancelled) -> dict:
-    return _load("features.web_audit.site_passport.service:collect_site_passport")(args["url"], deep=args["deep"])
+    return _load("features.web_audit.site_passport.service:collect_site_passport")(args["url"], deep=args["deep"], remember=False)
 
 
 def _related(args: dict, cancelled: Cancelled) -> dict:
@@ -149,10 +150,6 @@ def _related(args: dict, cancelled: Cancelled) -> dict:
     }
 
 
-def _related_steps() -> tuple[str, ...]:
-    return tuple(transform.identifier for transform in _load("app.transforms:TRANSFORMS"))
-
-
 def _ip(args: dict, cancelled: Cancelled) -> dict:
     network = import_module("laitoxx.app.transforms.network")
     address = str(ipaddress.ip_address(args["address"].strip()))
@@ -168,7 +165,8 @@ def _ip(args: dict, cancelled: Cancelled) -> dict:
             result["errors"][step.__name__] = str(error)[:300]
             continue
         result["facts"] |= {key: value for key, value in answer.facts.items() if value}
-        result["found"] += [{"label": item.label, "type": item.node_type, "relation": item.relation} for item in answer.items]
+        result["found"] += [command_views.filled({
+            "label": item.label, "type": item.node_type, "relation": item.relation, "description": item.description}) for item in answer.items]
     return result
 
 
@@ -183,18 +181,6 @@ def _contact(kind: str) -> Callable[[dict, Cancelled], dict]:
         return report
 
     return run
-
-
-def _brief_contact(report: dict) -> dict:
-    rows = report["results"]
-    result = {key: report[key] for key in ("query", "phone_profile", "mail_domain") if key in report}
-    result["found"] = [
-        {"source": row["source"], "url": row["final_url"] or row["url"], "information": row["information"], "profiles": row["profiles"]}
-        for row in rows if row["status"] == "found"]
-    result["not_found"] = [row["source"] for row in rows if row["status"] == "no_data"]
-    # I name the sources without an answer, because silence is not a proof of absence.
-    result["unchecked"] = {row["source"]: row["reason"] for row in rows if row["status"] == "unchecked"}
-    return result
 
 
 def _username(args: dict, cancelled: Cancelled) -> dict:
@@ -216,30 +202,25 @@ def _username(args: dict, cancelled: Cancelled) -> dict:
     return {"username": username, "results": rows, "confidence_scope": "Account existence only; one name may belong to different people"}
 
 
-def _brief_username(report: dict) -> dict:
-    rows = report["results"]
-    found = [{key: value for key, value in row.items() if value} for row in rows if row["status"] in {"confirmed", "probable"}]
-    return {"username": report["username"], "checked": len(rows), "found": found, "note": report["confidence_scope"]}
-
-
 _REGISTRATION = "Also ask services whether an account is registered. Nothing is sent to the owner of the contact"
 
 
 def commands() -> dict[str, Command]:
+    steps = command_views.related_steps()
     text = Parameter("text", "Text to process", required=True)
     items = (
         Command("extract", "Find IP addresses, domains, URLs, emails, phones, hashes and wallets in a text", (text,), _extract, network=False),
         Command("decode", "Detect how a text was encoded and decode it: chains of encodings, simple ciphers, keyboard layout, character set",
                 (text,), _decode, network=False),
         Command("cipher", "Encode or decode a text with a chosen method", (
-            Parameter("mode", "Method", required=True, choices=_cipher_modes()), text,
+            Parameter("mode", command_views.cipher_help(), required=True, choices=_cipher_modes()), text,
             Parameter("action", "Direction", default="encode", choices=("encode", "decode")),
-            Parameter("shift", "Shift of the Caesar cipher", "integer", default=3), Parameter("key", "Key of a classical cipher", default=""),
+            Parameter("shift", "Shift of the Caesar cipher", "integer", default=3), Parameter("key", "Key: a word of letters", default=""),
         ), _cipher, network=False),
         Command("email-message", "Analyze an email with headers: route, SPF, DKIM, DMARC, forged sender, misleading links, attachments", (
             Parameter("text", "Source of the email or only its headers", required=True),
             Parameter("dns", "Request keys of the sender from DNS to verify the signature", "boolean", default=False),
-        ), _email_message, report_kind="email_message"),
+        ), _email_message, report_kind="email_message", brief=command_views.email_message),
         Command("hash-type", "Name possible types of a hash", (Parameter("hash", "Hash", required=True),), _hash, network=False),
         Command("cidr", "Describe an IPv4 or IPv6 network", (
             Parameter("network", "Network, for example 192.168.1.0/24", required=True),
@@ -250,25 +231,29 @@ def commands() -> dict[str, Command]:
         Command("site", "Check a website: technologies, security headers, certificate, cookies, grade", (
             Parameter("url", "Address of the website", required=True),
             Parameter("deep", "Also look for exposed files and open redirects. Only for websites you are allowed to test", "boolean", default=False),
-        ), _site, report_kind="site_passport"),
-        Command("ip", "Show the owner, the place, the domain and known open ports of a public IP address",
+        ), _site, report_kind="site_passport", brief=command_views.site),
+        Command("ip", "Show the owner, the approximate place, host names and open ports of a public IP address. Ports come from the Shodan InternetDB "
+                "database of earlier scans, the address itself is not contacted",
                 (Parameter("address", "IP address", required=True),), _ip),
         Command("email", "Look for public information about an email address", (
             Parameter("email", "Email address", required=True), Parameter("registration", _REGISTRATION, "boolean", default=False),
-        ), _contact("email"), report_kind="email_osint", brief=_brief_contact),
+        ), _contact("email"), report_kind="email_osint", brief=command_views.contact),
         Command("phone", "Look for public information about a phone number", (
             Parameter("phone", "Number in the international format, for example +442079460958", required=True),
             Parameter("registration", _REGISTRATION, "boolean", default=False),
-        ), _contact("phone"), report_kind="phone_osint", brief=_brief_contact),
+        ), _contact("phone"), report_kind="phone_osint", brief=command_views.contact),
         Command("username", "Find public accounts with a username", (
             Parameter("username", "Username", required=True),
-            Parameter("mode", "api: about 20 services with exact answers; quick: 120 sites; standard: 500 sites", default="api",
+            Parameter("mode", "api: about 20 services with exact answers; quick: 120 sites; standard: 500 sites; "
+                      "full: all sites, takes many minutes", default="api",
                       choices=("api", "quick", "standard", "full")),
-        ), _username, report_kind="username_osint", brief=_brief_username),
-        Command("related", "Make one step from a value to related data, as in the graph editor. Found values are not searched further", (
-            Parameter("type", "Type of the value, for example Website, IP, Email, Phone, Username, URL", required=True, choices=tuple(NODE_TYPES)),
+        ), _username, report_kind="username_osint", brief=command_views.username),
+        Command("related", "Make one step from a value to related data, for example from a website to its subdomains. Found values are not searched further", (
+            Parameter("type", "Type of the value. Website and Domain are equal here", required=True,
+                      choices=tuple(dict.fromkeys(kind for kinds in steps.values() for kind in kinds))),
             Parameter("value", "Value", required=True),
-            Parameter("step", "Kind of related data", required=True, choices=_related_steps()),
+            Parameter("step", "Kind of related data and fitting types: " + "; ".join(f"{name} ({', '.join(kinds)})" for name, kinds in steps.items()),
+                      required=True, choices=tuple(steps)),
         ), _related, brief=lambda report: {key: report[key] for key in ("found", "facts")}),
     )
     return {item.name: item for item in items}

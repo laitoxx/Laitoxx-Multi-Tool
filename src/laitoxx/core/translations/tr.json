@@ -2350,5 +2350,15 @@
   "gr_title_widespread_username": "Kullanıcı adı birçok sitede kullanılıyor",
   "gr_advice_widespread_username": "Nadir bir ad çoğu zaman tek kişiye, yaygın bir ad birçok kişiye aittir. Her hesabı ayrı doğrulayın.",
   "gr_title_shared_contact": "Bir iletişim bilgisi birkaç site veya şirketle bağlantılı",
-  "gr_advice_shared_contact": "Sahipleri veya yüklenicileri aynı olabilir. Posta hizmeti eşleşme sayılmaz."
+  "gr_advice_shared_contact": "Sahipleri veya yüklenicileri aynı olabilir. Posta hizmeti eşleşme sayılmaz.",
+  "em_f_name_brand": "Gönderen kendini {brand} olarak tanıtıyor, ancak {subject} adresinden yazıyor",
+  "em_a_name_brand": "Bu alan adının kullanılıp kullanılmadığını resmi siteden denetleyin.",
+  "em_f_sender_lookalike": "Gönderenin alan adı {brand} adını taklit ediyor: {subject}",
+  "em_a_sender_lookalike": "Addaki harfler değiştirilmiş veya çiftlenmiş. Bu mektuba güvenmeyin.",
+  "em_f_sender_brand": "Gönderenin alan adında {brand} yalnızca geçiyor: {subject}",
+  "em_a_sender_brand": "Böyle bir adı herkes kaydedebilir. Resmi siteyi denetleyin.",
+  "em_f_link_lookalike": "Bağlantının alan adı {brand} adını taklit ediyor: {subject}",
+  "em_a_link_lookalike": "Addaki harfler değiştirilmiş veya çiftlenmiş. Bağlantıyı açmayın.",
+  "em_f_link_brand": "Bağlantının alan adında {brand} yalnızca geçiyor: {subject}",
+  "em_a_link_brand": "Böyle bir adı herkes kaydedebilir. Resmi siteyi kendiniz açın."
 }

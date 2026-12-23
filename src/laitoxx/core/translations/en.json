@@ -2350,5 +2350,15 @@
   "gr_title_widespread_username": "The username is used on many websites",
   "gr_advice_widespread_username": "A rare username often belongs to one person, a common one to many. Verify each account separately.",
   "gr_title_shared_contact": "One contact is linked to several websites or companies",
-  "gr_advice_shared_contact": "They may have one owner or one contractor. A mail service does not count as a match."
+  "gr_advice_shared_contact": "They may have one owner or one contractor. A mail service does not count as a match.",
+  "em_f_name_brand": "The sender calls itself {brand}, but writes from {subject}",
+  "em_a_name_brand": "Check on the official website whether it uses this domain.",
+  "em_f_sender_lookalike": "The sender domain imitates {brand}: {subject}",
+  "em_a_sender_lookalike": "Letters in the name are replaced or doubled. Do not trust this letter.",
+  "em_f_sender_brand": "The sender domain only mentions {brand}: {subject}",
+  "em_a_sender_brand": "Anyone can register such a name. Check the official website.",
+  "em_f_link_lookalike": "The link domain imitates {brand}: {subject}",
+  "em_a_link_lookalike": "Letters in the name are replaced or doubled. Do not open the link.",
+  "em_f_link_brand": "The link domain only mentions {brand}: {subject}",
+  "em_a_link_brand": "Anyone can register such a name. Open the official website yourself."
 }

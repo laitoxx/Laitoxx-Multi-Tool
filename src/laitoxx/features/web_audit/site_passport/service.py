@@ -133,6 +133,7 @@ def collect_site_passport(
     progress: Progress | None = None,
     control: JobControl | None = None,
     history_dir: Path | None = None,
+    remember: bool = True,
 ) -> dict:
     url, explicit = normalize_url(value)
     control, progress = control or JobControl(), progress or (lambda _event: None)
@@ -157,7 +158,8 @@ def collect_site_passport(
     passport["checked"] = sorted(set(passport["checked"]))
     passport["findings"] = evaluate(passport)
     passport["score"], passport["grade"] = rate(passport["findings"])
-    _remember(passport, history_dir)
+    if remember:
+        _remember(passport, history_dir)
     return passport
 
 
