@@ -74,6 +74,7 @@ _NAMESPACE_PROVIDER = {
     "wayback": "wayback",
     "commoncrawl_index": "commoncrawl",
     "greynoise": "greynoise",
+    "netapi": "netapi",
     "certspotter": "certspotter",
 }
 

@@ -69,6 +69,7 @@ class ScanJobsMixin:
                 ("virustotal", lambda ip=ip: providers.virustotal("ip", ip)),
                 ("urlscan", lambda ip=ip: providers.urlscan("ip", ip)),
                 ("greynoise", lambda ip=ip: providers.greynoise(ip)),
+                ("netapi", lambda ip=ip: providers.netapi(ip)),
             ]
             jobs.extend(job for provider_id, job in optional if self._enabled(provider_id))
             if self._enabled("leakix") and self._configured_key_provider("leakix"):
