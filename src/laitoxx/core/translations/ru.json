@@ -2303,5 +2303,12 @@
   "gt_phone_registrations": "Где зарегистрирован номер",
   "gt_public_accounts": "Аккаунты с этим ником",
   "gt_published_links": "Ссылки из профиля",
-  "gt_mentioned_entities": "Адреса и контакты из описания"
+  "gt_mentioned_entities": "Адреса и контакты из описания",
+  "ge_export_file": "Сохранить для других программ",
+  "ge_export_file_tip": "GraphML или GEXF: открывается в Gephi, yEd и Cytoscape.",
+  "ge_import_too_large": "Граф слишком большой.",
+  "ge_import_unsafe": "В файле есть описание типа документа (DOCTYPE). Такие файлы не открываются из соображений безопасности.",
+  "ge_import_broken": "Файл повреждён или это не XML.",
+  "ge_import_unknown": "Это не GraphML и не GEXF.",
+  "ge_import_empty": "В файле нет узлов."
 }
