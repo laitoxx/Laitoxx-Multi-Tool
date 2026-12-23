@@ -1,0 +1,15 @@
+[
+  {"id": "remote_access_port", "severity": "high", "nodes": {"types": ["Service"], "label": ":(21|23|445|1433|2375|3306|3389|5432|5900|6379|9200|11211|27017)$"}},
+  {"id": "known_vulnerability", "severity": "high", "nodes": {"types": ["Vulnerability"], "label": "CVE-\\d{4}-\\d+"}},
+  {"id": "young_domain", "severity": "medium", "nodes": {"types": ["Website", "Domain"], "younger_than_days": {"registered": 60}}},
+  {"id": "domain_expires", "severity": "low", "nodes": {"types": ["Website", "Domain"], "expires_within_days": {"expires": 30}}},
+  {"id": "service_host", "severity": "low", "nodes": {"types": ["Website", "Domain"], "label": "^(https?://)?([\\w-]+\\.)*(dev|test|stage|staging|uat|admin|jenkins|gitlab|git|backup|db|phpmyadmin|grafana|kibana|vpn|rdp|old)\\d*\\.[\\w-]+\\."}},
+  {"id": "shared_address", "kind": "linked", "severity": "info", "minimum": 3, "nodes": {"types": ["IP"]}, "neighbors": {"types": ["Website", "Domain"]}, "relation": "resolves to"},
+  {"id": "registered_together", "kind": "same", "severity": "low", "same": ["registered", "registrar"], "distinct": "registered_domain", "nodes": {"types": ["Website", "Domain"]}},
+  {"id": "contact_of_several_people", "kind": "linked", "severity": "medium", "nodes": {"types": ["Email", "Phone"]}, "neighbors": {"types": ["Person"]}},
+  {"id": "same_public_email", "kind": "same", "severity": "medium", "same": ["email"], "nodes": {"types": ["SocialAccount", "TelegramProfile"]}},
+  {"id": "same_display_name", "kind": "same", "severity": "info", "same": ["name"], "nodes": {"types": ["SocialAccount", "TelegramProfile"]}},
+  {"id": "same_published_link", "kind": "linked", "severity": "medium", "minimum": 2, "relation": "public profile link", "nodes": {"types": ["URL", "Website"]}, "neighbors": {"types": ["SocialAccount"]}},
+  {"id": "widespread_username", "kind": "linked", "severity": "info", "minimum": 5, "nodes": {"types": ["Username"]}, "neighbors": {"types": ["SocialAccount"]}},
+  {"id": "shared_contact", "kind": "linked", "severity": "medium", "minimum": 2, "nodes": {"types": ["Email", "Phone"]}, "neighbors": {"types": ["Website", "Domain", "Company", "Organization"]}}
+]

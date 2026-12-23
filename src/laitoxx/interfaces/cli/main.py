@@ -41,6 +41,9 @@ def build_parser(catalog: dict[str, Command]) -> argparse.ArgumentParser:
     convert = groups.add_parser("graph-convert", help="Convert a graph between JSON, GraphML and GEXF")
     convert.add_argument("source")
     convert.add_argument("target")
+    check = groups.add_parser("graph-check", help="Draw conclusions from a saved graph with the built-in rules and your own ones")
+    check.add_argument("source")
+    check.add_argument("--json", action="store_true", help="print the complete result as JSON")
     groups.add_parser("mcp", help="Run a server for AI assistants on the standard input and output (Model Context Protocol)")
     return parser
 
@@ -96,6 +99,25 @@ def _convert(source: str, target: str) -> None:
     save_graph(load_graph(source), target)
 
 
+def _check(source: str, as_json: bool) -> None:
+    from laitoxx.core.localization.i18n import TRANSLATIONS
+    from laitoxx.core.settings.paths import BUNDLED_GRAPH_RULES_FILE, GRAPH_RULES_DIR
+    from laitoxx.shared.graph.exchange import load_graph
+    from laitoxx.shared.graph.rules import check_graph, load_rules
+
+    rules, problems = load_rules(BUNDLED_GRAPH_RULES_FILE, GRAPH_RULES_DIR)
+    for problem in problems:
+        print(f"Skipped: {problem}", file=sys.stderr)
+    texts = TRANSLATIONS["en"]
+    found = [{
+        "severity": item.rule.severity, "rule": item.rule.identifier,
+        "title": texts[f"gr_title_{item.rule.identifier}"] if item.rule.builtin else item.rule.title,
+        "advice": texts[f"gr_advice_{item.rule.identifier}"] if item.rule.builtin else item.rule.advice,
+        "value": item.value, "nodes": list(item.labels),
+    } for item in check_graph(load_graph(source), rules)]
+    print(json.dumps(found, ensure_ascii=False, indent=2) if as_json else format_text(found) or "Nothing was found")
+
+
 def _run(command: Command, options: dict) -> None:
     given = {item.name: options[item.name] for item in command.parameters}
     if "text" in given:
@@ -129,6 +151,8 @@ def main(arguments: list[str] | None = None) -> int:
             serve()
         elif options["command"] == "graph-convert":
             _convert(options["source"], options["target"])
+        elif options["command"] == "graph-check":
+            _check(options["source"], options["json"])
         else:
             _run(catalog[options["command"]], options)
     except KeyboardInterrupt:

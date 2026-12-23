@@ -162,3 +162,15 @@ def test_cancelled_call_gets_no_answer():
     assert stopped.wait(5)
     assert client.ask("tools/list", META, 9)["id"] == 9
     client.close()
+
+
+def test_graph_check(monkeypatch, tmp_path):
+    from laitoxx.shared.graph.model import Graph, Node
+
+    graph = Graph(name="Case")
+    graph.add_node(Node.from_type("192.0.2.1:3389", "Service"))
+    path = str(tmp_path / "case.json")
+    graph.save_json(path)
+    code, text = run_cli(monkeypatch, "graph-check", path, "--json")
+    assert code == 0 and [(item["rule"], item["nodes"]) for item in json.loads(text)] == [("remote_access_port", ["192.0.2.1:3389"])]
+    assert run_cli(monkeypatch, "graph-check", str(tmp_path / "none.json"))[0] == 1
