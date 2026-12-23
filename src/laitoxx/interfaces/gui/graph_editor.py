@@ -24,6 +24,7 @@ from .graph_editor_layout import GraphEditorLayoutMixin
 from .graph_editor_selection import GraphEditorSelectionMixin
 from .graph_editor_stylesheet import GraphEditorStylesheetMixin
 from .graph_editor_theme import GraphEditorThemeMixin
+from .graph_transforms import GraphTransformsMixin
 
 
 def _t(key: str, **kwargs) -> str:
@@ -70,6 +71,7 @@ class GraphEditorWindow(
     GraphEditorContextMixin,
     GraphEditorSelectionMixin,
     GraphEditorImportMixin,
+    GraphTransformsMixin,
     QDialog,
 ):
 

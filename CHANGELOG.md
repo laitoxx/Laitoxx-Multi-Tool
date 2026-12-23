@@ -32,6 +32,10 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - Text Cipher finds the encoding by itself: the new button tries chains such as
   Hex, Base64 and gzip, simple ciphers, the wrong keyboard layout and the wrong
   character set, and ranks the readable results.
+- Graph editor: the context menu of a node finds related data and adds it to the
+  graph, for example subdomains, DNS records, the owner of an IP address, public
+  accounts of a username or registrations of an email. Every step is started by
+  the user; found nodes are not searched automatically.
 
 ### Fixed
 
