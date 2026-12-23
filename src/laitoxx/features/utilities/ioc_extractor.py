@@ -26,6 +26,7 @@ class Entity:
             "cve": "Vulnerability",
             "btc": "ThreatIndicator",
             "eth": "ThreatIndicator",
+            "xno": "ThreatIndicator",
             "file": "Document",
         }.get(self.kind, "Custom")
 
@@ -73,6 +74,7 @@ PATTERNS = {
     "cve": re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I),
     "eth": re.compile(r"\b0x[a-fA-F0-9]{40}\b"),
     "btc": re.compile(r"(?<![A-Za-z0-9])(?:bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})(?![A-Za-z0-9])"),
+    "xno": re.compile(r"(?<![A-Za-z0-9_])(?:nano|xrb)_[13][13-9a-km-uw-z]{59}(?![A-Za-z0-9_])"),
     "hash": re.compile(
         r"(?<![A-Fa-f0-9])(?:[A-Fa-f0-9]{128}|[A-Fa-f0-9]{64}|[A-Fa-f0-9]{40}|[A-Fa-f0-9]{32})(?![A-Fa-f0-9])"
     ),
@@ -91,10 +93,11 @@ PATTERNS = {
     "domain": re.compile(rf"(?<![@\w.-])(?:{_LABEL}\.)+[A-Z]{{2,63}}(?![\w-])", re.I),
 }
 
-ORDER = ("url", "email", "jwt", "cve", "eth", "btc", "hash", "ip", "ipv6", "file", "phone", "username", "domain")
+ORDER = ("url", "email", "jwt", "cve", "eth", "btc", "xno", "hash", "ip", "ipv6", "file", "phone", "username", "domain")
 
 _BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 _BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+_NANO = "13456789abcdefghijkmnopqrstuwxyz"
 
 
 def refang(text: str) -> str:
@@ -138,6 +141,20 @@ def _valid_bech32(value: str) -> bool:
     return _bech32_polymod(expanded + [_BECH32.index(char) for char in data]) in {1, 0x2BC830A3}
 
 
+def _valid_nano(value: str) -> bool:
+    # 60 base32 characters: 4 zero padding bits, the 32-byte public key, then a
+    # 5-byte BLAKE2b checksum of the key in reverse byte order.
+    number = 0
+    for char in value.partition("_")[2]:
+        index = _NANO.find(char)
+        if index < 0:
+            return False
+        number = number << 5 | index
+    raw = number.to_bytes(38, "big")
+    key, checksum = raw[1:33], raw[33:]
+    return raw[0] == 0 and hashlib.blake2b(key, digest_size=5).digest()[::-1] == checksum
+
+
 def _valid_domain(value: str, strict: bool = True) -> bool:
     labels = value.lower().split(".")
     tld = labels[-1]
@@ -163,6 +180,8 @@ def _normalize(kind: str, raw: str) -> tuple[str, str] | None:
     if kind == "btc":
         valid = _valid_bech32(value) if value.lower().startswith("bc1") else _valid_base58check(value)
         return (kind, value) if valid else None
+    if kind == "xno":
+        return (kind, value) if _valid_nano(value) else None
     if kind == "hash":
         if value.isdigit():
             return None
@@ -243,6 +262,7 @@ KIND_TITLES = {
     "cve": "CVE identifiers",
     "btc": "Bitcoin wallets",
     "eth": "Ethereum wallets",
+    "xno": "Nano (XNO) wallets",
     "file": "File names",
 }
 

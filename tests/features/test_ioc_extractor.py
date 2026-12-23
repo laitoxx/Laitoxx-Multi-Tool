@@ -67,6 +67,25 @@ def test_bitcoin_checksum_is_verified():
     assert _kinds(extract_entities("pay 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb now"), "btc") == []
 
 
+NANO = "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [NANO, "xrb_1111111111111111111111111111111111111111111111111111hifc8npp"],
+)
+def test_valid_nano_addresses(address):
+    assert _kinds(extract_entities(f"send XNO to {address} now"), "xno") == [address]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [NANO[:-1] + "1", NANO[:-1], NANO + "3", "ban_" + NANO[5:]],
+)
+def test_nano_checksum_and_shape_are_verified(text):
+    assert _kinds(extract_entities(f"send XNO to {text} now"), "xno") == []
+
+
 def test_file_names_are_not_domains():
     entities = extract_entities("open invoice.pdf from the share")
     assert Entity("file", "invoice.pdf") in entities
