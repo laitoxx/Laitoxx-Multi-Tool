@@ -93,7 +93,8 @@ class SmartPasteDialog(QDialog):
             item = QListWidgetItem(f"{entity.kind.upper():10}  {entity.value}")
             names = {"phone": "phone", "email": "mail", "ip": "ip-pin", "domain": "domain",
                      "url": "globe", "username": "user-scan", "hash": "hash-search", "jwt": "token",
-                     "cve": "warning", "btc": "wallet", "eth": "wallet", "file": "folder"}
+                     "cve": "warning", "btc": "wallet", "eth": "wallet", "xno": "wallet",
+                     "file": "folder"}
             set_item_icon(item, names.get(entity.kind, "filter"))
             item.setData(Qt.ItemDataRole.UserRole, entity)
             self.list.addItem(item)

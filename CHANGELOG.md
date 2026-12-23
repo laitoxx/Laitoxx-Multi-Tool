@@ -7,6 +7,12 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ## [Unreleased]
 
+### Added
+
+- IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
+  kept only when their BLAKE2b checksum is valid, shown in their own section
+  and added to the graph like Bitcoin and Ethereum wallets.
+
 ## [3.1.0] - 2026-12-23
 
 This release fixes two security problems. Updating is recommended for everyone
