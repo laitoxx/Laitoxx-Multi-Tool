@@ -30,6 +30,7 @@ DATA_BUILDERS = {
     "mac_lookup": "data_network:mac_lookup",
     "masscan": "data_network:masscan",
     "email_osint": "data_identity:contact",
+    "email_message": "data_message:email_message",
     "phone_osint": "data_identity:contact",
     "person_search": "data_identity:person_search",
     "username_osint": "data_identity:username_osint",

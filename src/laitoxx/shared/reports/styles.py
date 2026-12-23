@@ -86,6 +86,7 @@ STYLES: dict[str, ReportStyle] = {
     "image_search": _style("lab", label="Image intelligence", accent="#db2777", accent2="#7c3aed", motif="dots"),
     "metadata_viewer": _style("lab", label="File metadata examination", accent="#7c3aed", accent2="#0ea5e9", motif="scanlines"),
     "steganography": _style("lab", label="Steganography examination", accent="#9333ea", accent2="#14b8a6", motif="pixels"),
+    "email_message": _style("lab", label="Email message examination", accent="#0284c7", accent2="#f59e0b", motif="rings"),
     "ioc_extractor": _style("lab", label="Indicator extraction", accent="#c026d3", accent2="#f97316", motif="circuit"),
     "text_hasher": _style("vault", label="Digest computation", accent="#10b981", motif="hexes"),
     "hash_identifier": _style("vault", label="Hash type identification", accent="#22c55e", accent2="#38bdf8",

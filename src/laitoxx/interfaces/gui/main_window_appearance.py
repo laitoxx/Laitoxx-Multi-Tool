@@ -143,6 +143,7 @@ class MainWindowAppearanceMixin:
             "_cognipass_window",
             "_masscan_window",
             "_site_passport_window",
+            "_email_message_window",
         ):
             window = getattr(self, attr, None)
             if window is not None and not sip.isdeleted(window) and hasattr(window, "update_theme"):

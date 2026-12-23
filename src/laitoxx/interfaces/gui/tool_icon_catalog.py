@@ -4,6 +4,7 @@ TOOL_ICONS = {
     "Check IP": "ip-pin",
     "Domain Intelligence": "domain",
     "Email OSINT": "mail",
+    "Email Analyzer": "mail",
     "Phone OSINT": "phone",
     "Person Search": "id-card",
     "Database search": "database",

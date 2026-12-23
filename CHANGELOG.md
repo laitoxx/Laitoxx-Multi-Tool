@@ -19,6 +19,11 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - Phone OSINT: an optional check shows whether a number is registered on
   Rabota.md and its public WhatsApp name, which is mostly available for
   business accounts.
+- Email Analyzer: opens an `.eml` file or pasted headers and shows the path of
+  the letter, SPF, DKIM and DMARC results, a forged sender, misleading links and
+  dangerous attachments. The analysis is local. Optional DNS requests verify the
+  DKIM signature with the key of the sender. Found traces can be sent to the
+  relationship graph or to IOC Extractor.
 
 ### Fixed
 
