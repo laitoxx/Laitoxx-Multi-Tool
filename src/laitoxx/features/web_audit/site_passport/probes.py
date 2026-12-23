@@ -102,6 +102,29 @@ def _text(client: Client, url: str, pattern: str, limit: int = 65536) -> str:
     return text if reply.status == 200 and not is_html(text) and re.search(pattern, text, re.I | re.M) else ""
 
 
+def _disallowed(robots: str) -> list[str]:
+    # I name the robots of rules that do not apply to everybody, otherwise a ban for one robot looks like a closed site.
+    agents, in_rules, rules = [], False, {}
+    for line in robots.splitlines():
+        name, _, value = line.partition("#")[0].partition(":")
+        name, value = name.strip().casefold(), value.strip()
+        if name == "user-agent":
+            if in_rules:
+                agents, in_rules = [], False
+            agents.append(value)
+        elif name in {"allow", "disallow"}:
+            in_rules = True
+            if name == "disallow" and value:
+                rules.setdefault(value, {}).update(dict.fromkeys(agents or ["*"]))
+    general = [path for path, names in rules.items() if "*" in names]
+    limited = []
+    for path, names in rules.items():
+        if "*" not in names:
+            shown = [*list(names)[:3], *([f"+{len(names) - 3}"] if len(names) > 3 else [])]
+            limited.append(f"{path} ({', '.join(shown)})")
+    return general + limited
+
+
 def probe_public_files(client: Client, base: str) -> dict:
     robots = _text(client, f"{base}/robots.txt", r"^[ \t]*(?:user-agent|disallow|allow|sitemap)\s*:")
     security = _text(client, f"{base}/.well-known/security.txt", r"^[ \t]*contact\s*:")
@@ -109,10 +132,9 @@ def probe_public_files(client: Client, base: str) -> dict:
     declared = re.findall(r"^[ \t]*sitemap\s*:[ \t]*(\S+)", robots, re.I | re.M)
     address = next((link for link in declared if origin(link) == base), f"{base}/sitemap.xml")
     sitemap = _text(client, address, r"<(?:urlset|sitemapindex)\b", 2_000_000)
-    disallowed = re.findall(r"^[ \t]*disallow\s*:[ \t]*(\S+)", robots, re.I | re.M)
     return {
         "robots": bool(robots),
-        "disallowed": list(dict.fromkeys(disallowed))[:50],
+        "disallowed": _disallowed(robots)[:50],
         "security_txt": bool(security),
         "security_contacts": re.findall(r"^[ \t]*contact\s*:[ \t]*(\S+)", security, re.I | re.M)[:5],
         "sitemap": address if sitemap else "",

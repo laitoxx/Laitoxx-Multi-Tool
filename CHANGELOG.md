@@ -13,6 +13,13 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   kept only when their BLAKE2b checksum is valid, shown in their own section
   and added to the graph like Bitcoin and Ethereum wallets.
 
+### Fixed
+
+- Site Passport no longer lists the same product twice when the server header
+  repeats its name, for example Cloudflare.
+- Site Passport shows which robots a `robots.txt` ban applies to. Previously, a
+  ban for one robot looked like the whole site was closed to search engines.
+
 ## [3.1.0] - 2026-12-23
 
 This release fixes two security problems. Updating is recommended for everyone
