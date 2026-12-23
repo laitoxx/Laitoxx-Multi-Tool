@@ -36,6 +36,8 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   graph, for example subdomains, DNS records, the owner of an IP address, public
   accounts of a username or registrations of an email. Every step is started by
   the user; found nodes are not searched automatically.
+- Graph editor opens and saves GraphML and GEXF files, so graphs can be exchanged
+  with Gephi, yEd, Cytoscape and SpiderFoot.
 
 ### Fixed
 

@@ -2303,5 +2303,12 @@
   "gt_phone_registrations": "Where the number is registered",
   "gt_public_accounts": "Accounts with this username",
   "gt_published_links": "Links from the profile",
-  "gt_mentioned_entities": "Addresses and contacts in the description"
+  "gt_mentioned_entities": "Addresses and contacts in the description",
+  "ge_export_file": "Save for other programs",
+  "ge_export_file_tip": "GraphML or GEXF: opens in Gephi, yEd and Cytoscape.",
+  "ge_import_too_large": "The graph is too large.",
+  "ge_import_unsafe": "The file contains a document type declaration. Such files are not opened for safety reasons.",
+  "ge_import_broken": "The file is damaged or is not an XML document.",
+  "ge_import_unknown": "This is neither GraphML nor GEXF.",
+  "ge_import_empty": "The file contains no nodes."
 }
