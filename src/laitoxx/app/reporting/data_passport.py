@@ -73,7 +73,7 @@ def site_passport(data: dict) -> Report:
         section.add(KeyValues(rows=[("robots.txt", "present" if public["robots"] else "absent"),
                                     ("security.txt", "present" if public["security_txt"] else "absent"),
                                     ("Sitemap addresses", public["sitemap_urls"])], columns=2))
-        section.add(Bullets(title="Closed to search engines", items=public["disallowed"], mono=True))
+        section.add(Bullets(title="Closed to robots", items=public["disallowed"], mono=True))
     if data["errors"]:
         report.section("Incomplete checks").add(Table(columns=["Check", "Reason"], rows=[
             [_AREAS.get(name, name), message] for name, message in data["errors"].items()

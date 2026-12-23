@@ -69,9 +69,13 @@ def compare(previous: dict, current: dict) -> dict:
     changes = []
     if "response" in shared:
         old, new = previous["technologies"], current["technologies"]
+        known = {name.casefold() for name in old} & {name.casefold() for name in new}
         for name in sorted(old.keys() | new.keys()):
             # I ignore a version that is known in one run only because the version probe is optional.
             if name in old and name in new and (old[name] == new[name] or not old[name] or not new[name]):
+                continue
+            # I skip names that differ only in letter case because earlier runs could list one product twice.
+            if (name not in old or name not in new) and name.casefold() in known:
                 continue
             changes.append({"what": name, "before": _version(old, name), "after": _version(new, name)})
     for name in sorted(previous["facts"].keys() | current["facts"].keys()):
