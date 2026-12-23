@@ -14,6 +14,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   exposed files, CORS, open redirects, cookies and security headers, gives a
   grade from A to F with advice for every problem, and compares the result with
   the previous check of the same address.
+- IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
+  kept only when their BLAKE2b checksum is valid, shown in their own section
+  and added to the graph like Bitcoin and Ethereum wallets.
 
 ### Fixed
 

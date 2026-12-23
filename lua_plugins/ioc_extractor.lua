@@ -22,6 +22,7 @@ local SECTIONS = {
     { kind = "cve",      title = "CVE Identifiers" },
     { kind = "btc",      title = "Bitcoin Wallets" },
     { kind = "eth",      title = "Ethereum Wallets" },
+    { kind = "xno",      title = "Nano (XNO) Wallets" },
     { kind = "file",     title = "File Names" },
     { kind = "jwt",      title = "JWT Tokens" },
     { kind = "username", title = "Usernames" },
@@ -32,7 +33,8 @@ local HASH_NAMES = { [32] = "MD5", [40] = "SHA1", [64] = "SHA256", [128] = "SHA5
 local GRAPH_TYPES = {
     url = "URL", domain = "Domain", ip = "IP", email = "Email", phone = "Phone",
     hash = "ThreatIndicator", cve = "Vulnerability", btc = "ThreatIndicator",
-    eth = "ThreatIndicator", file = "Document", jwt = "Document", username = "Username",
+    eth = "ThreatIndicator", xno = "ThreatIndicator", file = "Document", jwt = "Document",
+    username = "Username",
 }
 
 

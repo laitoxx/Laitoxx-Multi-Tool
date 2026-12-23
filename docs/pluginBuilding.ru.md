@@ -146,7 +146,7 @@ end
 | Функция | Описание |
 |---------|----------|
 | `host:hash(text, algorithm)` | Хеширование текста. Алгоритмы: `"md5"`, `"sha1"`, `"sha256"`, `"sha512"` и др. |
-| `host:extract_iocs(text)` | Извлечение IOC (URL, домены, IP, email, телефоны, хэши, CVE, BTC/ETH, имена файлов) с поддержкой defang. Возвращает список `{kind, value}` |
+| `host:extract_iocs(text)` | Извлечение IOC (URL, домены, IP, email, телефоны, хэши, CVE, BTC/ETH/XNO, имена файлов) с поддержкой defang. Возвращает список `{kind, value}` |
 | `host:base64_encode(text)` | Base64 кодирование |
 | `host:base64_decode(text)` | Base64 декодирование. Возвращает `string` или `nil, ошибка` |
 | `host:url_encode(text)` | URL-кодирование (percent encoding) |

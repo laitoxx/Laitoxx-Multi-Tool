@@ -152,7 +152,7 @@ end
 | Function | Description |
 |----------|-------------|
 | `host:hash(text, algorithm)` | Hash text. Algorithms: `"md5"`, `"sha1"`, `"sha256"`, `"sha512"`, etc. |
-| `host:extract_iocs(text)` | Extract IOCs (URL, domain, IP, email, phone, hash, CVE, BTC/ETH, file names) with defang support. Returns a list of `{kind, value}` |
+| `host:extract_iocs(text)` | Extract IOCs (URL, domain, IP, email, phone, hash, CVE, BTC/ETH/XNO, file names) with defang support. Returns a list of `{kind, value}` |
 | `host:base64_encode(text)` | Base64 encode |
 | `host:base64_decode(text)` | Base64 decode. Returns `string` or `nil, error` |
 | `host:url_encode(text)` | URL-encode (percent encoding) |
