@@ -107,6 +107,8 @@ comparison baseline.
 - Site Passport: response, certificate, technologies, CMS, exposed files, CORS,
   redirects, and security headers in one check, with a grade and a comparison
   with the previous check.
+- Email Analyzer: path of a letter, SPF, DKIM and DMARC results, forged senders,
+  misleading links, and dangerous attachments from an `.eml` file or headers.
 - JWT analysis.
 - IPv4/IPv6 CIDR calculator and regular-expression tester.
 
