@@ -9,14 +9,32 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ### Added
 
+- IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
+  kept only when their BLAKE2b checksum is valid, shown in their own section
+  and added to the graph like Bitcoin and Ethereum wallets.
+
+## [3.1.0] - 2026-12-23
+
+This release fixes two security problems. Updating is recommended for everyone
+who uses 3.0.0.
+
+### Security
+
+- TLS certificates are verified on every connection. Previously, parallel
+  requests, including those of Lua plugins and requests through a proxy, could
+  accept an untrusted certificate.
+- Lua plugins connect only to the network addresses that passed the safety
+  check. Previously, a specially configured DNS server could direct a plugin
+  request to the user's computer or local network. When a
+  proxy is used, the proxy still chooses the final address.
+
+### Added
+
 - Site Passport: one address and one run instead of four separate tools. It
   shows the response, certificate, technologies, CMS version, public and
   exposed files, CORS, open redirects, cookies and security headers, gives a
   grade from A to F with advice for every problem, and compares the result with
   the previous check of the same address.
-- IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
-  kept only when their BLAKE2b checksum is valid, shown in their own section
-  and added to the graph like Bitcoin and Ethereum wallets.
 
 ### Fixed
 
@@ -26,9 +44,11 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   longer claims that nothing was found.
 - Check IP uses the AbuseIPDB, VirusTotal and Shodan keys saved for Advanced
   Web Scanner. Previously these checks never ran.
-- TLS certificates are verified on every connection. Previously, parallel
-  requests, including those of Lua plugins and requests through a proxy, could
-  accept an untrusted certificate.
+- The connection check no longer reports working HTTPS sites as unreachable, and
+  Check IP reads web server banners on ports 443 and 8443 again.
+- Steganography can read back images saved with the spread strategy.
+- CIDR Calculator no longer freezes on large networks such as /8.
+- Text Hasher no longer stops with an error on SHAKE algorithms.
 
 ### Removed
 
@@ -420,6 +440,7 @@ runtime data before upgrading.
 The public 2.x release notes remain available in the repository history. Git
 tags include `2.3.2`, `2.3.1`, and earlier releases.
 
-[Unreleased]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/2.3.2...v3.0.0
 [3.0.0-rc.1]: https://github.com/laitoxx/Laitoxx-Multi-Tool/compare/2.3.2...3.0.0-rc.1
