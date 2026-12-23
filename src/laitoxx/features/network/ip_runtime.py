@@ -1,16 +1,31 @@
 import ipaddress
+import os
 
 import requests
 
+from laitoxx.core.settings.app_settings import settings
 from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""
-VIRUSTOTAL_API_KEY = ""
-SHODAN_API_KEY = ""
 
 TIMEOUT = 12
+_KEY_VARIABLES = {
+    "abuseipdb": "ABUSEIPDB_API_KEY",
+    "virustotal": "VIRUSTOTAL_API_KEY",
+    "shodan": "SHODAN_API_KEY",
+}
+
+
+def _api_key(provider: str) -> str:
+    # I reuse the Advanced Web Scanner credentials so each key is entered only once.
+    providers = settings.advanced_web_scanner.get("providers", {})
+    options = providers.get(provider, {}) if isinstance(providers, dict) else {}
+    if not isinstance(options, dict):
+        options = {}
+    if not options.get("enabled", True) or options.get("auth_mode") == "anonymous":
+        return ""
+    return os.getenv(_KEY_VARIABLES[provider], "").strip() or str(options.get("key", "") or "").strip()
 
 
 def _section(title: str):

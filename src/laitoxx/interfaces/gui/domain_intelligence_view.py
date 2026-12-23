@@ -35,13 +35,7 @@ class DomainOverview(QWidget):
         layout.setSpacing(10)
         grid = QGridLayout()
         grid.setSpacing(10)
-        self.cards = {
-            "score": MetricCard(_t("di_card_score", "Security score"), "shield"),
-            "http": MetricCard(_t("di_card_http", "HTTP"), "globe"),
-            "tls": MetricCard(_t("di_card_tls", "Certificate"), "check"),
-            "age": MetricCard(_t("di_card_age", "Domain age"), "clock"),
-            "dns": MetricCard(_t("di_card_dns", "DNS records"), "database"),
-        }
+        self.cards = {name: MetricCard(*card) for name, card in self._card_titles().items()}
         for index, card in enumerate(self.cards.values()):
             card.caption = QLabel("-")
             card.caption.setObjectName("Muted")
@@ -56,6 +50,20 @@ class DomainOverview(QWidget):
         self.browser.setObjectName("DomainReport")
         layout.addWidget(self.browser, 1)
         self.show_placeholder()
+
+    def _card_titles(self) -> dict[str, tuple[str, str]]:
+        return {
+            "score": (_t("di_card_score", "Security score"), "shield"),
+            "http": (_t("di_card_http", "HTTP"), "globe"),
+            "tls": (_t("di_card_tls", "Certificate"), "check"),
+            "age": (_t("di_card_age", "Domain age"), "clock"),
+            "dns": (_t("di_card_dns", "DNS records"), "database"),
+        }
+
+    def _hint(self) -> str:
+        return _t(
+            "di_overview_hint", "Enter a domain and press Search to build a DNS, registration, HTTP and TLS profile."
+        )
 
     def set_theme(self, theme: dict) -> None:
         self._theme = resolved_theme(theme)
@@ -75,9 +83,7 @@ class DomainOverview(QWidget):
         self._report = None
         for key in self.cards:
             self._set_card(key, "-", "")
-        text = message or _t(
-            "di_overview_hint", "Enter a domain and press Search to build a DNS, registration, HTTP and TLS profile."
-        )
+        text = message or self._hint()
         self.browser.setHtml(self._document(f"<p style='color:{self._c('text_secondary')}'>{_esc(text)}</p>"))
 
     def show_loading(self, domain: str) -> None:

@@ -88,26 +88,12 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         desc="tool_desc_masscan",
         threaded=False,
     ),
-    "HTTP Inspector": ToolSpec(
-        handler="laitoxx.features.web_audit.http_inspector:http_inspector",
-        input_type="text",
-        prompt="Enter URL to inspect:",
-        desc="tool_desc_http",
-        threaded=True,
-    ),
-    "Tech Detector": ToolSpec(
-        handler="laitoxx.features.web_audit.tech_detector:tech_detector",
-        input_type="text",
-        prompt="Enter URL to fingerprint:",
-        desc="tool_desc_tech",
-        threaded=True,
-    ),
-    "CMS Audit": ToolSpec(
-        handler="laitoxx.features.web_audit.cms_audit:cms_audit",
-        input_type="text",
-        prompt="Enter target URL for CMS audit:",
-        desc="tool_desc_cms",
-        threaded=True,
+    "Site Passport": ToolSpec(
+        handler="laitoxx.features.web_audit.site_passport:site_passport_tool",
+        input_type="site_passport",
+        prompt=None,
+        desc="tool_desc_passport",
+        threaded=False,
     ),
     "Text Hasher": ToolSpec(
         handler="laitoxx.features.crypto.hash_tools.text_hasher:text_hasher_tool",
@@ -135,13 +121,6 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         input_type="jwt",
         prompt=None,
         desc="tool_desc_jwt",
-        threaded=True,
-    ),
-    "Web Security Tools": ToolSpec(
-        handler="laitoxx.features.web_audit.web_security_tools:web_security_tools",
-        input_type="web_security",
-        prompt=None,
-        desc="tool_desc_websec",
         threaded=True,
     ),
     "Text Cipher": ToolSpec(
@@ -243,11 +222,8 @@ CATEGORIES: dict[str, list[str]] = {
     ],
     "web_security": [
         "Masscan Scanner",
-        "HTTP Inspector",
-        "Tech Detector",
-        "CMS Audit",
+        "Site Passport",
         "JWT Analyzer",
-        "Web Security Tools",
         "Advanced Web Scanner",
     ],
     "utils": [

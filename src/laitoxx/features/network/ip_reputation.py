@@ -1,48 +1,12 @@
-import ipaddress
-
 import requests
 
 from laitoxx.core.settings.network_manager import get_session
 from laitoxx.features.utilities.shared_utils import Color
 
 _SESSION = get_session()
-ABUSEIPDB_API_KEY = ""
-VIRUSTOTAL_API_KEY = ""
-SHODAN_API_KEY = ""
 
 TIMEOUT = 12
-from .ip_runtime import _end, _err, _row, _safe_get, _section, _warn
-
-NETAPI_CHECK_URL = "https://netapi.com/api-json/?method=compromised-check"
-
-
-def _netapi_check(ip: str):
-    # I query the keyless NetAPI compromised-IP feed (honeypot attackers of the last 48 hours) and print one result.
-    if ipaddress.ip_address(ip).version != 4:
-        _row("NetAPI feed", "IPv4 only, not checked", color=Color.DARK_GRAY)
-        return
-
-    r_na, err_na = _safe_get(f"{NETAPI_CHECK_URL}&value={ip}")
-    if r_na is None:
-        _row("NetAPI feed", f"unavailable ({err_na})", color=Color.DARK_GRAY)
-        return
-    try:
-        na = r_na.json()
-    except ValueError:
-        _row("NetAPI feed", "unexpected answer", color=Color.DARK_GRAY)
-        return
-    if not isinstance(na, dict) or "listed_now" not in na:
-        _row("NetAPI feed", "unexpected answer", color=Color.DARK_GRAY)
-        return
-
-    if na.get("listed_now"):
-        _row("NetAPI feed", f"listed now, last seen {na.get('last_seen') or '?'}", color=Color.RED)
-        _row("NetAPI reason", na.get("block_reason"))
-    elif na.get("listed_ever"):
-        _row("NetAPI feed", f"not in the live list, last seen {na.get('last_seen') or '?'}", color=Color.YELLOW)
-        _row("NetAPI reason", na.get("block_reason"))
-    else:
-        _row("NetAPI feed", "not listed", color=Color.LIGHT_GREEN)
+from .ip_runtime import _api_key, _end, _err, _row, _safe_get, _section, _warn
 
 
 def _layer_reputation(ip: str):
@@ -71,14 +35,15 @@ def _layer_reputation(ip: str):
         except ValueError:
             pass
 
-    _netapi_check(ip)
-
-    if ABUSEIPDB_API_KEY:
+    abuseipdb_key = _api_key("abuseipdb")
+    if abuseipdb_key:
         r_ab, err_ab = _safe_get(
             "https://api.abuseipdb.com/api/v2/check",
-            headers={"Key": ABUSEIPDB_API_KEY, "Accept": "application/json"},
+            headers={"Key": abuseipdb_key, "Accept": "application/json"},
             params={"ipAddress": ip, "maxAgeInDays": 90, "verbose": ""},
         )
+        if err_ab:
+            _err(f"AbuseIPDB failed: {err_ab}")
         if r_ab:
             try:
                 ab = r_ab.json().get("data", {})
@@ -107,11 +72,14 @@ def _layer_reputation(ip: str):
             except ValueError:
                 pass
 
-    if VIRUSTOTAL_API_KEY:
+    virustotal_key = _api_key("virustotal")
+    if virustotal_key:
         r_vt, err_vt = _safe_get(
             f"https://www.virustotal.com/api/v3/ip_addresses/{ip}",
-            headers={"x-apikey": VIRUSTOTAL_API_KEY},
+            headers={"x-apikey": virustotal_key},
         )
+        if err_vt:
+            _err(f"VirusTotal failed: {err_vt}")
         if r_vt:
             try:
                 vt = r_vt.json().get("data", {}).get("attributes", {})

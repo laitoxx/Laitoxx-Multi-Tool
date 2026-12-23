@@ -128,7 +128,7 @@ def ip_request_reuse():
         stack.enter_context(patch.object(ip_info.socket, "gethostbyname", return_value="8.8.8.8"))
         request = stack.enter_context(patch.object(ip_info, "_safe_get", return_value=(Response(), None)))
         unwanted = stack.enter_context(patch.object(ip_exposure, "_safe_get", side_effect=AssertionError("duplicate request")))
-        stack.enter_context(patch.object(ip_exposure, "SHODAN_API_KEY", ""))
+        stack.enter_context(patch.object(ip_exposure, "_api_key", return_value=""))
         stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         ip_info.get_ip({"ip": "8.8.8.8"})
         assert request.call_count == 1 and unwanted.call_count == 0

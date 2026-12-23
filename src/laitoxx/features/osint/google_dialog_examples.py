@@ -32,7 +32,6 @@ class GoogleDialogExamplesMixin:
             "numrange:1-100 filetype:xls",
             'source:bbc "Ukraine"',
             "define:entropy",
-            "phonebook:John Doe New York",
             "weather:New York",
             "stocks:AAPL",
             'movie:"The Matrix"',
@@ -42,10 +41,7 @@ class GoogleDialogExamplesMixin:
             '("login" OR "admin") NEAR/5 "password" site:example.com',
             "(site:example.com OR site:example.org) filetype:pdf confidential",
             'ext:sql -site:github.com intext:"DROP TABLE"',
-            "cache:bbc.com",
             "related:openai.com",
-            "info:example.com",
-            "link:example.com",
         ]
 
         examples_text.setText("\n".join(f"• {example}" for example in examples))

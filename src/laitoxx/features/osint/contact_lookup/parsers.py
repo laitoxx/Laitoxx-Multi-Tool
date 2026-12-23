@@ -12,8 +12,8 @@ def parse_page(source, query, url, page):
     result, blocked = page_guard(source, query, url, page, document)
     if blocked:
         return result
-    if source.parser in {"landing", "spa", "hudson"}:
-        result.reason = "lookup_not_public" if source.parser == "landing" else "javascript_required"
+    if source.parser in {"spa", "hudson"}:
+        result.reason = "javascript_required"
         return result
     if page.status == 200 and (source.parser in {"duolingo", "github", "apnic", "wayback"} or source.id.startswith("kontrchk")):
         result = parse_json(source, result, page, document)

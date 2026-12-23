@@ -4,6 +4,38 @@ import os
 from laitoxx.core.settings.paths import PROJECT_ROOT
 from laitoxx.features.utilities.shared_utils import Color
 
+# I keep the bundled username provider catalog out of the user's own data sets.
+_BUNDLED_FILES = frozenset({"sites_db.json"})
+_DELIMITERS = (",", ";", "\t", "|")
+_MAX_ROWS = 100
+
+
+def _search_text_file(filepath: str, query: str) -> list[list[tuple[str, str]]]:
+    needle = query.casefold()
+    rows: list[list[tuple[str, str]]] = []
+    with open(filepath, encoding="utf-8-sig", errors="ignore") as f:
+        first_line = f.readline().strip()
+        delimiter = next((d for d in _DELIMITERS if d in first_line), None)
+        header = [name.strip() for name in first_line.split(delimiter)] if delimiter else []
+
+        def fields(line: str, names: list[str]) -> list[tuple[str, str]]:
+            parts = line.split(delimiter) if delimiter else [line]
+            return [(names[i] if i < len(names) else f"Field {i + 1}", part.strip()) for i, part in enumerate(parts)]
+
+        # I search the first line as well because a file without a header starts with a record.
+        if needle in first_line.casefold():
+            rows.append(fields(first_line, []))
+        for line in f:
+            if len(rows) >= _MAX_ROWS:
+                break
+            if needle in line.casefold():
+                rows.append(fields(line.strip(), header))
+    return rows
+
+
+def _contains(value, needle: str) -> bool:
+    return value is not None and needle in str(value).casefold()
+
 
 def search_database():
 
@@ -14,7 +46,7 @@ def search_database():
         )
         return
 
-    files_in_db = [f for f in os.listdir(db_dir) if os.path.isfile(os.path.join(db_dir, f))]
+    files_in_db = [f for f in os.listdir(db_dir) if f not in _BUNDLED_FILES and os.path.isfile(os.path.join(db_dir, f))]
 
     if not files_in_db:
         print(
@@ -102,6 +134,8 @@ def search_database():
 
             try:
                 conn = sqlite3.connect(filepath)
+                # I compare in Python because SQLite LIKE ignores case only for ASCII letters.
+                conn.create_function("text_contains", 2, _contains, deterministic=True)
                 cursor = conn.cursor()
 
                 cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
@@ -113,14 +147,13 @@ def search_database():
                     if not columns:
                         continue
 
-                    safe_search = data_to_search.replace("'", "''")
-                    where_clauses = [f"CAST(\"{c}\" AS TEXT) LIKE '%{safe_search}%'" for c in columns]
+                    where_clauses = [f'text_contains(CAST("{c}" AS TEXT), ?1)' for c in columns]
                     where_stmt = " OR ".join(where_clauses)
 
                     query = f'SELECT * FROM "{table}" WHERE {where_stmt} LIMIT 100'
 
                     try:
-                        cursor.execute(query)
+                        cursor.execute(query, (data_to_search.casefold(),))
                         results = cursor.fetchall()
 
                         if results:
@@ -190,33 +223,16 @@ def search_database():
 
 
         try:
-            with open(filepath, encoding="UTF-8", errors="ignore") as f:
-                header_line = f.readline().strip()
-                delimiters = [",", ";", "\t", "|"]
-                delimiter = next((d for d in delimiters if d in header_line), None)
-                header = header_line.split(delimiter) if delimiter else [header_line]
+            for row in _search_text_file(filepath, data_to_search):
+                if not found_results:
+                    print(f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n")
+                    found_results = True
 
-                for line in f:
-                    if data_to_search in line:
-                        if not found_results:
-                            print(
-                                f"{Color.DARK_GRAY}[{Color.DARK_RED}*{Color.DARK_GRAY}]{Color.LIGHT_GREEN} Search Results:\n"
-                            )
-                            found_results = True
-
-                        formatted_result = (
-                            f"{Color.DARK_RED}┌─[ {Color.LIGHT_RED}{filename} {Color.DARK_RED}]─" + "─" * 30 + "\n"
-                        )
-
-                        line_parts = line.strip().split(delimiter) if delimiter else [line.strip()]
-
-                        for i, part in enumerate(line_parts):
-                            header_name = header[i] if i < len(header) else f"Field {i + 1}"
-                            formatted_result += f"{Color.DARK_RED}│ {Color.LIGHT_RED}{header_name.strip()}: {Color.WHITE}{part.strip()}\n"
-
-                        formatted_result += f"{Color.DARK_RED}└" + "─" * (40 + len(filename)) + "\n"
-                        print(formatted_result)
-                        break
+                formatted_result = f"{Color.DARK_RED}┌─[ {Color.LIGHT_RED}{filename} {Color.DARK_RED}]─" + "─" * 30 + "\n"
+                for name, value in row:
+                    formatted_result += f"{Color.DARK_RED}│ {Color.LIGHT_RED}{name}: {Color.WHITE}{value}\n"
+                formatted_result += f"{Color.DARK_RED}└" + "─" * (40 + len(filename)) + "\n"
+                print(formatted_result)
 
         except FileNotFoundError:
             print(

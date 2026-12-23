@@ -13,7 +13,6 @@ from laitoxx.interfaces.gui.dialogs import (
     PasswordGeneratorDialog,
     RegexTesterDialog,
     TextCipherDialog,
-    WebSecurityDialog,
 )
 
 
@@ -79,7 +78,6 @@ class ToolInputController:
         dialog_types = {
             "hash": HashToolsDialog,
             "jwt": JwtAnalyzerDialog,
-            "web_security": WebSecurityDialog,
             "text_cipher": TextCipherDialog,
             "password_gen": PasswordGeneratorDialog,
             "regex": RegexTesterDialog,
@@ -128,6 +126,14 @@ class ToolInputController:
 
             return self._show_modeless(
                 lambda: LeakPersonWindow(self.host, theme_data=self.host.theme_data), "_leak_person_window", "Person Search"
+            )
+        if input_type == "site_passport":
+            from laitoxx.interfaces.gui.site_passport_window import SitePassportWindow
+
+            return self._show_modeless(
+                lambda: SitePassportWindow(self.host, theme_data=self.host.theme_data),
+                "_site_passport_window",
+                "Site Passport",
             )
         if input_type == "masscan":
             from laitoxx.interfaces.gui.masscan_window import MasscanWindow

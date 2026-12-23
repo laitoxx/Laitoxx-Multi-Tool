@@ -1,11 +1,11 @@
-# Laitoxx Multi-Tool 3.0.0
+# Laitoxx Multi-Tool 3.1.0
 
 [English](../README.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [Türkçe](README.tr.md)
 
 <img src="images/workspace-refresh.png" alt="Laitoxx Multi-Tool arayüzü" width="100%"/>
 
 > **Windows taşınabilir sürümü:** `Laitoxx-Portable-Windows-x64.zip` dosyasını
-> [3.0.0 sürümünden](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.0.0)
+> [3.1.0 sürümünden](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.1.0)
 > indirin, arşivin tamamını yazılabilir bir klasöre çıkarın ve `Laitoxx.exe` dosyasını
 > çalıştırın. Python kurmanız gerekmez. 2.x sürümünden yükseltmeden önce önemli raporları ve ayarları yedekleyin.
 
@@ -18,6 +18,14 @@ Laitoxx'u yalnızca sahibi olduğunuz veya incelemek için açık izniniz buluna
 sistemler ve veriler üzerinde kullanın. Proje eğitim, araştırma, olay müdahalesi
 ve yasal güvenlik değerlendirmeleri için tasarlanmıştır. Geliştiriciler kötüye
 kullanımdan sorumlu değildir.
+
+## 3.1 sürümündeki yenilikler
+
+- **Güvenlik düzeltmeleri:** TLS sertifikaları her bağlantıda doğrulanır ve Lua
+  eklentileri DNS üzerinden yerel ağ adreslerine yönlendirilemez.
+- **Site Pasaportu:** tek denetim dört web sitesi aracının yerini alır, siteye
+  A ile F arasında not verir ve önceki denetimden bu yana değişenleri gösterir.
+- **Daha doğru sonuçlar:** veritabanı araması, IP denetimi ve steganografi düzeltildi.
 
 ## 3.0 sürümündeki yenilikler
 
@@ -48,7 +56,7 @@ kullanımdan sorumlu değildir.
   merkezi ağ politikası, işletim sistemine özel çalışma verileri, daha güvenli
   Lua eklentileri, modüler GUI denetleyicileri ve ortak grafik/rapor bileşenleri.
 
-3.0.0 değişikliklerinin tamamı ve karşılaştırma temeli için
+Değişikliklerin tamamı ve karşılaştırma temeli için
 [CHANGELOG.md](../CHANGELOG.md) dosyasına bakın.
 
 ## Yetenekler
@@ -78,8 +86,10 @@ kullanımdan sorumlu değildir.
 - Naabu, httpx, Nuclei ve mevcut bir WPScan kurulumu ile isteğe bağlı yerel
   doğrulama.
 - Yerel banner ve servis parmak izi analiziyle Masscan port keşfi.
-- HTTP Inspector, teknoloji parmak izi, pasif CMS denetimi ve JWT analizi.
-- TLS, CORS, yönlendirme ve güvenlik başlığı kontrolleri.
+- Site Pasaportu: yanıt, sertifika, teknolojiler, CMS, açık dosyalar, CORS,
+  yönlendirmeler ve güvenlik başlıkları tek denetimde; not ve önceki denetimle
+  karşılaştırma.
+- JWT analizi.
 - IPv4/IPv6 CIDR hesaplayıcı ve düzenli ifade test aracı.
 
 ### Yerel yardımcı araçlar

@@ -1,11 +1,11 @@
-# Laitoxx Multi-Tool 3.0.0
+# Laitoxx Multi-Tool 3.1.0
 
 [English](README.md) | [Русский](docs/README.ru.md) | [Українська](docs/README.uk.md) | [Türkçe](docs/README.tr.md)
 
 <img src="./docs/images/workspace-refresh.png" alt="Laitoxx Multi-Tool interface" width="100%"/>
 
 > **Windows portable build:** download `Laitoxx-Portable-Windows-x64.zip` from the
-> [3.0.0 release](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.0.0),
+> [3.1.0 release](https://github.com/laitoxx/Laitoxx-Multi-Tool/releases/tag/v3.1.0),
 > extract the whole archive to a writable folder and run `Laitoxx.exe`. No Python
 > installation is needed. Back up important reports and settings before upgrading from 2.x.
 
@@ -18,6 +18,14 @@ Use Laitoxx only on systems and data that you own or are explicitly authorized
 to investigate. The project is intended for education, research, incident
 response, and legitimate security assessment. The developers are not
 responsible for misuse.
+
+## What is new in 3.1
+
+- **Security fixes:** TLS certificates are verified on every connection, and Lua
+  plugins can no longer be directed to local network addresses through DNS.
+- **Site Passport:** one check replaces four website tools, grades the site from
+  A to F and shows what changed since the previous check.
+- **Corrected results:** database search, Check IP and steganography fixes.
 
 ## What is new in 3.0
 
@@ -64,7 +72,7 @@ responsible for misuse.
   loading, centralized network policy, OS-specific runtime storage, safer Lua
   plugins, modular GUI controllers, and reusable graph/report primitives.
 
-See [CHANGELOG.md](CHANGELOG.md) for the complete 3.0.0 change list and the
+See [CHANGELOG.md](CHANGELOG.md) for the complete change list and the
 comparison baseline.
 
 ## Capabilities
@@ -96,9 +104,10 @@ comparison baseline.
 - Optional local validation with Naabu, httpx, Nuclei, and an existing WPScan
   installation.
 - Masscan port discovery with local banner and service fingerprint analysis.
-- HTTP inspector, technology fingerprinting, passive CMS audit, and JWT
-  analysis.
-- TLS, CORS, redirect, and security-header checks.
+- Site Passport: response, certificate, technologies, CMS, exposed files, CORS,
+  redirects, and security headers in one check, with a grade and a comparison
+  with the previous check.
+- JWT analysis.
 - IPv4/IPv6 CIDR calculator and regular-expression tester.
 
 ### Local utilities

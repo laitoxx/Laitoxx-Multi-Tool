@@ -72,100 +72,84 @@ OPERATORS = {
         "desc": "All specified words must be in text. Syntax: allintext:word1 word2",
     },
     "19": {
-        "name": "cache",
-        "desc": "View Google's cached version of a page. Syntax: cache:example.com",
-    },
-    "20": {
         "name": "related",
         "desc": "Find pages related to a URL. Syntax: related:example.com",
     },
-    "21": {
-        "name": "info",
-        "desc": "Get information about a URL. Syntax: info:example.com",
-    },
-    "22": {
-        "name": "link",
-        "desc": "Find pages that link to a specific URL. Syntax: link:example.com",
-    },
-    "23": {
+    "20": {
         "name": "after",
         "desc": "Search for content after specific date. Syntax: after:YYYY or after:YYYY-MM-DD",
     },
-    "24": {
+    "21": {
         "name": "before",
         "desc": "Search for content before specific date. Syntax: before:YYYY or before:YYYY-MM-DD",
     },
-    "25": {
+    "22": {
         "name": "daterange",
         "desc": "Search within date range. Syntax: daterange:start..end",
     },
-    "26": {
+    "23": {
         "name": "numrange",
         "desc": "Search within a range of numbers. Syntax: numrange:1-100",
     },
-    "27": {
+    "24": {
         "name": "wildcard_*",
         "desc": "Replace any number of words. Syntax: 'best * ever'",
     },
-    "28": {
+    "25": {
         "name": "wildcard__",
         "desc": "Replace exactly one word. Syntax: 'best _ in the world'",
     },
-    "29": {
+    "26": {
         "name": "define",
         "desc": "Get definitions of words. Syntax: define:word",
     },
-    "30": {
+    "27": {
         "name": "source",
         "desc": "Search news from specific source. Syntax: source:newsoutlet",
     },
-    "31": {
-        "name": "phonebook",
-        "desc": "Search Google phonebook. Syntax: phonebook:John Doe location",
-    },
-    "32": {"name": "maps", "desc": "Search Google Maps. Syntax: maps:query"},
-    "33": {
+    "28": {"name": "maps", "desc": "Search Google Maps. Syntax: maps:query"},
+    "29": {
         "name": "book",
         "desc": "Search Google Books. Syntax: book:title or author",
     },
-    "34": {
+    "30": {
         "name": "finance",
         "desc": "Search Google Finance. Syntax: finance:stock_symbol",
     },
-    "35": {
+    "31": {
         "name": "movie",
         "desc": "Search for movie information. Syntax: movie:title",
     },
-    "36": {
+    "32": {
         "name": "weather",
         "desc": "Search weather information. Syntax: weather:location",
     },
-    "37": {
+    "33": {
         "name": "stocks",
         "desc": "Search stock information. Syntax: stocks:symbol",
     },
-    "38": {
+    "34": {
         "name": "location",
         "desc": "Search for location information. Syntax: location:query",
     },
-    "39": {
+    "35": {
         "name": "feed",
         "desc": "Search for RSS/Atom feeds. Syntax: feed:site.com",
     },
-    "40": {"name": "group", "desc": "Search Google Groups. Syntax: group:query"},
-    "41": {
+    "36": {"name": "group", "desc": "Search Google Groups. Syntax: group:query"},
+    "37": {
         "name": "index_of",
         "desc": "Find open directories. Syntax: intitle:'index of' 'parent directory'",
     },
-    "42": {
+    "38": {
         "name": "phpinfo",
         "desc": "Find phpinfo.php pages. Syntax: inurl:'/phpinfo.php'",
     },
-    "43": {
+    "39": {
         "name": "exposed_files",
         "desc": "Find exposed database/config files. Syntax: ext:(sql|db|bak|conf) intext:password",
     },
-    "44": {
+    "40": {
         "name": "custom",
         "desc": "Enter custom operator or advanced dork manually",
     },
