@@ -61,9 +61,10 @@ def username(report: dict) -> dict:
             unchecked[row["status"]].append(row["site"])
     found = [filled({key: value for key, value in row.items() if key != "profile_url" or value != row["url"]})
              for row in rows if row["status"] in {"confirmed", "probable"}]
+    missing = [row["site"] for row in rows if row["status"] == "not_found"]
     return {
         "username": report["username"], "requested": len(rows), "found": found,
-        "not_found": sum(row["status"] == "not_found" for row in rows),
+        "not_found": missing if len(missing) <= 50 else len(missing),
         "no_answer": dict(unchecked), "note": report["confidence_scope"],
     }
 
@@ -84,5 +85,5 @@ def cipher_help() -> str:
     specs = import_module("laitoxx.features.utilities.text_cipher_engine").SPECS
     decodable = ", ".join(spec.identifier for spec in specs if spec.reversible)
     keyed = ", ".join(spec.identifier for spec in specs if "key" in spec.parameters)
-    return (f"Method. These support both encode and decode: {decodable}. The others only convert with encode; rot13, rot18, rot47 and "
-            f"atbash decode by encoding again. A key is used by: {keyed}")
+    return (f"Method. These support both encode and decode: {decodable}. rot13, rot18, rot47 and atbash "
+            f"work the same in both directions. The others only convert with encode. A key is used by: {keyed}")

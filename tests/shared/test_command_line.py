@@ -185,7 +185,7 @@ def test_answers_explain_themselves():
     rows = [{"site": name, "status": status, "url": "https://a.test/", "profile_url": "https://a.test/"}
             for name, status in (("A", "confirmed"), ("B", "not_found"), ("C", "rate_limited"))]
     brief = catalog["username"].brief({"username": "ann", "results": rows, "confidence_scope": "x"})
-    assert brief["not_found"] == 1 and brief["no_answer"] == {"rate_limited": ["C"]} and "profile_url" not in brief["found"][0]
+    assert brief["not_found"] == ["B"] and brief["no_answer"] == {"rate_limited": ["C"]} and "profile_url" not in brief["found"][0]
     parameters = {item.name: item for item in catalog["related"].parameters}
     assert "reverse_dns (IP)" in parameters["step"].description and "published_links" not in parameters["step"].choices
     assert "Website" in parameters["type"].choices and "Person" not in parameters["type"].choices
