@@ -4,6 +4,7 @@ import re
 from datetime import datetime
 
 from .authentication import aligned, results_of
+from .brands import claimed, imitated
 from .parser import domain_of
 
 SEVERITIES = ("high", "medium", "low", "info")
@@ -25,6 +26,9 @@ MESSAGES = {
     "return_other": ("Delivery errors go to another domain: {subject}", "This is normal for mailing services."),
     "many_senders": ("The letter has several sender lines", "Mail programs may show different senders for it."),
     "sender_punycode": ("The sender domain uses special letters: {subject}", "Such letters may imitate a well-known name."),
+    "name_brand": ("The sender calls itself {brand}, but writes from {subject}", "Check on the official website whether it uses this domain."),
+    "sender_lookalike": ("The sender domain imitates {brand}: {subject}", "Letters in the name are replaced or doubled. Do not trust this letter."),
+    "sender_brand": ("The sender domain only mentions {brand}: {subject}", "Anyone can register such a name. Check the official website."),
     "time_backwards": ("Server times go backwards by {minutes} min", "One of the lines may be forged, or a server clock is wrong."),
     "date_shifted": ("The letter date differs from delivery by {hours} h", "The date is set by the sender and can be anything."),
     "no_route": ("There are no server lines", "The path cannot be restored from this copy."),
@@ -35,6 +39,8 @@ MESSAGES = {
     "link_punycode": ("The link domain uses special letters: {subject}", "Such letters may imitate a well-known name."),
     "link_shortener": ("A short link hides the real address: {subject}", "Find out where it leads before opening it."),
     "link_userinfo": ("A link hides its site behind an @ sign: {subject}", "The text before @ is not the site."),
+    "link_lookalike": ("The link domain imitates {brand}: {subject}", "Letters in the name are replaced or doubled. Do not open the link."),
+    "link_brand": ("The link domain only mentions {brand}: {subject}", "Anyone can register such a name. Open the official website yourself."),
     "form": ("The letter contains an input form", "Do not type passwords or card details in a letter."),
     "tracking": ("Hidden pictures report that the letter was opened: {count}", "Turn off remote pictures in the mail program."),
     "file_program": ("The attachment can run code: {subject}", "Do not open it."),
@@ -46,7 +52,8 @@ MESSAGES = {
     "file_macros": ("The document contains macros: {subject}", "Do not allow macros to run."),
     "file_page": ("The attachment is a web page: {subject}", "Such pages often imitate sign-in forms."),
 }
-_LINK_LEVELS = {"script": "high", "userinfo": "high", "mismatch": "medium", "ip_host": "medium", "punycode": "medium", "shortener": "low"}
+_LINK_LEVELS = {"script": "high", "userinfo": "high", "mismatch": "medium", "ip_host": "medium", "punycode": "medium", "shortener": "low",
+                "lookalike": "high", "brand": "medium"}
 _FILE_LEVELS = {
     "program": "high", "double_extension": "high", "hidden_direction": "high", "disguised": "high", "program_inside": "high",
     "encrypted": "medium", "macros": "medium", "page": "medium",
@@ -72,6 +79,11 @@ def _sender(report: dict) -> list[dict]:
         items.append(finding("name_address", "low" if aligned(domain_of(shown), domain) else "high", shown))
     if any(label.startswith("xn--") for label in domain.split(".")) or not domain.isascii():
         items.append(finding("sender_punycode", "medium", domain))
+    brand, way = imitated(domain)
+    if brand:
+        items.append(finding(f"sender_{way}", _LINK_LEVELS[way], domain, brand=brand))
+    elif brand := claimed(sender["name"], domain):
+        items.append(finding("name_brand", "medium", domain, brand=brand))
     other = next((item["address"] for item in report["reply_to"] if not aligned(domain_of(item["address"]), domain)), "")
     if other and domain:
         items.append(finding("reply_other", "medium", other))
@@ -132,7 +144,8 @@ def _route(report: dict) -> list[dict]:
 def evaluate(report: dict) -> list[dict]:
     items = _sender(report) + _authentication(report) + _route(report)
     for link in report["links"]:
-        items += [finding(f"link_{flag}", _LINK_LEVELS[flag], link["host"]) for flag in link["flags"]]
+        values = {"brand": link["brand"]} if link["brand"] else {}
+        items += [finding(f"link_{flag}", _LINK_LEVELS[flag], link["host"], **values) for flag in link["flags"]]
     if report["forms"]:
         items.append(finding("form", "high"))
     if report["tracking"]:

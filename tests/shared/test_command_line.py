@@ -174,3 +174,28 @@ def test_graph_check(monkeypatch, tmp_path):
     code, text = run_cli(monkeypatch, "graph-check", path, "--json")
     assert code == 0 and [(item["rule"], item["nodes"]) for item in json.loads(text)] == [("remote_access_port", ["192.0.2.1:3389"])]
     assert run_cli(monkeypatch, "graph-check", str(tmp_path / "none.json"))[0] == 1
+
+
+def test_answers_explain_themselves():
+    catalog = commands()
+    message = catalog["email-message"]
+    source = "From: a@example.com\nReply-To: b@other.test\nTo: c@example.com\nSubject: Hi\nDate: Mon, 1 Jan 2024 10:00:00 +0000\n\nHi"
+    brief = message.brief(message.run(message.arguments({"text": source}), lambda: False))
+    assert "Replies go to another domain: b@other.test" in [item["title"] for item in brief["findings"]] and "headers" not in brief
+    rows = [{"site": name, "status": status, "url": "https://a.test/", "profile_url": "https://a.test/"}
+            for name, status in (("A", "confirmed"), ("B", "not_found"), ("C", "rate_limited"))]
+    brief = catalog["username"].brief({"username": "ann", "results": rows, "confidence_scope": "x"})
+    assert brief["not_found"] == ["B"] and brief["no_answer"] == {"rate_limited": ["C"]} and "profile_url" not in brief["found"][0]
+    parameters = {item.name: item for item in catalog["related"].parameters}
+    assert "reverse_dns (IP)" in parameters["step"].description and "published_links" not in parameters["step"].choices
+    assert "Website" in parameters["type"].choices and "Person" not in parameters["type"].choices
+
+
+def test_site_command_stores_nothing(monkeypatch):
+    from laitoxx.features.web_audit.site_passport import service
+
+    given = {}
+    monkeypatch.setattr(service, "collect_site_passport", lambda _url, **options: given.update(options) or {})
+    command = commands()["site"]
+    command.run(command.arguments({"url": "example.com"}), lambda: False)
+    assert given == {"deep": False, "remember": False}

@@ -23,7 +23,8 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   the letter, SPF, DKIM and DMARC results, a forged sender, misleading links and
   dangerous attachments. The analysis is local. Optional DNS requests verify the
   DKIM signature with the key of the sender. Found traces can be sent to the
-  relationship graph or to IOC Extractor.
+  relationship graph or to IOC Extractor. It also recognizes names and domains
+  that imitate well-known brands, for example `paypa1`.
 - Search Nick reads more than twenty public APIs, among them Lichess, Codeforces, Docker
   Hub, Bluesky, Mastodon, Habr and Wikipedia. The Profile data button shows names,
   registration dates, places, counters and links published in found profiles.
