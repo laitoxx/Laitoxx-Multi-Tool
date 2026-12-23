@@ -128,6 +128,11 @@ class UsernameOsintMixin4:
         self._correlation_worker.failed.connect(self._on_correlation_failed)
         self._correlation_worker.start()
 
+    def _show_profile_data(self):
+        from laitoxx.interfaces.gui.username_profile_data import ProfileDataDialog
+
+        ProfileDataDialog([result for result in self._results if result.is_found], self.theme_data, self).exec()
+
     def _on_correlation_failed(self, message):
         self._btn_correlate.setText(_t("osint_accounts_compare", "Compare Accounts"))
         self._btn_correlate.setEnabled(True)
@@ -229,6 +234,7 @@ class UsernameOsintMixin4:
                     "account_id": result.account_id,
                     "display_name": result.display_name,
                     "profile_links": "; ".join(result.profile_links),
+                    "profile_facts": "; ".join(f"{name}: {value}" for name, value in result.profile_facts.items()),
                     "profile_evidence": "; ".join(result.profile_evidence),
                 }
                 for result in self._results
@@ -263,7 +269,7 @@ class UsernameOsintMixin4:
                         "response_ms",
                         "evidence",
                         "error",
-                        "observed_username", "account_id", "display_name", "profile_links", "profile_evidence",
+                        "observed_username", "account_id", "display_name", "profile_links", "profile_facts", "profile_evidence",
                     ],
                     rows,
                 )
@@ -281,6 +287,7 @@ class UsernameOsintMixin4:
             QMessageBox.warning(self, "Error", str(e))
 
     def _send_to_graph(self):
+        from laitoxx.shared import identifiers as ident
         from laitoxx.shared.graph.model import Edge, Graph, Node
 
         username = self._username_input.text().strip()
@@ -295,6 +302,7 @@ class UsernameOsintMixin4:
         graph.add_node(central)
 
         cat_nodes: dict[str, Node] = {}
+        account_nodes: dict[str, Node] = {}
         for r in found:
             cat = r.category
             if cat not in cat_nodes:
@@ -325,8 +333,10 @@ class UsernameOsintMixin4:
                 "confidence": f"{r.confidence_pct}%",
                 "response_ms": f"{r.response_time_ms:.0f}",
                 "evidence": "; ".join(r.evidence),
+                **r.profile_facts,
             }
             graph.add_node(sn)
+            account_nodes[ident.web_url(r.profile_url or r.url)] = sn
             graph.add_edge(
                 Edge(
                     cat_nodes[cat].id,
@@ -336,6 +346,18 @@ class UsernameOsintMixin4:
                     mermaid_line="-->" if r.status == "confirmed" else "-.->",
                 )
             )
+
+        # I connect only links published by the profile itself; a new address becomes a node and is not searched.
+        for r in found:
+            source = account_nodes[ident.web_url(r.profile_url or r.url)]
+            for link in r.profile_links:
+                target = account_nodes.get(link)
+                if target is None:
+                    target = account_nodes[link] = Node.from_type(link, "URL")
+                    target.description = f"Published in the {r.site_name} profile"
+                    graph.add_node(target)
+                if target is not source:
+                    graph.add_edge(Edge(source.id, target.id, label="public profile link", edge_type="RelatedTo", mermaid_line="-->"))
 
         for v in self._nickname_variants[:10]:
             if v.lower() != username.lower():

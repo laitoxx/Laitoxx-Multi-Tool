@@ -112,6 +112,7 @@ class CheckResult:
     profile_links: list[str] = field(default_factory=list)
     profile_evidence: list[str] = field(default_factory=list)
     identity_avatar_url: str = ""
+    profile_facts: dict[str, str] = field(default_factory=dict)
 
     @property
     def is_found(self) -> bool:

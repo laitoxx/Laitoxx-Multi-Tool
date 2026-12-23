@@ -137,6 +137,16 @@ class DigitalPortrait:
         lines.append("")
 
 
+        described = [r for r in self.found_results if r.profile_facts or r.profile_links]
+        if described:
+            lines.append(f"  --- Public profile data ({len(described)}) ---")
+            for result in described:
+                parts = [f"{name.replace('_', ' ')}: {value}" for name, value in result.profile_facts.items()]
+                parts += [f"link: {link}" for link in result.profile_links]
+                lines.append(f"    {result.site_name}: {'; '.join(parts)}")
+            lines.append("")
+
+
         if p["avatar_urls"]:
             lines.append(f"  --- Avatars ({len(p['avatar_urls'])}) ---")
             for site, url in list(p["avatar_urls"].items())[:10]:

@@ -24,6 +24,11 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   dangerous attachments. The analysis is local. Optional DNS requests verify the
   DKIM signature with the key of the sender. Found traces can be sent to the
   relationship graph or to IOC Extractor.
+- Search Nick reads more than twenty public APIs, among them Lichess, Codeforces, Docker
+  Hub, Bluesky, Mastodon, Habr and Wikipedia. The Profile data button shows names,
+  registration dates, places, counters and links published in found profiles.
+  Reports, exports and the graph include them; linked accounts are not searched
+  automatically.
 
 ### Fixed
 
