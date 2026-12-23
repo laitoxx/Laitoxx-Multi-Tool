@@ -13,7 +13,8 @@ class PrivateTLSContextMixin:
     # I must not let parallel handshakes on a shared context read that state and skip verification.
     def _new_conn(self):
         conn = super()._new_conn()
-        if truststore is not None:
+        # I leave unverified requests to urllib3: a truststore context checks the host name and refuses CERT_NONE.
+        if truststore is not None and self.cert_reqs not in ("CERT_NONE", ssl.CERT_NONE):
             conn.ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         return conn
 
