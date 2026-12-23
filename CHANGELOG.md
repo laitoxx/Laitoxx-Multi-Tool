@@ -26,6 +26,8 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - TLS certificates are verified on every connection. Previously, parallel
   requests, including those of Lua plugins and requests through a proxy, could
   accept an untrusted certificate.
+- The connection check no longer reports working HTTPS sites as unreachable, and
+  Check IP reads web server banners on ports 443 and 8443 again.
 
 ### Removed
 

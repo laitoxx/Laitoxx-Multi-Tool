@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 from laitoxx.app.plugins.net_pinning import pin_session, pinned
+from laitoxx.core import netcheck
 from laitoxx.core.settings import network_manager as manager
 
 THREADS = 12
@@ -234,6 +235,33 @@ def test_threads_accept_a_certificate_from_a_trusted_authority(direct, tmp_path)
         url = f"https://127.0.0.1:{running.server_port}/"
         results = _outcomes(lambda: session.get(url, timeout=20, verify=str(authority)))
     assert results == [200] * (THREADS * ROUNDS)
+
+
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning")
+def test_unverified_request_does_not_weaken_verified_requests(server, direct):
+    url = f"https://127.0.0.1:{server.server_port}/"
+    with manager.new_session() as session:
+        assert session.get(url, timeout=20, verify=False).status_code == 200
+        with pytest.raises(requests.exceptions.SSLError):
+            session.get(url, timeout=20)
+        assert session.get(url, timeout=20, verify=False).status_code == 200
+    assert len(server.served) == 2
+
+
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning")
+@pytest.mark.parametrize(("kind", "handler"), [("http", ConnectHandler), ("socks5", SocksHandler)])
+def test_unverified_request_works_behind_a_proxy(server, direct, kind, handler):
+    with _running(TunnelServer(handler, server.server_address)) as proxy, manager.new_session() as session:
+        manager.NetworkManager.apply(
+            {"enabled": True, "type": kind, "host": "127.0.0.1", "port": proxy.server_address[1]}
+        )
+        assert session.get(f"https://{PROXIED_HOST}/", timeout=20, verify=False).status_code == 200
+        with pytest.raises(requests.exceptions.SSLError):
+            session.get(f"https://{PROXIED_HOST}/", timeout=20)
+
+
+def test_connection_check_reaches_https(server, direct):
+    assert netcheck._ping(f"https://127.0.0.1:{server.server_port}/", None, 20)
 
 
 def test_connections_of_one_pool_do_not_share_a_context(direct):
