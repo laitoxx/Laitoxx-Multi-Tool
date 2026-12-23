@@ -142,8 +142,8 @@ def _valid_bech32(value: str) -> bool:
 
 
 def _valid_nano(value: str) -> bool:
-    # 60 base32 characters: 4 zero padding bits, the 32-byte public key, then a
-    # 5-byte BLAKE2b checksum of the key in reverse byte order.
+    # I decode 60 base32 characters: 4 zero padding bits, the 32-byte public key,
+    # I then expect a 5-byte BLAKE2b checksum of the key in reverse byte order.
     number = 0
     for char in value.partition("_")[2]:
         index = _NANO.find(char)
