@@ -124,6 +124,30 @@ comparison baseline.
 - Native relationship graph editor with layouts, styling, imports, exports,
   analysis, and undoable editing.
 
+### Command line and AI assistants
+
+`cli.py` runs the tools without a window. Text goes to the standard output,
+`--json` prints the complete result, and `--report FILE.html` saves a report:
+
+```
+venv/Scripts/python cli.py --help
+venv/Scripts/python cli.py domain example.com --report example.html
+venv/Scripts/python cli.py extract @server.log --json
+venv/Scripts/python cli.py graph-convert case.json case.graphml
+```
+
+On Linux and macOS, use `venv/bin/python`. The portable build has no command line.
+
+`cli.py mcp` is a server for AI assistants that support the Model Context
+Protocol. Add it to the settings of the assistant with absolute paths:
+
+```json
+{"mcpServers": {"laitoxx": {"command": "C:/Laitoxx/venv/Scripts/python.exe", "args": ["C:/Laitoxx/cli.py", "mcp"]}}}
+```
+
+The assistant gets the same searches, but no access to files. Values you ask
+about and the results pass through the assistant.
+
 ### Application platform
 
 - Compact loading window with progress and logs, theme-aware SVG icons, and
