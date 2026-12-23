@@ -12,6 +12,13 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
   kept only when their BLAKE2b checksum is valid, shown in their own section
   and added to the graph like Bitcoin and Ethereum wallets.
+- Email OSINT: an optional check of fifteen services shows where an address is
+  registered. GitHub also gives a link to the account. The check is off by
+  default, sends no messages to the owner of the address and skips services
+  that ask for a captcha.
+- Phone OSINT: an optional check shows whether a number is registered on
+  Rabota.md and its public WhatsApp name, which is mostly available for
+  business accounts.
 
 ### Fixed
 
@@ -19,6 +26,8 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   repeats its name, for example Cloudflare.
 - Site Passport shows which robots a `robots.txt` ban applies to. Previously, a
   ban for one robot looked like the whole site was closed to search engines.
+- Email and phone reports count sources without data as "Not found". Previously,
+  they were counted as unavailable.
 
 ## [3.1.0] - 2026-12-23
 

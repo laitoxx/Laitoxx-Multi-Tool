@@ -40,9 +40,10 @@ class ContactLookupWorker(QThread):
     report_ready = pyqtSignal(dict)
     failed = pyqtSignal(str)
 
-    def __init__(self, query, kind, source_ids):
+    def __init__(self, query, kind, source_ids, registration=False):
         super().__init__()
         self.query, self.kind, self.source_ids = query, kind, source_ids
+        self.registration = registration
         self.cancel_event = threading.Event()
         self.language = translator.language
         self.finished.connect(self._release)
@@ -61,7 +62,7 @@ class ContactLookupWorker(QThread):
     def run(self):
         try:
             profile = self._phone_profile() if self.kind == "phone" else None
-            report = lookup_contacts(self.query, self.kind, source_ids=self.source_ids,
+            report = lookup_contacts(self.query, self.kind, source_ids=self.source_ids, registration=self.registration,
                                      cancelled=self.cancel_event.is_set, on_result=self.result_ready.emit)
             if profile is not None:
                 report["phone_profile"] = profile
