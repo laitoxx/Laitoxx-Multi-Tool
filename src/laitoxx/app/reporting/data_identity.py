@@ -77,7 +77,7 @@ def contact(data: dict, kind: str = "") -> Report:
     title = "Phone Number Dossier" if kind == "phone" else "Email Address Dossier"
     report = Report(f"{kind}_osint", title, subject=data.get("query", ""))
     report.metrics = [Metric("Sources checked", len(results), "accent"), Metric("Found", counts.get("found", 0), "good" if counts.get("found") else "neutral"),
-                      Metric("Not found", counts.get("not_found", 0)), Metric("Unavailable", sum(v for k, v in counts.items() if k not in ("found", "not_found")), "low")]
+                      Metric("Not found", counts.get("no_data", 0)), Metric("Unavailable", sum(v for k, v in counts.items() if k not in ("found", "no_data")), "low")]
     phone = data.get("phone_profile") or {}
     if phone:
         report.subtitle = " - ".join(part for part in (phone.get("international"), phone.get("country_en") or phone.get("country"), phone.get("carrier")) if part)

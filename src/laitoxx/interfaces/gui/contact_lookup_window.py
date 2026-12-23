@@ -14,6 +14,7 @@ from laitoxx.core.localization.i18n import translator
 from laitoxx.features.osint.contact_lookup.catalog import lookup_url, normalize_query
 from laitoxx.features.osint.contact_lookup.models import LookupResult
 from laitoxx.features.osint.contact_lookup.presentation import reason_text, status_text
+from laitoxx.features.osint.contact_lookup.registration import registration_sources
 from laitoxx.features.osint.contact_lookup.service import sources_for
 from laitoxx.features.osint.leakosint.config import load_config
 
@@ -54,7 +55,11 @@ class ContactLookupWindow(ContactWorkspaceMixin, QDialog):
         except ValueError as error:
             self.message.setText(str(error))
             return
-        if not self.source_ids:
+        registration = self.registration_toggle.isChecked()
+        sources = [source for source in self.sources if source.id in self.source_ids]
+        if registration:
+            sources += registration_sources(self.kind)
+        if not sources:
             self.message.setText(translator.get("contact_select_sources"))
             return
         self.input.setText(query)
@@ -66,14 +71,13 @@ class ContactLookupWindow(ContactWorkspaceMixin, QDialog):
             self.phone_overview.clear()
         self.table.setRowCount(0)
         self.report = {"query": query, "kind": self.kind}
-        for source in self.sources:
-            if source.id in self.source_ids:
-                self.receive_result(LookupResult(source.id, source.name, query, lookup_url(source, query), reason="pending"))
-        self.progress.setRange(0, len(self.source_ids))
+        for source in sources:
+            self.receive_result(LookupResult(source.id, source.name, query, lookup_url(source, query), reason="pending"))
+        self.progress.setRange(0, len(sources))
         self.progress.setValue(0)
         self.message.setText(translator.get("contact_running"))
         self._set_running(True)
-        self.worker = ContactLookupWorker(query, self.kind, self.source_ids.copy())
+        self.worker = ContactLookupWorker(query, self.kind, self.source_ids.copy(), registration)
         self.worker.result_ready.connect(self.receive_result)
         self.worker.avatar_ready.connect(self.details.set_avatar)
         self.worker.report_ready.connect(self._report_ready)
@@ -126,7 +130,7 @@ class ContactLookupWindow(ContactWorkspaceMixin, QDialog):
             self.details.show_result(self.results[item.data(Qt.ItemDataRole.UserRole)])
 
     def _set_running(self, running):
-        for widget in (self.input, self.start_button, self.sources_button):
+        for widget in (self.input, self.start_button, self.sources_button, self.registration_toggle):
             widget.setEnabled(not running)
         self.stop_button.setEnabled(running)
 
