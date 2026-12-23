@@ -70,7 +70,7 @@ class EmailMessageWindow(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 14)
         root.setSpacing(10)
-        root.addWidget(WindowHeader(_t("Email Analyzer"), _t("tool_desc_email_message"), "mail"))
+        root.addWidget(WindowHeader(_t("Email Analyzer"), _t("tool_desc_email_message"), "mail-open"))
         row = QHBoxLayout()
         self.open_button = QPushButton(_t("em_open"))
         self.open_button.setMinimumHeight(38)

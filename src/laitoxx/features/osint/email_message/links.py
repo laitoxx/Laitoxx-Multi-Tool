@@ -28,7 +28,7 @@ def _host(url: str) -> str:
 def unwrap(url: str) -> str:
     # I open the wrappers of Outlook and Google, because they hide the address the sender really used.
     host = _host(url)
-    key = "url" if host.endswith("safelinks.protection.outlook.com") else "q" if host == "www.google.com" else ""
+    key = "url" if host.endswith(".safelinks.protection.outlook.com") else "q" if host == "www.google.com" else ""
     if not key or (key == "q" and urlsplit(url).path != "/url"):
         return url
     target = parse_qs(urlsplit(url).query).get(key, [""])[0]
