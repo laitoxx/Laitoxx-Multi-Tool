@@ -38,6 +38,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   the user; found nodes are not searched automatically.
 - Graph editor opens and saves GraphML and GEXF files, so graphs can be exchanged
   with Gephi, yEd, Cytoscape and SpiderFoot.
+- Command line: `cli.py` runs searches and local tools without a window and
+  prints text or JSON. `cli.py mcp` lets AI assistants use the same tools through
+  the Model Context Protocol.
 
 ### Fixed
 
