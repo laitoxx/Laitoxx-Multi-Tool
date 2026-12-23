@@ -25,6 +25,7 @@ from laitoxx.features.utilities.text_cipher_engine import SPECS
 from laitoxx.features.utilities.text_cipher_engine.registry import SPEC_BY_ID
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 
+from .dialog_cipher_magic import CipherMagicDialog
 from .icon_label import IconLabel
 from .vector_icons import set_icon
 
@@ -219,6 +220,13 @@ class TextCipherDialog(QDialog):
         layout.addWidget(self.mode_hint)
         layout.addStretch()
 
+        self.magic_button = QPushButton(translator.get("cipher_magic"))
+        set_icon(self.magic_button, "search")
+        self.magic_button.setToolTip(translator.get("cipher_magic_tip"))
+        self.magic_button.setEnabled(False)
+        self.magic_button.clicked.connect(self._detect_encoding)
+        layout.addWidget(self.magic_button)
+
         self.swap_button = QPushButton("Swap and reverse direction")
         set_icon(self.swap_button, "transfer")
         self.swap_button.clicked.connect(self._swap_direction)
@@ -377,6 +385,7 @@ class TextCipherDialog(QDialog):
 
     def _source_changed(self) -> None:
         self._update_counter(self.source_counter, self.text_input.toPlainText())
+        self.magic_button.setEnabled(bool(self.text_input.toPlainText().strip()))
         self._schedule_preview()
 
     def _schedule_preview(self) -> None:
@@ -419,6 +428,11 @@ class TextCipherDialog(QDialog):
         self.text_input.setPlainText(self._last_valid_result)
         self.action_combo.setCurrentIndex(1 - self.action_combo.currentIndex())
         self.text_input.setFocus()
+
+    def _detect_encoding(self) -> None:
+        dialog = CipherMagicDialog(self.text_input.toPlainText(), self._theme, self)
+        if dialog.exec() and dialog.selected_text:
+            self.text_input.setPlainText(dialog.selected_text)
 
     def _paste_source(self) -> None:
         self.text_input.setPlainText(QGuiApplication.clipboard().text())

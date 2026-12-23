@@ -118,7 +118,7 @@ comparison baseline.
 - Steganography encoding, extraction, inspection, capacity checks, and
   authenticated/encrypted payload support.
 - Text hashing, hash identification, and rainbow-table generation.
-- Text Cipher with 86 local encodings, classical ciphers, text operations,
+- Text Cipher with automatic detection of encoding chains, 86 local encodings, classical ciphers, text operations,
   hashes, number/date/color conversions, and symbol transformations.
 - Standard password generator and the separate CogniPass targeted generator.
 - Native relationship graph editor with layouts, styling, imports, exports,

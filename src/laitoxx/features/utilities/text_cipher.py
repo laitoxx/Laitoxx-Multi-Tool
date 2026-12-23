@@ -3,6 +3,7 @@ from __future__ import annotations
 from laitoxx.features.utilities.shared_utils import Color
 
 from .text_cipher_engine import SPECS, transform
+from .text_cipher_engine.magic import describe
 from .text_cipher_tables import _LEET, _LEET_REV
 
 _DEFAULT_OPTIONS = {
@@ -52,6 +53,11 @@ def _transform(mode: str, action: str, text: str, shift: int = 3, **options) -> 
 
     if mode == "all":
         return _transform_all(text)
+    if mode == "magic":
+        try:
+            return describe(text)
+        except ValueError as error:
+            return f"[error: {error}]"
     if mode == "leet":
         table = _LEET if action.lower() == "encode" else _LEET_REV
         return "".join(table.get(char.lower() if action.lower() == "encode" else char, char) for char in text)

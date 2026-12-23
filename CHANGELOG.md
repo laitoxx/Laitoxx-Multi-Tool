@@ -29,6 +29,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   registration dates, places, counters and links published in found profiles.
   Reports, exports and the graph include them; linked accounts are not searched
   automatically.
+- Text Cipher finds the encoding by itself: the new button tries chains such as
+  Hex, Base64 and gzip, simple ciphers, the wrong keyboard layout and the wrong
+  character set, and ranks the readable results.
 
 ### Fixed
 
