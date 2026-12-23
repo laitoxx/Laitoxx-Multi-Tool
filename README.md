@@ -148,6 +148,32 @@ Protocol. Add it to the settings of the assistant with absolute paths:
 The assistant gets the same searches, but no access to files. Values you ask
 about and the results pass through the assistant.
 
+### Rules for conclusions
+
+The Conclusions button of the graph editor and `cli.py graph-check case.json`
+look for meaningful combinations in a graph. The built-in rules are in
+`resources/graph_rules.json`. To add your own, put a JSON file into the
+`graph_rules` data folder; the button "Rules folder" opens it:
+
+```json
+[{
+  "id": "shared_mail_server", "severity": "medium", "kind": "linked", "minimum": 3,
+  "title": "One mail server serves several websites", "advice": "Compare their owners",
+  "nodes": {"types": ["Website"]}, "neighbors": {"types": ["Website"]}, "relation": "mail server"
+}]
+```
+
+- `kind`: `node` finds elements by themselves, `linked` finds elements with at
+  least `minimum` matching neighbors, `same` finds elements with equal values of
+  the metadata fields listed in `same`. `distinct` names a field whose values
+  must differ.
+- `nodes` and `neighbors`: `types`, `label` (a regular expression), `fields`
+  (field names with regular expressions), `younger_than_days` and
+  `expires_within_days` (date fields with numbers of days).
+- `severity`: `high`, `medium`, `low` or `info`.
+
+A conclusion is a hint to verify, not a proof.
+
 ### Application platform
 
 - Compact loading window with progress and logs, theme-aware SVG icons, and

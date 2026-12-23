@@ -41,6 +41,11 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - Command line: `cli.py` runs searches and local tools without a window and
   prints text or JSON. `cli.py mcp` lets AI assistants use the same tools through
   the Model Context Protocol.
+- Graph editor: the Conclusions button checks the graph with thirteen rules, for
+  example open remote access ports, recently registered domains or accounts that
+  publish the same link. Each conclusion shows its elements on the board and says
+  how to verify it. Own rules are JSON files in the `graph_rules` data folder;
+  `cli.py graph-check` does the same without a window.
 
 ### Fixed
 
