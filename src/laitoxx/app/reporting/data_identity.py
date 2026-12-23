@@ -129,6 +129,14 @@ def username_osint(data: dict) -> Report:
     accounts.add(Table(columns=["Site", "Profile", "Category", "Confidence", "Display name"], rows=[
         [r.get("site"), r.get("profile_url") or r.get("url"), humanize(r.get("category", "")), f"{r.get('confidence', '')}%", r.get("display_name", "")] for r in found],
         tones=[_STATUS_TONE.get(r.get("status"), "neutral") for r in found], links=(1,)))
+    facts = [[r.get("site"), humanize(name), value] for r in found for name, value in (r.get("profile_facts") or {}).items()]
+    if facts:
+        report.section("Public profile data", intro="Values published by the account owners.").add(
+            Table(columns=["Site", "Field", "Value"], rows=facts))
+    links = [[r.get("site"), link] for r in found for link in r.get("profile_links") or []]
+    if links:
+        report.section("Linked accounts", intro="Links placed in the profiles themselves.").add(
+            Table(columns=["Site", "Address"], rows=links, links=(1,)))
     evidence = [Finding("good" if r.get("status") == "confirmed" else "medium", r.get("site", ""), r.get("evidence", "")) for r in found if r.get("evidence")]
     if evidence:
         report.section("Evidence").add(Findings(items=evidence[:80]))

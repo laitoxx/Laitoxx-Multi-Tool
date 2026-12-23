@@ -13,13 +13,30 @@ from ._patterns import (
     WAF_MARKERS,
 )
 from .models import SiteEntry
+from .profile_fields import read_public_api
 
 _Verdict = tuple[str, str]
 _Baseline = dict[str, Any]
 _Facts = dict[str, Any]
 
 
+API_MATCH = "Exact username in the public API answer"
+
+
 class InferenceMixin:
+    def _public_api_verdict(self, facts: _Facts) -> _Verdict | None:
+        # I read the structured answer first, because phrases of page checks may occur in a biography.
+        if facts["site"].engine != "public_api":
+            return None
+        if facts["status_code"] in {401, 403}:
+            return "waf_blocked", "The public API refused the request"
+        if facts["status_code"] not in {200, 400, 404}:
+            return "error", f"The public API answered with status {facts['status_code']}"
+        account = read_public_api(facts["body"], facts["final_url"], facts["username"])
+        if account is None:
+            return None
+        return ("found", API_MATCH) if account else ("not_found", "The public API does not know this username")
+
     def _check_waf(self, body_lower: str) -> _Verdict | None:
         for marker in WAF_MARKERS:
             if marker in body_lower:
