@@ -15,7 +15,15 @@ from laitoxx.features.osint.contact_lookup.transport import FetchError, Transpor
 
 EMAIL = "owner@example.org"
 SOURCES = {source.id.removeprefix("reg_"): source for source in REGISTRATION_SOURCES if not source.lookup}
+FORM = "https://accounts.hatena.ne.jp/register"
 TAKEN = {
+    "aladin": (200, "{'ResultMsg':'used','ResultCode':'4','Id':'Email'}"),
+    "codecademy": (400, {"errors": {"email": "has already been taken"}}),
+    "hatena": (200, {"errors": ["入力されたメールアドレスは既に使用されています。"]}),
+    "meneame": (200, "Dirección de correo duplicada, o fue usada recientemente"),
+    "moonpig": (200, {"password": True, "state": "active"}),
+    "posteo": (200, "false"),
+    "uludag": (200, {"error": 1, "mesaj": "girdiğiniz e-mail adresi başkasına ait."}),
     "anydo": (200, {"user_exists": True}),
     "chess": (226, {"isEmailAvailable": False, "reason": "Email In Use"}),
     "freelancer": (409, {"status": "error", "error_code": "UserExceptionCodes.EMAIL_TAKEN"}),
@@ -33,6 +41,13 @@ TAKEN = {
     "x": (200, {"valid": False, "taken": True}),
 }
 FREE = {
+    "aladin": (200, "{'ResultMsg':'free','ResultCode':'1','Id':'Email'}"),
+    "codecademy": (200, {}),
+    "hatena": (200, {"errors": None}),
+    "meneame": (200, "OK"),
+    "moonpig": (404, {}),
+    "posteo": (200, "true"),
+    "uludag": (200, {"success": 1, "mesaj": "OK."}),
     "anydo": (200, {"user_exists": False}),
     "chess": (200, {"isEmailAvailable": True, "reason": "Email Available"}),
     "freelancer": (200, {"status": "success"}),
@@ -60,6 +75,8 @@ class FakeClient:
         self.answers, self.calls = list(answers), []
 
     def probe(self, url, payload=None, *, form=False, headers=None):
+        if url == FORM:
+            return Page(url, 200, '{"csrfToken":"abc123"}')
         self.calls.append((url, payload))
         status, body = self.answers.pop(0)
         return Page(url, status, body if isinstance(body, str) else json.dumps(body))
@@ -128,6 +145,11 @@ def test_rejected_address_is_not_a_free_one():
         ("freelancer", (400, {"error_code": "UserExceptionCodes.EMAIL_BLOCKED"})),
         ("x", (200, {"valid": False, "taken": False})),
         ("prometheus", (200, {"validation_decisions": {"email": "A properly formatted e-mail is needed"}})),
+        ("aladin", (200, "{'ResultMsg':'bad','ResultCode':'3','Id':'Email'}")),
+        ("codecademy", (400, {"errors": {"email": "is invalid"}})),
+        ("hatena", (200, {"errors": ["入力されたメールアドレスに誤りがあります。"]})),
+        ("meneame", (200, "Dirección de correo no válida")),
+        ("uludag", (200, {"error": 1, "mesaj": "girdiğiniz e-mail adresi hatalı."})),
         ("rabota", (200, {"valid": False, "taken": False})),
     ):
         result = check_registration(SOURCES[name], contact(name), FakeClient(answer))
@@ -255,3 +277,29 @@ def test_rabota_gets_a_country_and_a_fictional_control_number():
     check_registration(SOURCES["rabota"], "+37369123456", client)
     assert client.calls[0][1] == {"country": "MD", "number": "69123456"}
     assert client.calls[1][1]["country"] == "US" and client.calls[1][1]["number"][3:8] == "55501"
+
+
+def test_hatena_sends_the_token_of_the_form():
+    client = FakeClient(FREE["hatena"])
+    check_registration(SOURCES["hatena"], EMAIL, client)
+    assert client.calls[0][1] == {"email": EMAIL, "csrf": "abc123"}
+
+
+@pytest.mark.parametrize(("status", "text", "reason"), [
+    (200, "<html></html>", "unrecognized_response"), (403, "", "http_403"), (429, "", "rate_limited")])
+def test_hatena_without_a_token_stays_unchecked(status, text, reason):
+    class NoToken(FakeClient):
+        def probe(self, url, payload=None, **options):
+            assert url == FORM
+            return Page(url, status, text)
+
+    result = check_registration(SOURCES["hatena"], EMAIL, NoToken())
+    assert (result.status, result.reason) == ("unchecked", reason)
+
+
+def test_posteo_is_asked_only_about_its_own_addresses():
+    result = service.lookup_source(SOURCES["posteo"], EMAIL, transport_factory=lambda _cancelled: FakeClient())
+    assert result.reason == "not_applicable"
+    client = FakeClient(TAKEN["posteo"], FREE["posteo"])
+    service.lookup_source(SOURCES["posteo"], "owner@posteo.de", transport_factory=lambda _cancelled: client)
+    assert client.calls[0][0].endswith("=owner")

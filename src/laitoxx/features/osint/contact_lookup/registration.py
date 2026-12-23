@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ class RegistrationSource(Source):
     judge: Callable[[int, object], str] = lambda _status, _data: ""
     headers: dict = field(default_factory=dict)
     control_domain: str = "gmail.com"
+    token_page: str = ""
     lookup: Callable | None = None
 
 
@@ -108,6 +110,49 @@ def _open_edx(_status, data):
     return "registered" if any(word in text.casefold() for word in ("already", "уже ", "вже ")) else "address_rejected"
 
 
+def _codecademy(status, data):
+    if status == 200 and data == {}:
+        return "not_registered"
+    errors = data.get("errors") if isinstance(data, dict) else None
+    text = str(errors.get("email", "")) if isinstance(errors, dict) else ""
+    return "registered" if "already been taken" in text else "address_rejected" if "invalid" in text else ""
+
+
+def _moonpig(status, data):
+    if status == 404 and data == {}:
+        return "not_registered"
+    return "registered" if status == 200 and isinstance(data, dict) and "password" in data and "state" in data else ""
+
+
+def _hatena(_status, data):
+    if not isinstance(data, dict) or "errors" not in data:
+        return ""
+    if not data["errors"]:
+        return "not_registered"
+    return "registered" if "既に使用" in str(data["errors"]) else "address_rejected"
+
+
+def _uludag(_status, data):
+    text = str(data.get("mesaj", "")) if isinstance(data, dict) else ""
+    if "error" not in (data if isinstance(data, dict) else {}):
+        return "not_registered" if text and data.get("success") == 1 else ""
+    return "registered" if "başkasına ait" in text else "address_rejected" if "hatalı" in text else ""
+
+
+def _aladin(_status, data):
+    code = re.search(r"'ResultCode'\s*:\s*'(\d+)'", str(data))
+    return {"1": "not_registered", "3": "address_rejected", "4": "registered"}.get(code.group(1), "") if code else ""
+
+
+def _meneame(status, data):
+    text = str(data).strip()
+    if status != 200 or len(text) > 200:
+        return ""
+    if text == "OK":
+        return "not_registered"
+    return "registered" if "duplicada" in text else "address_rejected" if "no válida" in text else ""
+
+
 def _rabota(_status, data):
     if isinstance(data, dict) and data.get("valid") is False:
         return "address_rejected"
@@ -132,17 +177,27 @@ def _source(id_, name, site, endpoint, judge, payload=None, form=False, *, kind=
 
 
 REGISTRATION_SOURCES = (
+    _source("aladin", "Aladin", "https://www.aladin.co.kr/",
+            "https://www.aladin.co.kr/account/wjoin_check.aspx?cmd=check&id=Email&strvalue={encoded}", _aladin),
     _source("anydo", "Any.do", "https://www.any.do/", "https://sm-prod2.any.do/check_email",
             lambda _status, data: _flag(data, "user_exists", True, False), lambda email: {"email": email}),
     _source("chess", "Chess.com", "https://www.chess.com/",
             "https://www.chess.com/callback/email/available?email={encoded}", _chess),
+    _source("codecademy", "Codecademy", "https://www.codecademy.com/", "https://www.codecademy.com/register/validate",
+            _codecademy, lambda email: {"user": {"email": email}}),
     _source("freelancer", "Freelancer", "https://www.freelancer.com/",
             "https://www.freelancer.com/api/users/0.1/users/check?compact=true", _freelancer,
             lambda email: {"user": {"email": email}}),
     RegistrationSource("reg_github", "GitHub", "email", "https://github.com/", "registration", lookup=github_account),
+    _source("hatena", "Hatena", "https://www.hatena.ne.jp/", "https://accounts.hatena.ne.jp/register/validate/email",
+            _hatena, lambda email: {"email": email}, True, token_page="https://accounts.hatena.ne.jp/register"),
     _source("mailru", "Mail.ru", "https://mail.ru/", "https://account.mail.ru/api/v1/user/exists?email={encoded}",
             _mailru, scope="mailru", control_domain="mail.ru"),
+    _source("meneame", "Menéame", "https://www.meneame.net/",
+            "https://www.meneame.net/backend/checkfield?name=email&value={encoded}", _meneame),
     _source("mewe", "MeWe", "https://mewe.com/", "https://mewe.com/api/v2/auth/checkEmail?email={encoded}", _mewe),
+    _source("moonpig", "Moonpig", "https://www.moonpig.com/", "https://www.moonpig.com/auth/account-lookup",
+            _moonpig, lambda email: {"email": email}),
     _source("mozilla", "Mozilla", "https://accounts.firefox.com/", "https://api.accounts.firefox.com/v1/account/status",
             lambda _status, data: _flag(data, "exists", True, False), lambda email: {"email": email}),
     _source("openedu", "Открытое образование", "https://openedu.ru/",
@@ -157,12 +212,18 @@ REGISTRATION_SOURCES = (
     _source("plurk", "Plurk", "https://www.plurk.com/", "https://www.plurk.com/Users/isEmailFound",
             lambda _status, data: {"True": "registered", "False": "not_registered"}.get(str(data).strip(), ""),
             lambda email: {"email": email}, True),
+    _source("posteo", "Posteo", "https://posteo.de/",
+            "https://posteo.de/users/new/check_username?user%5Busername%5D={local}",
+            lambda _status, data: "not_registered" if data is True else "registered" if data is False else "",
+            scope="posteo", control_domain="posteo.de"),
     _source("prometheus", "Prometheus", "https://prometheus.org.ua/",
             "https://courses.prometheus.org.ua/api/user/v1/validation/registration", _open_edx, lambda email: {"email": email}, True),
     _source("rabota", "Rabota.md", "https://www.rabota.md/",
             "https://www.rabota.md/ro/ajax/phone/available-for-registration", _rabota, _rabota_payload, True, kind="phone"),
     _source("spotify", "Spotify", "https://open.spotify.com/",
             "https://spclient.wg.spotify.com/signup/public/v1/account?validate=1&email={encoded}", _spotify),
+    _source("uludag", "Uludağ Sözlük", "https://www.uludagsozluk.com/",
+            "https://www.uludagsozluk.com/ax/?a=yenit&ne=uyelik&nw=emailKontrol", _uludag, lambda email: {"email": email}, True),
     _source("wordpress", "WordPress.com", "https://wordpress.com/",
             "https://public-api.wordpress.com/rest/v1.1/users/{encoded}/auth-options", _wordpress),
     _source("x", "X (Twitter)", "https://x.com/", "https://api.twitter.com/i/users/email_available.json?email={encoded}", _x),
@@ -175,8 +236,16 @@ def registration_sources(kind):
 
 
 def _ask(source, email, client):
-    page = client.probe(source.endpoint.format(encoded=quote(email, safe="")),
-                        source.payload(email) if source.payload else None, form=source.form, headers=source.headers)
+    payload = source.payload(email) if source.payload else None
+    if source.token_page:
+        # I open the registration form first because the check accepts only the token issued with that page.
+        page = client.probe(source.token_page)
+        token = re.search(r'"csrfToken":"([\w-]+)"', page.text)
+        if page.status != 200 or not token:
+            return "rate_limited" if page.status == 429 else f"http_{page.status}" if page.status >= 400 else "unrecognized_response", page.status
+        payload["csrf"] = token.group(1)
+    page = client.probe(source.endpoint.format(encoded=quote(email, safe=""), local=quote(email.partition("@")[0], safe="")),
+                        payload, form=source.form, headers=source.headers)
     if page.status == 429:
         return "rate_limited", page.status
     data = json_value(page.text)
