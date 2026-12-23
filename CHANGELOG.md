@@ -12,7 +12,7 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
   kept only when their BLAKE2b checksum is valid, shown in their own section
   and added to the graph like Bitcoin and Ethereum wallets.
-- Email OSINT: an optional check of fifteen services shows where an address is
+- Email OSINT: an optional check of twenty-two services shows where an address is
   registered. GitHub also gives a link to the account. The check is off by
   default, sends no messages to the owner of the address and skips services
   that ask for a captcha.

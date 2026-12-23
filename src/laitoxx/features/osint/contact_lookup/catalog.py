@@ -90,6 +90,8 @@ def lookup_url(source, query):
         return ""
     if source.scope == "mailru" and domain not in {"mail.ru", "bk.ru", "list.ru", "inbox.ru"}:
         return ""
+    if source.scope == "posteo" and domain != "posteo.de":
+        return ""
 
     if source.parser == "wayback" and domain != "mail.ru":
         return ""
