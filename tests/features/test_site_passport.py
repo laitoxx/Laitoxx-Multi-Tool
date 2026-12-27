@@ -72,6 +72,15 @@ def test_technology_detection():
     assert detect("<p>We moved from Drupal and React, see squarespace.com</p><script src='/reactive.js'></script>") == {}
 
 
+def test_server_header_does_not_repeat_a_known_product():
+    items = technologies.detect_technologies(
+        {"server": "cloudflare", "cf-ray": "1", "x-powered-by": "Express"}, [], page.parse_page(""), "", 200
+    )
+    assert [(item["name"], item["category"]) for item in items] == [("Cloudflare", "cdn"), ("Express", "platform")]
+    items = technologies.detect_technologies({"server": "ddos-guard"}, [], page.parse_page(""), "", 200)
+    assert [(item["name"], item["category"]) for item in items] == [("DDoS-Guard", "waf")]
+
+
 def test_firewall_signatures():
     assert "Cloudflare WAF" not in detect(headers={"cf-ray": "1"})
     assert "Cloudflare WAF" in detect(headers={"cf-ray": "1", "cf-mitigated": "challenge"})
@@ -174,6 +183,24 @@ def test_empty_disallow_does_not_take_the_next_line():
 
     result = probes.probe_public_files(FakeClient(answer), "https://a.test")
     assert result["robots"] and result["disallowed"] == [] and not result["security_txt"] and not result["sitemap"]
+
+
+def test_robots_rules_name_the_robots_they_apply_to():
+    robots = (
+        "User-agent: *\nContent-Signal: search=yes\nAllow: /\nDisallow: /admin # private\n\n"
+        "User-agent: BotA\nUser-agent: BotB\nDisallow: /\nUser-agent: BotC\nDisallow: /\nDisallow: /admin\n"
+        "User-agent: BotD\nDisallow: /\nUser-agent: BotE\nDisallow: /tmp\n"
+    )
+    assert probes._disallowed(robots) == ["/admin", "/ (BotA, BotB, BotC, +1)", "/tmp (BotE)"]
+    assert probes._disallowed("User-agent: *\nDisallow: /") == ["/"]
+    assert probes._disallowed("User-agent: *\nDisallow:\nUser-agent: BotA\nDisallow: /a") == ["/a (BotA)"]
+
+
+def test_letter_case_of_a_technology_is_not_a_change():
+    run = {"collected_at": "", "score": 1, "checked": ["response"], "findings": [], "facts": {}}
+    old = {**run, "technologies": {"cloudflare": "", "Cloudflare": "", "nginx": ""}}
+    new = {**run, "technologies": {"Cloudflare": "", "Express": ""}}
+    assert [item["what"] for item in history.compare(old, new)["changes"]] == ["Express", "nginx"]
 
 
 def passport(**changes):

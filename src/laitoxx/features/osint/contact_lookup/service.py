@@ -4,6 +4,7 @@ from .catalog import EMAIL_SOURCES, PHONE_SOURCES, lookup_url, normalize_query
 from .followups import followup_url, parse_public_api
 from .models import LookupCancelled, LookupResult
 from .parsers import parse_page
+from .registration import check_registration, registration_sources
 from .transport import FetchError, Transport
 
 
@@ -20,6 +21,8 @@ def lookup_source(source, query, cancelled=None, transport_factory=Transport):
         return result
     client = transport_factory(cancelled)
     try:
+        if source.parser == "registration":
+            return check_registration(source, query, client)
         page = client.get(url)
         result = parse_page(source, query, url, page)
         endpoint = followup_url(source, query, url)
@@ -44,10 +47,12 @@ def lookup_source(source, query, cancelled=None, transport_factory=Transport):
         client.close()
 
 
-def lookup_contacts(value, kind, *, source_ids=None, cancelled=None, on_result=None):
+def lookup_contacts(value, kind, *, source_ids=None, registration=False, cancelled=None, on_result=None):
     query = normalize_query(value, kind)
     cancelled = cancelled or (lambda: False)
     sources = [s for s in sources_for(kind) if source_ids is None or s.id in source_ids]
+    if registration:
+        sources += registration_sources(kind)
     results = []
     iterator = iter(sources)
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix="contact-lookup") as pool:

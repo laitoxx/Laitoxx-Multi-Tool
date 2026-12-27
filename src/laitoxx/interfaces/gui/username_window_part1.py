@@ -104,6 +104,9 @@ class UsernameOsintMixin1:
         self._btn_correlate.setEnabled(False)
         sec.addWidget(self._btn_correlate)
 
+        self._btn_profiles = _GhostButton(_t("uo_profile_data", "Profile data"))
+        self._btn_profiles.clicked.connect(self._show_profile_data)
+        self._btn_profiles.setEnabled(False)
         self._btn_graph = _GhostButton(_t("uo_send_to_graph", "To Graph"))
         self._btn_graph.clicked.connect(self._send_to_graph)
         self._btn_graph.setEnabled(False)
@@ -139,6 +142,7 @@ class UsernameOsintMixin1:
             self._stat_conf,
         ):
             stats_row.addWidget(card)
+        stats_row.addWidget(self._btn_profiles)
         root.addLayout(stats_row)
 
 

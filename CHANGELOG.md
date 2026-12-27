@@ -12,9 +12,53 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
   kept only when their BLAKE2b checksum is valid, shown in their own section
   and added to the graph like Bitcoin and Ethereum wallets.
+- Email OSINT: an optional check of twenty-two services shows where an address is
+  registered. GitHub also gives a link to the account. The check is off by
+  default, sends no messages to the owner of the address and skips services
+  that ask for a captcha.
+- Phone OSINT: an optional check shows whether a number is registered on
+  Rabota.md and its public WhatsApp name, which is mostly available for
+  business accounts.
+- Email Analyzer: opens an `.eml` file or pasted headers and shows the path of
+  the letter, SPF, DKIM and DMARC results, a forged sender, misleading links and
+  dangerous attachments. The analysis is local. Optional DNS requests verify the
+  DKIM signature with the key of the sender. Found traces can be sent to the
+  relationship graph or to IOC Extractor. It also recognizes names and domains
+  that imitate well-known brands, for example `paypa1`.
+- Search Nick reads more than twenty public APIs, among them Lichess, Codeforces, Docker
+  Hub, Bluesky, Mastodon, Habr and Wikipedia. The Profile data button shows names,
+  registration dates, places, counters and links published in found profiles.
+  Reports, exports and the graph include them; linked accounts are not searched
+  automatically.
+- Text Cipher finds the encoding by itself: the new button tries chains such as
+  Hex, Base64 and gzip, simple ciphers, the wrong keyboard layout and the wrong
+  character set, and ranks the readable results.
+- Graph editor: the context menu of a node finds related data and adds it to the
+  graph, for example subdomains, DNS records, the owner of an IP address, public
+  accounts of a username or registrations of an email. Every step is started by
+  the user; found nodes are not searched automatically.
+- Graph editor opens and saves GraphML and GEXF files, so graphs can be exchanged
+  with Gephi, yEd, Cytoscape and SpiderFoot.
+- Command line: `cli.py` runs searches and local tools without a window and
+  prints text or JSON. `cli.py mcp` lets AI assistants use the same tools through
+  the Model Context Protocol.
+- Graph editor: the Conclusions button checks the graph with thirteen rules, for
+  example open remote access ports, recently registered domains or accounts that
+  publish the same link. Each conclusion shows its elements on the board and says
+  how to verify it. Own rules are JSON files in the `graph_rules` data folder;
+  `cli.py graph-check` does the same without a window.
 - Advanced Web Scanner: optional NetAPI source in the maximum profile. It shows
   whether a public IPv4 address attacked NetAPI's sensors in the last 48 hours,
   needs no key and can be turned off in the scanner settings.
+
+### Fixed
+
+- Site Passport no longer lists the same product twice when the server header
+  repeats its name, for example Cloudflare.
+- Site Passport shows which robots a `robots.txt` ban applies to. Previously, a
+  ban for one robot looked like the whole site was closed to search engines.
+- Email and phone reports count sources without data as "Not found". Previously,
+  they were counted as unavailable.
 
 ## [3.1.0] - 2026-12-23
 

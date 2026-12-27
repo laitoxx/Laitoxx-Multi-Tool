@@ -55,6 +55,9 @@ class ContactWorkspaceMixin:
         self.leak_toggle.setIcon(vector_icon("leak"))
         self.leak_toggle.setToolTip(translator.get("lk_toggle_tip"))
         controls.addWidget(self.leak_toggle)
+        self.registration_toggle = QCheckBox(translator.get("contact_registration"))
+        self.registration_toggle.setToolTip(translator.get("contact_registration_tip" if self.kind == "email" else "contact_registration_phone_tip"))
+        controls.addWidget(self.registration_toggle)
         for button in (self.sources_button, self.start_button, self.stop_button):
             controls.addWidget(button)
         layout.addLayout(controls)

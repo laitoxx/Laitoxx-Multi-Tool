@@ -107,6 +107,8 @@ comparison baseline.
 - Site Passport: response, certificate, technologies, CMS, exposed files, CORS,
   redirects, and security headers in one check, with a grade and a comparison
   with the previous check.
+- Email Analyzer: path of a letter, SPF, DKIM and DMARC results, forged senders,
+  misleading links, and dangerous attachments from an `.eml` file or headers.
 - JWT analysis.
 - IPv4/IPv6 CIDR calculator and regular-expression tester.
 
@@ -116,11 +118,61 @@ comparison baseline.
 - Steganography encoding, extraction, inspection, capacity checks, and
   authenticated/encrypted payload support.
 - Text hashing, hash identification, and rainbow-table generation.
-- Text Cipher with 86 local encodings, classical ciphers, text operations,
+- Text Cipher with automatic detection of encoding chains, 86 local encodings, classical ciphers, text operations,
   hashes, number/date/color conversions, and symbol transformations.
 - Standard password generator and the separate CogniPass targeted generator.
 - Native relationship graph editor with layouts, styling, imports, exports,
   analysis, and undoable editing.
+
+### Command line and AI assistants
+
+`cli.py` runs the tools without a window. Text goes to the standard output,
+`--json` prints the complete result, and `--report FILE.html` saves a report:
+
+```
+venv/Scripts/python cli.py --help
+venv/Scripts/python cli.py domain example.com --report example.html
+venv/Scripts/python cli.py extract @server.log --json
+venv/Scripts/python cli.py graph-convert case.json case.graphml
+```
+
+On Linux and macOS, use `venv/bin/python`. The portable build has no command line.
+
+`cli.py mcp` is a server for AI assistants that support the Model Context
+Protocol. Add it to the settings of the assistant with absolute paths:
+
+```json
+{"mcpServers": {"laitoxx": {"command": "C:/Laitoxx/venv/Scripts/python.exe", "args": ["C:/Laitoxx/cli.py", "mcp"]}}}
+```
+
+The assistant gets the same searches, but no access to files. Values you ask
+about and the results pass through the assistant.
+
+### Rules for conclusions
+
+The Conclusions button of the graph editor and `cli.py graph-check case.json`
+look for meaningful combinations in a graph. The built-in rules are in
+`resources/graph_rules.json`. To add your own, put a JSON file into the
+`graph_rules` data folder; the button "Rules folder" opens it:
+
+```json
+[{
+  "id": "shared_mail_server", "severity": "medium", "kind": "linked", "minimum": 3,
+  "title": "One mail server serves several websites", "advice": "Compare their owners",
+  "nodes": {"types": ["Website"]}, "neighbors": {"types": ["Website"]}, "relation": "mail server"
+}]
+```
+
+- `kind`: `node` finds elements by themselves, `linked` finds elements with at
+  least `minimum` matching neighbors, `same` finds elements with equal values of
+  the metadata fields listed in `same`. `distinct` names a field whose values
+  must differ.
+- `nodes` and `neighbors`: `types`, `label` (a regular expression), `fields`
+  (field names with regular expressions), `younger_than_days` and
+  `expires_within_days` (date fields with numbers of days).
+- `severity`: `high`, `medium`, `low` or `info`.
+
+A conclusion is a hint to verify, not a proof.
 
 ### Application platform
 

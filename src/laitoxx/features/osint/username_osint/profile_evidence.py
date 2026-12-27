@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
 from laitoxx.shared.identifiers import handle, profile_handle, web_url
+
+from .profile_fields import linked_data_facts, read_public_api
 
 
 class ProfileParser(HTMLParser):
@@ -43,35 +45,15 @@ def extract_profile_evidence(body: str, page_url: str, profile_url: str, usernam
         "profile_links": [],
         "profile_evidence": [],
         "identity_avatar_url": "",
+        "profile_facts": {},
     }
     target = handle(username)
     canonical = web_url(profile_url)
     if not target or not canonical:
         return result
-    try:
-        data = json.loads(body)
-    except (ValueError, TypeError):
-        data = None
-    row, username_key = None, ""
-    host = (urlsplit(page_url).hostname or "").lower()
-    if site.casefold() == "github" and host == "api.github.com" and isinstance(data, dict):
-        row, username_key = data, "login"
-    elif site.casefold() == "gitlab" and host == "gitlab.com" and isinstance(data, list):
-        candidates = [r for r in data if isinstance(r, dict) and handle(r.get("username", "")) == target]
-        row, username_key = (candidates[0] if len(candidates) == 1 else None), "username"
-    elif site.casefold() == "reddit" and host in {"www.reddit.com", "reddit.com"} and isinstance(data, dict):
-        row, username_key = data.get("data"), "name"
-    if isinstance(row, dict) and handle(row.get(username_key, "")) == target:
-        result.update(
-            observed_username=str(row[username_key]),
-            account_id=str(row.get("id") or ""),
-            display_name=str(row.get("name") or ""),
-            bio=str(row.get("bio") or "")[:2000],
-            identity_avatar_url=str(row.get("avatar_url") or row.get("icon_img") or ""),
-        )
-        result["profile_links"] = [url for key in ("blog", "website_url") if (url := web_url(row.get(key) or ""))]
-        result["profile_evidence"] = [f"Exact public API username at {page_url}"]
-        return result
+    account = read_public_api(body, page_url, username)
+    if account:
+        return {**result, **account}
     if len(body) > 2_000_000:
         return result
     parser = ProfileParser()
@@ -95,6 +77,7 @@ def extract_profile_evidence(body: str, page_url: str, profile_url: str, usernam
             display_name=str(subject.get("name") or "")[:200],
             bio=str(subject.get("description") or "")[:2000],
         )
+        result["profile_facts"] = linked_data_facts(item, subject)
         links = subject.get("sameAs") or []
         links = [links] if isinstance(links, str) else links
         links = links if isinstance(links, list) else []

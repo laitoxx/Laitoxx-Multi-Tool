@@ -22,6 +22,7 @@ from laitoxx.core.settings.paths import GRAPHS_DIR
 from laitoxx.interfaces.gui.graph_analysis_dialogs import CentralityDialog, ShortestPathDialog
 from laitoxx.interfaces.gui.graph_edge_dialog import EdgeDialog
 from laitoxx.interfaces.gui.graph_node_dialog import NodeDialog, _dialog_ss
+from laitoxx.shared.graph.exchange import WRITERS, GraphFormatError, export_graph, load_graph
 from laitoxx.shared.graph.mermaid import generate_mermaid
 from laitoxx.shared.graph.model import (
     Graph,
@@ -52,18 +53,21 @@ class GraphEditorCommandsMixin:
             self,
             _t("ge_open"),
             str(GRAPHS_DIR),
-            "Graph JSON (*.json);;All Files (*)",
+            "Graph (*.json *.graphml *.gexf);;All Files (*)",
         )
         if path:
             try:
-                self._graph = Graph.load_json(path)
-                self._current_filepath = path
+                self._graph = load_graph(path)
+                # I save to a new JSON file after an import, so the file of the other program stays unchanged.
+                self._current_filepath = path if Path(path).suffix.casefold() not in WRITERS else None
                 self._graph_name_edit.setText(self._graph.name)
                 idx = self._dir_combo.findText(self._graph.direction)
                 if idx >= 0:
                     self._dir_combo.setCurrentIndex(idx)
                 self._refresh_all()
                 self._set_status(_t("ge_opened", name=os.path.basename(path)))
+            except GraphFormatError as ex:
+                QMessageBox.critical(self, _t("error"), _t("ge_error_open", err=_t(str(ex))))
             except Exception as ex:
                 QMessageBox.critical(self, _t("error"), _t("ge_error_open", err=ex))
 
@@ -159,9 +163,29 @@ class GraphEditorCommandsMixin:
         )
         layout.addWidget(text)
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        exchange = btns.addButton(_t("ge_export_file"), QDialogButtonBox.ButtonRole.ActionRole)
+        exchange.setToolTip(_t("ge_export_file_tip"))
+        exchange.clicked.connect(self._export_exchange)
         btns.rejected.connect(dlg.reject)
         layout.addWidget(btns)
         dlg.exec()
+
+    def _export_exchange(self):
+        path, selected = QFileDialog.getSaveFileName(
+            self,
+            _t("ge_export_file"),
+            str(Path(GRAPHS_DIR) / f"{self._graph.name}.graphml"),
+            "GraphML (*.graphml);;GEXF (*.gexf)",
+        )
+        if not path:
+            return
+        if Path(path).suffix.casefold() not in WRITERS:
+            path += ".gexf" if "gexf" in selected else ".graphml"
+        try:
+            export_graph(self._graph, path)
+            self._set_status(_t("ge_saved", name=os.path.basename(path)))
+        except OSError as ex:
+            QMessageBox.critical(self, _t("error"), _t("ge_error_save", err=ex))
 
 
     def _run_shortest_path(self):

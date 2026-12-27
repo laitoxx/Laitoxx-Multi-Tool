@@ -13,7 +13,7 @@ TOOL_KINDS = {
     "Email OSINT": "email_osint", "Phone OSINT": "phone_osint", "Person Search": "person_search",
     "Database search": "database_search", "Check MAC-address": "mac_lookup", "Google Osint": "google_osint",
     "Search Nick": "username_osint", "Web Crawler": "web_crawler", "Masscan Scanner": "masscan",
-    "Site Passport": "site_passport",
+    "Site Passport": "site_passport", "Email Analyzer": "email_message",
     "Text Hasher": "text_hasher", "Hash Identifier": "hash_identifier", "Rainbow Table Gen": "rainbow_table",
     "JWT Analyzer": "jwt_analyzer", "Text Cipher": "text_cipher",
     "Password Generator": "password_generator", "Regex Tester": "regex_tester", "CIDR Calculator": "cidr",

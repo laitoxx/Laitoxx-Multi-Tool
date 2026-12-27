@@ -25,6 +25,7 @@ CACHE_DIR = DATA_DIR / "cache"
 LOGS_DIR = DATA_DIR / "logs"
 REPORTS_DIR = DATA_DIR / "reports"
 GRAPHS_DIR = DATA_DIR / "graphs"
+GRAPH_RULES_DIR = DATA_DIR / "graph_rules"
 THEMES_DIR = DATA_DIR / "themes"
 BACKGROUND_DIR = DATA_DIR / "backgrounds"
 TOOLS_DIR = DATA_DIR / "tools"
@@ -38,6 +39,7 @@ RESOURCES_DIR = PROJECT_ROOT / "resources"
 ICONS_DIR = RESOURCES_DIR / "icons"
 BUNDLED_THEMES_DIR = RESOURCES_DIR / "themes"
 BUNDLED_BACKGROUND_DIR = RESOURCES_DIR / "background"
+BUNDLED_GRAPH_RULES_FILE = RESOURCES_DIR / "graph_rules.json"
 DEFAULT_THEME_FILE = BUNDLED_THEMES_DIR / "default.json"
 DEFAULT_BG_FILE = BUNDLED_BACKGROUND_DIR / "background0.gif"
 
@@ -50,6 +52,7 @@ def ensure_runtime_dirs() -> None:
         LOGS_DIR,
         REPORTS_DIR,
         GRAPHS_DIR,
+        GRAPH_RULES_DIR,
         THEMES_DIR,
         BACKGROUND_DIR,
         TOOLS_DIR,

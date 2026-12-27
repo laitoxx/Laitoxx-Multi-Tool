@@ -83,11 +83,16 @@ def detect_technologies(headers: dict, cookies: list[str], page: Page, markup: s
     found: dict[str, dict] = {}
 
     def add(item: dict) -> None:
-        current = found.get(item["name"])
+        # I ignore letter case because the Server header often repeats a CDN or firewall name in lower case.
+        key = item["name"].casefold()
+        current = found.get(key)
         if current is None:
-            found[item["name"]] = item
-        elif item["version"] and not current["version"]:
-            current["version"] = item["version"]
+            found[key] = item
+            return
+        version = current["version"] or item["version"]
+        if current["category"] == "server" and item["category"] != "server":
+            current.update(item)
+        current["version"] = version
 
     for header, category in (("server", "server"), ("x-powered-by", "platform"), ("x-generator", "platform")):
         if value := headers.get(header, "").strip():

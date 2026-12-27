@@ -59,18 +59,21 @@ class Transport:
     def close(self):
         self.session.close()
 
+    def _guarded(self, url, limit, **options):
+        self.check()
+        host = check_public_url(url)
+        with _HOST_LOCK:
+            gate = _HOSTS.setdefault(host, threading.BoundedSemaphore(2))
+        while not gate.acquire(timeout=0.1):
+            self.check()
+        try:
+            return self._request(url, limit, **options)
+        finally:
+            gate.release()
+
     def download(self, url, *, limit=2_000_000):
         for _ in range(5):
-            self.check()
-            host = check_public_url(url)
-            with _HOST_LOCK:
-                gate = _HOSTS.setdefault(host, threading.BoundedSemaphore(2))
-            while not gate.acquire(timeout=0.1):
-                self.check()
-            try:
-                response_data = self._request(url, limit)
-            finally:
-                gate.release()
+            response_data = self._guarded(url, limit)
             status, headers, data, final = response_data
             if status in {301, 302, 303, 307, 308} and headers.get("Location"):
                 url = urljoin(final, headers["Location"])
@@ -78,12 +81,19 @@ class Transport:
             return response_data
         raise FetchError("redirect_limit")
 
-    def _request(self, url, limit):
+    def probe(self, url, payload=None, *, form=False, headers=None):
+        # I keep error bodies and follow no redirects because the answer to an address check is the first response.
+        body = {} if payload is None else {"data" if form else "json": payload}
+        status, received, data, final = self._guarded(url, 500_000, method="GET" if payload is None else "POST",
+                                                      keep_errors=True, headers=headers or {}, **body)
+        return Page(final, status, data.decode("utf-8", errors="replace"), received.get("Content-Type", ""))
+
+    def _request(self, url, limit, method="GET", keep_errors=False, **body):
         try:
             remaining = max(0.1, self.deadline - time.monotonic())
-            with self.session.get(url, stream=True, allow_redirects=False,
-                                  timeout=(min(5, remaining), min(8, remaining))) as response:
-                if response.status_code in {401, 403, 407, 429, 451} or response.status_code >= 500:
+            with self.session.request(method, url, stream=True, allow_redirects=False, **body,
+                                      timeout=(min(5, remaining), min(8, remaining))) as response:
+                if not keep_errors and (response.status_code in {401, 403, 407, 429, 451} or response.status_code >= 500):
                     return response.status_code, response.headers, b"", response.url
                 if int(response.headers.get("Content-Length", "0")) > limit:
                     raise FetchError("response_too_large")

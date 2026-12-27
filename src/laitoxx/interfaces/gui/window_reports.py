@@ -145,6 +145,7 @@ class UsernameReportMixin:
             "site": r.site_name, "url": r.url, "profile_url": r.profile_url or "", "category": r.category, "status": r.status,
             "confidence": r.confidence_pct, "evidence": "; ".join(r.evidence), "display_name": r.display_name,
             "account_id": r.account_id, "observed_username": r.observed_username,
+            "profile_facts": dict(r.profile_facts), "profile_links": list(r.profile_links),
         } for r in results]
         avatars = []
         for site, path in (getattr(self, "_avatar_paths", None) or {}).items():

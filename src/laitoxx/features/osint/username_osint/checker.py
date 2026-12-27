@@ -44,7 +44,7 @@ def _extract_avatar_url(body: str, page_url: str) -> str | None:
 
 
 from .checker_baseline import BaselineCheckMixin
-from .checker_inference import InferenceMixin
+from .checker_inference import API_MATCH, InferenceMixin
 from .checker_utilities import CheckerUtilitiesMixin
 
 
@@ -208,7 +208,7 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
                     "baseline": baseline,
                 }
 
-                verdict, reason = self._logical_inference(facts)
+                verdict, reason = self._public_api_verdict(facts) or self._logical_inference(facts)
 
                 result.http_code = resp.status
                 result.response_time_ms = (time.perf_counter() - t0) * 1000
@@ -216,7 +216,7 @@ class UsernameChecker(BaselineCheckMixin, InferenceMixin, CheckerUtilitiesMixin)
                 result.error_message = reason if verdict != "found" else ""
                 result.waf_detected = verdict == "waf_blocked"
                 if verdict == "found":
-                    result.confidence = self._compute_confidence(resp.status, body, username)
+                    result.confidence = 1.0 if reason == API_MATCH else self._compute_confidence(resp.status, body, username)
                     threshold = max(0.0, min(1.0, site.confidence_threshold))
                     if result.confidence < threshold:
                         result.status = "not_found"

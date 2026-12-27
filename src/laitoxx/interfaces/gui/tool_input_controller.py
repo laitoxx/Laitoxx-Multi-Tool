@@ -135,6 +135,14 @@ class ToolInputController:
                 "_site_passport_window",
                 "Site Passport",
             )
+        if input_type == "email_message":
+            from laitoxx.interfaces.gui.email_message_window import EmailMessageWindow
+
+            return self._show_modeless(
+                lambda: EmailMessageWindow(self.host, theme_data=self.host.theme_data),
+                "_email_message_window",
+                "Email Analyzer",
+            )
         if input_type == "masscan":
             from laitoxx.interfaces.gui.masscan_window import MasscanWindow
 

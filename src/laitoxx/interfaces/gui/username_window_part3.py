@@ -194,6 +194,7 @@ class UsernameOsintMixin3:
         self._is_searching = False
         self._btn_search.setText(_t("uo_search", "SEARCH"))
         self._btn_graph.setEnabled(bool(self._results))
+        self._btn_profiles.setEnabled(any(result.is_found for result in self._results))
         self._btn_export.setEnabled(bool(self._results))
         self._btn_correlate.setEnabled(sum(1 for result in self._results if result.is_found) >= 2)
         self._update_stats()

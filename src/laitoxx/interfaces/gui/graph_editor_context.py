@@ -42,6 +42,7 @@ class GraphEditorContextMixin:
         edit_act = _action(menu, _t("ge_ctx_edit"), "edit")
         clone_act = _action(menu, _t("ge_ctx_clone"), "copy")
         menu.addSeparator()
+        self._add_transform_menu(menu, node)
         run_act = _action(menu, _t("ge_ctx_run_action"), "play")
         copy_act = _action(menu, _t("ge_ctx_copy_value"), "clipboard")
         menu.addSeparator()

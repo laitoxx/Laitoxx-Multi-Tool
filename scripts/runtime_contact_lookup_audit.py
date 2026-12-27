@@ -229,7 +229,7 @@ def network_bounds():
     client = Transport()
     response = Response(b"x" * 100)
     try:
-        with patch.object(client.session, "get", return_value=response):
+        with patch.object(client.session, "request", return_value=response):
             try:
                 client.download("https://example.org", limit=10)
             except FetchError as error:
@@ -238,7 +238,7 @@ def network_bounds():
                 raise AssertionError("unbounded response")
         assert response.closed
         denied = Response(b"huge challenge page", status=403, headers={"Content-Length": "3000000"})
-        with patch.object(client.session, "get", return_value=denied):
+        with patch.object(client.session, "request", return_value=denied):
             status, _, data, _ = client.download("https://example.org", limit=10)
             assert status == 403 and data == b"" and denied.closed
         client.cancelled = lambda: True

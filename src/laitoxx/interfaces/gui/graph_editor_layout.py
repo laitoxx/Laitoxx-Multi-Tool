@@ -105,6 +105,7 @@ class GraphEditorLayoutMixin:
                 "_run_shortest_path": "subnet",
                 "_run_centrality": "radar",
                 "_suggest_relationships": "graph",
+                "_show_insights": "search",
             }
             set_icon(b, names.get(slot.__name__, "graph"))
             b.clicked.connect(slot)
@@ -159,6 +160,12 @@ class GraphEditorLayoutMixin:
             self._suggest_relationships,
             _BTN_EDIT,
         )
+        gbtn(
+            _t("gr_action"),
+            _t("gr_tip"),
+            self._show_insights,
+            _BTN_EDIT,
+        )
 
         tb.addStretch()
 
@@ -183,6 +190,15 @@ class GraphEditorLayoutMixin:
         if selected:
             apply_suggestions(self._graph, selected)
             self._refresh_all()
+
+    def _show_insights(self):
+        from .graph_insights_dialog import GraphInsightsDialog
+
+        dialog = GraphInsightsDialog(self, self._graph)
+        if dialog.exec() == dialog.DialogCode.Accepted and (nodes := dialog.selected_nodes()):
+            chosen = set(nodes)
+            edges = [edge.id for edge in self._graph.edges if edge.source_id in chosen and edge.target_id in chosen]
+            self._mermaid_view.emphasize_subgraph(nodes, edges)
 
     def _build_opacity_bar(self) -> QHBoxLayout:
         bar = QHBoxLayout()
