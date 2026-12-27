@@ -131,6 +131,12 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         key_name="GREYNOISE_API_KEY",
         quotas={"key": (_q(50, 604800, "50 / week"),)},
     ),
+    ProviderSpec(
+        "netapi",
+        "NetAPI",
+        mandatory=False,
+        quotas={"anonymous": (_q(30, 60, "30 / min"), _q(1000, 86400, "1000 / day", indicative=True))},
+    ),
     ProviderSpec("tls", "Local TLS certificate", mandatory=False),
     ProviderSpec("naabu", "Naabu targeted port discovery (local)", mandatory=False),
     ProviderSpec("httpx", "httpx fingerprinting (local)", mandatory=False),

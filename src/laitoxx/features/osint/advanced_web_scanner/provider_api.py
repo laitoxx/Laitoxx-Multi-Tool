@@ -246,6 +246,12 @@ def greynoise(ip: str) -> ProviderResult:
     return provider(ip)
 
 
+def netapi(ip: str) -> ProviderResult:
+    from .provider.netapi import netapi as provider
+
+    return provider(ip)
+
+
 def tls_certificate(host: str, port: int = 443) -> ProviderResult:
     from .provider.tls import tls_certificate as provider
 

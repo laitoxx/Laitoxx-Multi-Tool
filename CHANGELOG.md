@@ -47,6 +47,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   publish the same link. Each conclusion shows its elements on the board and says
   how to verify it. Own rules are JSON files in the `graph_rules` data folder;
   `cli.py graph-check` does the same without a window.
+- Advanced Web Scanner: optional NetAPI source in the maximum profile. It shows
+  whether a public IPv4 address attacked NetAPI's sensors in the last 48 hours,
+  needs no key and can be turned off in the scanner settings.
 
 ### Fixed
 

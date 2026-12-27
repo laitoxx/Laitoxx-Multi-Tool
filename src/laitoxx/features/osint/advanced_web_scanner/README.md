@@ -12,7 +12,7 @@ from bypassing the application-wide network route.
   InternetDB, AlienVault OTX, AbuseIPDB, crt.sh, NVD, CISA KEV, EPSS, OSV and
   public GitHub Security Advisories.
 - Maximum: minimum plus Shodan free-account capability/quota information, VirusTotal, urlscan.io, Wayback CDX,
-  Common Crawl, HackerTarget, GreyNoise Community, Cert Spotter and local TLS extraction.
+  Common Crawl, HackerTarget, GreyNoise Community, NetAPI, Cert Spotter and local TLS extraction.
 
 ## Correlation and evidence lifecycle
 
