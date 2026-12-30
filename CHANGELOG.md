@@ -9,6 +9,9 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ### Added
 
+- Telegram Worker: the Wait for a call mode shows which Telegram client an
+  incoming call comes from and the range of its app versions. The program only
+  listens: it does not answer, call anyone or look for IP addresses.
 - Telegram Worker: the Profile photos mode shows when each photo of a user,
   channel or group was added, with seconds, and finds similar photos, active
   hours and breaks. Photos can be saved or opened in the image search. AI
