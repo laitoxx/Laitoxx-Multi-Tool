@@ -7,6 +7,7 @@ Laitoxx is not affiliated with the projects below. Components retain their origi
 | Component | Usage | License | Full text |
 |---|---|---|---|
 | Masscan 1.3.2 | Downloaded from the official source release and built locally | AGPL-3.0 | `licenses/external/masscan-AGPL-3.0.txt` |
+| grammpars 0.3.0 | Downloaded from crates.io and built locally to import Telegram sessions | MIT OR Apache-2.0 | `licenses/external/grammpars-MIT.txt` |
 | FingerprintHub rules | Packaged fingerprint subset | MIT | `licenses/external/fingerprinthub-MIT.txt` |
 | Nuclei Templates rules | Packaged fingerprint subset | MIT | `licenses/external/nuclei-templates-MIT.txt` |
 | Rapid7 Recog rules | Packaged fingerprint subset | BSD-2-Clause | `licenses/external/recog-BSD-2-Clause.txt` |
@@ -66,5 +67,6 @@ RU/CN IPv4 and IPv6 allocations come from ipverse/rir-ip under CC0-1.0. The snap
 | tzdata | 2026.5 | Apache-2.0 | https://github.com/python/tzdata/issues |
 | h2 | 4.4.1 | MIT | https://github.com/python-hyper/h2/ |
 | socksio | 1.0.0 | UNKNOWN | https://github.com/sethmlarson/socksio |
+| Telethon | 1.46.0 | MIT | https://telethon.dev |
 
 This inventory reports the environment used to build this repository snapshot. Wheel and system-package distributions may add their own notices; retain those notices when redistributing them.

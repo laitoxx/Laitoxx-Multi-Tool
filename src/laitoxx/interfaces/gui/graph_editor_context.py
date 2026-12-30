@@ -162,6 +162,7 @@ class GraphEditorContextMixin:
             metadata=dict(src.metadata),
             mermaid_shape=src.mermaid_shape,
             mermaid_style=src.mermaid_style,
+            image=src.image,
         )
         self._graph.add_node(new_node)
         self._refresh_all()

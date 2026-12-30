@@ -134,6 +134,18 @@ NODE_TYPE_DEFAULTS: dict[str, dict] = {
         "shape": "rect",
         "style": "fill:#74B9FF,stroke:#0984E3,stroke-width:2px,color:#000",
     },
+    "TelegramChannel": {
+        "shape": "round",
+        "style": "fill:#93C5FD,stroke:#1D4ED8,stroke-width:2px,color:#000",
+    },
+    "TelegramGroup": {
+        "shape": "round",
+        "style": "fill:#6EE7B7,stroke:#047857,stroke-width:2px,color:#000",
+    },
+    "TelegramBot": {
+        "shape": "round",
+        "style": "fill:#C4B5FD,stroke:#6D28D9,stroke-width:2px,color:#000",
+    },
     "AltAccount": {
         "shape": "round",
         "style": "fill:#FDCB6E,stroke:#F39C12,stroke-width:2px,color:#000",

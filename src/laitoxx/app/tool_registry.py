@@ -38,6 +38,13 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         desc="tool_desc_email_message",
         threaded=False,
     ),
+    "Telegram Worker": ToolSpec(
+        handler="laitoxx.features.osint.telegram:telegram_tool",
+        input_type="telegram",
+        prompt=None,
+        desc="tool_desc_telegram",
+        threaded=False,
+    ),
     "Phone OSINT": ToolSpec(
         handler="laitoxx.features.osint.contact_lookup.service:phone_osint",
         input_type="contact_phone",
@@ -227,6 +234,7 @@ CATEGORIES: dict[str, list[str]] = {
         "Person Search",
         "Minecraft Nickname Search",
         "Email Analyzer",
+        "Telegram Worker",
     ],
     "web_security": [
         "Masscan Scanner",

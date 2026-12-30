@@ -109,6 +109,9 @@ comparison baseline.
   with the previous check.
 - Email Analyzer: path of a letter, SPF, DKIM and DMARC results, forged senders,
   misleading links, and dangerous attachments from an `.eml` file or headers.
+- Telegram Worker: ID, data center, usernames, registration month and photo dates
+  of users, bots, channels and groups, search in public chats and active authors,
+  read through your own account.
 - JWT analysis.
 - IPv4/IPv6 CIDR calculator and regular-expression tester.
 
@@ -147,6 +150,65 @@ Protocol. Add it to the settings of the assistant with absolute paths:
 
 The assistant gets the same searches, but no access to files. Values you ask
 about and the results pass through the assistant.
+
+### Telegram Worker
+
+1. Open Telegram Worker and set a password. Sessions are stored only in
+   `telegram/vault.json` of the data folder, encrypted with AES-256-GCM and a key
+   derived with scrypt. A forgotten password cannot be restored.
+2. Add your account: log in with a phone number, or import a `.session` file of
+   Telethon, Pyrogram (schemas 3 and 4) or grammers. The import uses
+   [grammpars](https://crates.io/crates/grammpars), which the installer builds
+   with Rust. To add it later:
+
+   ```
+   venv/Scripts/python scripts/install_grammpars.py --dest venv/Scripts
+   ```
+
+3. An API ID and API hash come from <https://my.telegram.org>. All fields of the
+   device are required, because Telegram may block accounts without them.
+
+The tool only reads: it does not join, write or mark anything as read. It opens
+one value at a time, with a pause, and does not collect member lists. Messages
+are available only from public channels and groups. Telegram may still limit an
+account for automatic requests, so a separate one is safer.
+
+The Connections mode shows who is linked to a profile. It reads public gifts,
+pinned stories, mentions in the description, the personal channel and TON wallets
+of collectible gifts, then does the same for people around the profile. Every
+person gets a strength and the reasons for it: mutual gifts, a gift near the
+birthday, common contacts and others. Several profiles can be compared to find a
+path between them. The result opens as a graph with profile photos instead of
+icons and exports as a report. Hidden
+senders stay hidden, and profiles with 1000 gifts or more do not connect people.
+Links are a reason to check further, not proof that people know each other.
+
+With "Follow links" on, the search also reads descriptions, personal channels
+and their latest 100 posts. It takes only links to public channels and groups,
+opens up to 40 of them as ordinary pages of t.me and looks for the same places
+and for links to each other. Private invitations are skipped, and channels with
+50,000 subscribers or more do not connect people. A common place means that both
+sides link to it: Telegram does not show in which groups another person is.
+Channels, groups and bots are listed separately with the people around them and
+are not counted as people.
+
+The Profile photos mode loads the photos available to your account, up to 300,
+and shows when each one was added to the profile, with seconds, in UTC. It also
+finds similar photos, active hours and days, and the longest break. Photos can be
+saved or opened in the image search. They are kept only in memory until you save
+or open them. Telegram removes the original metadata, so the place and the time
+of shooting are unknown.
+
+The Wallets button works with TONgue. It opens a wallet of a gift in TONgue, or
+checks TON transfers between the people found. The check sends the wallet
+addresses to toncenter.com, so it runs only on request. While Telegram Worker is
+open and unlocked, TONgue also takes gift data from it: the owner, the first
+sender and owner, and the wallet, if Telegram shows them.
+
+AI assistants get `telegram_profile`, `telegram_photos`, `telegram_messages`,
+`telegram_connections`, `telegram_gift` and `telegram_accounts` through `cli.py mcp`. The assistant never sees the password:
+the first request opens a window for it. Without a screen, set the
+`LAITOXX_TELEGRAM_PASSWORD` variable for the server.
 
 ### Rules for conclusions
 

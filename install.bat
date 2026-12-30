@@ -58,6 +58,11 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo.
+echo Building grammpars, the converter of Telegram session files...
+python scripts\install_grammpars.py --dest "%VIRTUAL_ENV%\Scripts"
+if %ERRORLEVEL% NEQ 0 echo [WARNING] grammpars was not installed. Telegram Worker works, but cannot import .session files.
+
+echo.
 echo Installing Advanced Web Scanner CLI tools...
 call :install_scanner_tools
 if %ERRORLEVEL% NEQ 0 set /a INSTALL_FAILURES+=1

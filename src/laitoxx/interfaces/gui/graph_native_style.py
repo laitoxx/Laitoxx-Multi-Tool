@@ -43,6 +43,9 @@ _TYPE_PALETTE = {
     "TONCollection": "#a78bfa",
     "TelegramGift": "#f472b6",
     "TelegramProfile": "#38bdf8",
+    "TelegramChannel": "#60a5fa",
+    "TelegramGroup": "#34d399",
+    "TelegramBot": "#a78bfa",
     "BlockchainEvent": "#fbbf24",
     "Jetton": "#34d399",
 }
@@ -85,6 +88,9 @@ _TYPE_GLYPHS = {
     "TONCollection": "collection",
     "TelegramGift": "gift",
     "TelegramProfile": "telegram",
+    "TelegramChannel": "broker",
+    "TelegramGroup": "network",
+    "TelegramBot": "service",
     "BlockchainEvent": "blockevent",
     "Jetton": "coin",
 }

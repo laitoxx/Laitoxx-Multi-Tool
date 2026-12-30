@@ -79,6 +79,7 @@ jobs:
           Install-Tool "scanner binaries" @("scripts/install_scanner_binaries.py", "--dest", "cache/portable-tools")
           Install-Tool "masscan" @("scripts/install_masscan.py", "--dest", "cache/portable-tools")
           Install-Tool "cognipass" @("scripts/install_cognipass.py", "--dest", "cache/portable-tools", "--cpu", "baseline")
+          Install-Tool "grammpars" @("scripts/install_grammpars.py", "--dest", "cache/portable-tools")
           Get-ChildItem cache/portable-tools
 
       - name: Build portable bundle

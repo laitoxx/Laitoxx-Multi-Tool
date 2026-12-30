@@ -83,6 +83,7 @@ STYLES: dict[str, ReportStyle] = {
     "phone_osint": _style("dossier", label="Phone number dossier", accent="#0f766e", stamp="PHONE"),
     "person_search": _style("dossier", label="Person dossier", accent="#9f1d20", stamp="SUBJECT"),
     "username_osint": _style("dossier", label="Online identity dossier", accent="#6d28d9", motif="grid", stamp="ALIAS"),
+    "telegram": _style("dossier", label="Telegram dossier", accent="#229ed9", motif="waves", stamp="TELEGRAM"),
     "image_search": _style("lab", label="Image intelligence", accent="#db2777", accent2="#7c3aed", motif="dots"),
     "metadata_viewer": _style("lab", label="File metadata examination", accent="#7c3aed", accent2="#0ea5e9", motif="scanlines"),
     "steganography": _style("lab", label="Steganography examination", accent="#9333ea", accent2="#14b8a6", motif="pixels"),

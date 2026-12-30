@@ -143,6 +143,12 @@ class ToolInputController:
                 "_email_message_window",
                 "Email Analyzer",
             )
+        if input_type == "telegram":
+            from laitoxx.interfaces.gui.telegram_window import TelegramWindow
+
+            return self._show_modeless(
+                lambda: TelegramWindow(self.host, theme_data=self.host.theme_data), "_telegram_window", "Telegram Worker"
+            )
         if input_type == "masscan":
             from laitoxx.interfaces.gui.masscan_window import MasscanWindow
 

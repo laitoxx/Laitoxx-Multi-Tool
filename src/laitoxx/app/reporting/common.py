@@ -19,7 +19,7 @@ TOOL_KINDS = {
     "Password Generator": "password_generator", "Regex Tester": "regex_tester", "CIDR Calculator": "cidr",
     "Image Search": "image_search", "Metadata Viewer": "metadata_viewer", "Steganography": "steganography",
     "Advanced Web Scanner": "advanced_web_scanner", "TONgue": "tongue", "CogniPass": "cognipass",
-    "Minecraft Nickname Search": "minecraft",
+    "Minecraft Nickname Search": "minecraft", "Telegram Worker": "telegram",
 }
 SECRET_KEYS = {"password", "token", "key", "secret", "wordlist", "api_key"}
 

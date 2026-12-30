@@ -9,6 +9,15 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 
 ### Added
 
+- Telegram Worker: the Profile photos mode shows when each photo of a user,
+  channel or group was added, with seconds, and finds similar photos, active
+  hours and breaks. Photos can be saved or opened in the image search. AI
+  assistants get the same data without the pictures through `telegram_photos`.
+- Telegram Worker: Connections follows links to public channels and groups from
+  descriptions and personal channels. It finds common places and profiles that
+  link to each other.
+- Graph editor shows profile photos instead of icons in graphs from Telegram
+  Worker. The photos are saved with the graph.
 - IOC Extractor: Nano (XNO) wallet addresses (`nano_` and legacy `xrb_`),
   kept only when their BLAKE2b checksum is valid, shown in their own section
   and added to the graph like Bitcoin and Ethereum wallets.
@@ -50,9 +59,33 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
 - Advanced Web Scanner: optional NetAPI source in the maximum profile. It shows
   whether a public IPv4 address attacked NetAPI's sensors in the last 48 hours,
   needs no key and can be turned off in the scanner settings.
+- Telegram Worker reads users, bots, channels, groups and invite links through
+  your own Telegram account: ID, data center, usernames, registration month, photo
+  dates and linked channels. It also searches public chats and shows their active
+  authors. Accounts are added by a login or from `.session` files of Telethon,
+  Pyrogram and grammers, and are stored encrypted with a required password. AI
+  assistants can use it through `cli.py mcp` without seeing the password.
+- Telegram Worker finds connections of a profile by public gifts, pinned stories,
+  mentions and gift wallets, up to three steps deep. It explains the strength of
+  each link, finds circles of people and paths between profiles, and opens the
+  result as a graph or a report.
+- Telegram Worker and TONgue work together: wallets of gifts open in TONgue, TON
+  transfers between connected people are checked on request, and TONgue takes
+  owners and contracts of gifts from Telegram. TONgue also accepts TON domains.
+
+### Changed
+
+- All 14 color themes are redrawn. Each has its own character, readable text on
+  every surface and clearer accents. Themes saved by the user keep their colors.
 
 ### Fixed
 
+- Light themes work in more windows. Settings, graph dialogs, IP and MAC
+  results, checkboxes, list arrows and main buttons no longer keep dark colors or
+  unreadable text.
+- Presets in the theme editor match the bundled themes with the same names.
+- `cli.py` and its server for AI assistants follow the proxy settings. In earlier
+  development builds, their requests went directly even with the proxy enabled.
 - Site Passport no longer lists the same product twice when the server header
   repeats its name, for example Cloudflare.
 - Site Passport shows which robots a `robots.txt` ban applies to. Previously, a

@@ -252,6 +252,7 @@ class TongueWindowMixin2:
             public_profiles=self.public_profiles.isChecked(),
             trace_sales=self.trace_sales.isChecked(),
             preserve_raw=self.preserve_raw.isChecked(),
+            gift_lookup=self._gift_lookup(),
             price_estimates=self.price_estimates.isChecked(),
             trace_fund_flows=self.trace_flows.isChecked(),
             public_service_labels=self.service_labels.isChecked(),
@@ -259,6 +260,13 @@ class TongueWindowMixin2:
             flow_wallet_budget=self.flow_budget.value(),
             **profiles[self.profile_combo.currentData()],
         )
+
+    def _gift_lookup(self):
+        # I use only an open and unlocked Telegram Worker, so TONgue never needs its password.
+        window = getattr(self.parent(), "_telegram_window", None)
+        if not self.telegram_gifts.isChecked() or window is None or not window.worker.vault.unlocked:
+            return None
+        return lambda slug, cancelled: window.worker.gift(slug, cancelled=cancelled)
 
     def _start(self):
         if self._thread:

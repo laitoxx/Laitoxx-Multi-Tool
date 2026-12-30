@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 from laitoxx.shared.graph.model import Node
 
 from .graph_native_style import _TYPE_GLYPHS, paint_glyph
+from .graph_node_picture import load_picture, paint_picture
 
 if TYPE_CHECKING:
     from .graph_native_view import NativeGraphView
@@ -29,6 +30,7 @@ class _NativeNodeItem(QGraphicsObject):
         self.radius = 25.0
         self._edges = []
         self._shape_paths = {}
+        self._picture = load_picture(node.image)
         self.setPos(position)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
@@ -70,7 +72,7 @@ class _NativeNodeItem(QGraphicsObject):
         }.get(value, value if value in {"rect", "round", "circle", "diamond", "hexagon", "flag", "trapez"} else "round")
 
     def _shape_path(self, radius: float) -> QPainterPath:
-        shape = self._shape_name()
+        shape = "circle" if self._picture is not None else self._shape_name()
         key = (shape, radius)
         if key in self._shape_paths:
             return self._shape_paths[key]
@@ -135,13 +137,16 @@ class _NativeNodeItem(QGraphicsObject):
                 return
             painter.save()
             painter.translate(-69, 0)
-            painter.setPen(QPen(color.lighter(145), 1.2))
-            icon_fill = QColor(color)
-            icon_fill.setAlpha(55)
-            painter.setBrush(icon_fill)
-            painter.drawPath(self._shape_path(18))
-            painter.setPen(QPen(color.lighter(155), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
+            if self._picture is not None:
+                paint_picture(painter, self._picture, 22, color.lighter(145), 1.2)
+            else:
+                painter.setPen(QPen(color.lighter(145), 1.2))
+                icon_fill = QColor(color)
+                icon_fill.setAlpha(55)
+                painter.setBrush(icon_fill)
+                painter.drawPath(self._shape_path(18))
+                painter.setPen(QPen(color.darker(170) if surface.lightnessF() > 0.5 else color.lighter(155), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
             painter.restore()
 
             if level < (0.65 if economical else 0.45) and not (selected or is_target):
@@ -189,7 +194,10 @@ class _NativeNodeItem(QGraphicsObject):
             painter.setPen(
                 QPen(QColor("#f8fafc"), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
             )
-            paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
+            if self._picture is not None:
+                paint_picture(painter, self._picture, radius, accent, border.widthF())
+            else:
+                paint_glyph(painter, _TYPE_GLYPHS.get(self.node.node_type, "dot"))
             if selected or is_target or self.view.transform().m11() >= (0.45 if self.view.show_labels else 0.72):
                 label = self.node.label.replace("\n", " ")
                 if len(label) > 22:
