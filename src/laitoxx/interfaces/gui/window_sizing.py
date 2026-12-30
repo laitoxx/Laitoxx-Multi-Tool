@@ -5,6 +5,8 @@ import logging
 from PyQt6.QtCore import QByteArray, QEvent, QObject, QSettings, Qt
 from PyQt6.QtWidgets import QApplication, QDialog, QMainWindow, QWidget
 
+from laitoxx.interfaces.gui.app_event_filter import install_app_filter
+
 MIN_WIDTH = 560
 MIN_HEIGHT = 380
 SCREEN_SHARE = 0.96
@@ -34,7 +36,7 @@ class WindowSizer(QObject):
     def __init__(self, app: QApplication):
         super().__init__(app)
         self._store = _settings()
-        app.installEventFilter(self)
+        install_app_filter(app, self)
 
     def eventFilter(self, watched, event):
         kind = event.type()

@@ -92,6 +92,8 @@ This file records user-visible changes to Laitoxx Multi-Tool. The
   ban for one robot looked like the whole site was closed to search engines.
 - Email and phone reports count sources without data as "Not found". Previously,
   they were counted as unavailable.
+- The application no longer crashes in the background when it is closed after
+  tool windows were opened.
 
 ## [3.1.0] - 2026-12-23
 

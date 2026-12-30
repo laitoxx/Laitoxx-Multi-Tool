@@ -10,6 +10,8 @@ from collections.abc import Callable, Sequence
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
+from laitoxx.interfaces.gui.app_event_filter import install_app_filter, remove_app_filter
+
 INPUT_EVENTS = {
     QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.Wheel,
     QEvent.Type.KeyPress, QEvent.Type.KeyRelease, QEvent.Type.TouchBegin, QEvent.Type.TouchUpdate,
@@ -36,7 +38,7 @@ class IdleWarmup(QObject):
         app.aboutToQuit.connect(self.stop)
 
     def start(self) -> None:
-        self.app.installEventFilter(self)
+        install_app_filter(self.app, self)
         self.timer.start()
         if self.modules:
             # I shorten the GIL switch interval while imports run so the interface thread regains the interpreter quickly.
@@ -48,7 +50,7 @@ class IdleWarmup(QObject):
         self.stopped.set()
         self.idle.set()
         self.timer.stop()
-        self.app.removeEventFilter(self)
+        remove_app_filter(self.app, self)
         sys.setswitchinterval(self._switch_interval)
 
     def eventFilter(self, watched, event):
