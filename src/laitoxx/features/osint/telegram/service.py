@@ -17,6 +17,7 @@ from telethon.tl import functions, types
 
 from laitoxx.core.settings.paths import TELEGRAM_VAULT_FILE
 
+from .calls import watch_calls
 from .client import Credentials, Device, make_client
 from .errors import TelegramError
 from .gift import collect_gift, parse_gift
@@ -24,23 +25,12 @@ from .messages import collect_messages
 from .network import MAX_COMPARED, Collector, Options
 from .photos import collect_photos
 from .profile import collect_profile, kind_of, usernames, when
-from .rpc_codes import CODES
+from .rpc_codes import translate
 from .session_file import read_session_file
 from .targets import Target, parse_target
 from .vault import Vault
 
 PAUSE = 1.0
-
-
-def _translate(error: Exception) -> Exception:
-    if isinstance(error, errors.FloodError) and getattr(error, "seconds", None):
-        return TelegramError("flood", seconds=error.seconds)
-    code = next((code for kinds, code in CODES if isinstance(error, kinds)), None)
-    if code:
-        return TelegramError(code)
-    if isinstance(error, errors.RPCError):
-        return TelegramError("answer", detail=str(error)[:300])
-    return TelegramError("network") if isinstance(error, (OSError, asyncio.TimeoutError)) else error
 
 
 class TelegramWorker:
@@ -83,7 +73,7 @@ class TelegramWorker:
             except CancelledError as error:
                 raise TelegramError("cancelled") from error
             except Exception as error:
-                translated = _translate(error)
+                translated = translate(error)
                 if translated is error:
                     raise
                 raise translated from error
@@ -281,6 +271,13 @@ class TelegramWorker:
         async def work() -> dict:
             client = await self._client(account)
             return await collect_photos(client, await self._resolve(client, parsed), cancelled, progress, keep)
+
+        return self._search(work(), lambda: False)
+
+    def calls(self, seconds: float, account: str = "", cancelled: Callable[[], bool] = lambda: False,
+              found: Callable[[dict], None] = lambda _report: None) -> dict:
+        async def work() -> dict:
+            return await watch_calls(await self._client(account), seconds, cancelled, found)
 
         return self._search(work(), lambda: False)
 

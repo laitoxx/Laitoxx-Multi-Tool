@@ -3,6 +3,7 @@ from __future__ import annotations
 from laitoxx.shared.reports import Bars, KeyValues, Metric, Report, Table
 from laitoxx.shared.reports.data_parser import humanize
 
+from .data_telegram_calls import calls
 from .data_telegram_network import network
 from .data_telegram_photos import photos
 
@@ -12,7 +13,7 @@ def _time(value: str) -> str:
 
 
 def telegram(data: dict) -> Report:
-    kinds = (("messages", _messages), ("people", network), ("photo_summary", photos))
+    kinds = (("messages", _messages), ("people", network), ("photo_summary", photos), ("calls", calls))
     build = next((item for key, item in kinds if key in data), _profile)
     report = build(data)
     report.meta = [("Tool", "Telegram Worker"), ("Collected", _time(data["collected_at"]))]

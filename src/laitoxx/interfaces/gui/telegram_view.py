@@ -3,6 +3,7 @@ from __future__ import annotations
 from laitoxx.core.localization.i18n import translator
 
 from .domain_intelligence_view import DomainOverview, _esc
+from .telegram_calls_view import show_calls
 from .telegram_common import tr
 from .telegram_network_view import show_network
 from .telegram_photos_view import show_photos
@@ -25,7 +26,7 @@ class TelegramView(DomainOverview):
     def show_report(self, report: dict) -> None:
         self._report = report
         kinds = (("messages", self._messages), ("people", lambda data: show_network(self, data)),
-                 ("photo_summary", lambda data: show_photos(self, data)))
+                 ("photo_summary", lambda data: show_photos(self, data)), ("calls", lambda data: show_calls(self, data)))
         body = next((build for key, build in kinds if key in report), self._profile)(report)
         self.browser.setHtml(self._document(body))
 

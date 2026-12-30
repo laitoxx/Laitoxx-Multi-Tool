@@ -4,7 +4,7 @@ import json
 import re
 import threading
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QTime, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 from laitoxx.app.reporting import data_report
 from laitoxx.app.telegram_network import network_graph
 from laitoxx.core.localization.i18n import translator
+from laitoxx.features.osint.telegram.calls import MAX_MINUTES
 from laitoxx.features.osint.telegram.clues import clues
 from laitoxx.features.osint.telegram.network import MAX_PROFILES
 from laitoxx.features.osint.telegram.service import TelegramWorker
@@ -35,6 +36,7 @@ from laitoxx.interfaces.gui.telegram_wallets import TelegramWallets
 
 class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
     progress, photo_progress = pyqtSignal(int, int), pyqtSignal(int, int)
+    call_found = pyqtSignal(object)
 
     def __init__(self, worker: TelegramWorker, parent=None):
         super().__init__(parent)
@@ -48,6 +50,7 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
         self.mode.addItem(tr("messages"), "messages")
         self.mode.addItem(tr("mode_network"), "network")
         self.mode.addItem(tr("photos"), "photos")
+        self.mode.addItem(tr("mode_calls"), "calls")
         self.mode.currentIndexChanged.connect(self._mode_changed)
         self.target = QLineEdit()
         self.target.setPlaceholderText(tr("target"))
@@ -74,6 +77,8 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
         line.addWidget(self.limit)
         layout.addWidget(self.filters)
         layout.addWidget(self._network_options())
+        layout.addWidget(self._call_options())
+        self.call_found.connect(self._call_found)
         self.progress.connect(lambda done, limit: self.status.setText(tr("progress", done=done, limit=limit)))
         self.photo_progress.connect(lambda done, limit: self.status.setText(tr("photo_progress", done=done, limit=limit)))
         self.view, self.raw, self.tabs = TelegramView(), QTextEdit(), QTabWidget()
@@ -85,7 +90,7 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
         self.tabs.addTab(self.raw, translator.get("di_raw_json"))
         layout.addWidget(self.tabs, 1)
         footer = QHBoxLayout()
-        self.status = QLabel(tr("quiet_note"))
+        self.status = QLabel()
         self.status.setObjectName("Muted")
         self.status.setWordWrap(True)
         self.graph = QPushButton(translator.get("uo_send_to_graph"))
@@ -119,6 +124,21 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
         line.addWidget(self.profiles)
         return self.options
 
+    def _call_options(self) -> QWidget:
+        self.watch, self.minutes = QWidget(), QSpinBox()
+        self.minutes.setRange(1, MAX_MINUTES)
+        self.minutes.setValue(15)
+        line = QHBoxLayout(self.watch)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(QLabel(tr("minutes")))
+        line.addWidget(self.minutes)
+        line.addStretch(1)
+        return self.watch
+
+    def _call_found(self, report: dict) -> None:
+        if self.job is not None:
+            self.view.show_report(report)
+
     def show_accounts(self, accounts: list[dict]) -> None:
         self.account.clear()
         for item in accounts:
@@ -128,6 +148,17 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
     def _mode_changed(self) -> None:
         self.filters.setVisible(self.mode.currentData() == "messages")
         self.options.setVisible(self.mode.currentData() == "network")
+        self.watch.setVisible(self.mode.currentData() == "calls")
+        calls = self.mode.currentData() == "calls"
+        self.target.setEnabled(not calls)
+        self.target.setPlaceholderText(tr("call_target" if calls else "target"))
+        if self.job is None:
+            self._show_note()
+
+    def _show_note(self) -> None:
+        calls = self.mode.currentData() == "calls"
+        self.status.setText(tr("calls_note" if calls else "quiet_note"))
+        self.start_button.setText(tr("call_wait" if calls else "start"))
 
     def toggle(self) -> None:
         if self.job is not None:
@@ -137,7 +168,7 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
 
     def start(self) -> None:
         target, account = self.target.text().strip(), self.account.currentData()
-        if self.job is not None or not target or not account:
+        if self.job is not None or not account or not (target or self.mode.currentData() == "calls"):
             return
         self.report = None
         self._cancel.clear()
@@ -157,6 +188,11 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
                 target, compared, depth, profiles, account, self._cancel.is_set, self.progress.emit, links=links, pictures=True)
         elif self.mode.currentData() == "photos":
             work = lambda: self.worker.photos(target, account, self._cancel.is_set, self.photo_progress.emit, True)  # noqa: E731
+        elif self.mode.currentData() == "calls":
+            seconds = self.minutes.value() * 60
+            self.status.setText(tr("waiting_call", time=QTime.currentTime().addSecs(seconds).toString("HH:mm")))
+            self.view.show_placeholder(tr("waiting_call_hint"))
+            work = lambda: self.worker.calls(seconds, account, self._cancel.is_set, self.call_found.emit)  # noqa: E731
         else:
             query, author, limit = self.query.text(), self.author.text(), self.limit.value()
             work = lambda: self.worker.messages(target, query, author, limit, account, self._cancel.is_set)  # noqa: E731
@@ -171,15 +207,13 @@ class TelegramResearchPage(TelegramWallets, JobOwner, QWidget):
         if "photo_summary" in report:
             self.photos.show_report(report, report["pictures"])
             self.tabs.setTabVisible(1, True)
-        known = "photo_summary" not in report and hasattr(self.window().parent(), "_add_entities_to_graph")
+        known = not {"photo_summary", "calls"} & set(report) and hasattr(self.window().parent(), "_add_entities_to_graph")
         self.graph.setEnabled("people" in report or known)
-        self.start_button.setText(tr("start"))
-        self.status.setText(tr("quiet_note"))
+        self._show_note()
 
     def _failed(self, error: Exception) -> None:
         self.view.show_placeholder(error_text(error))
-        self.status.setText(tr("quiet_note"))
-        self.start_button.setText(tr("start"))
+        self._show_note()
 
     def _to_graph(self) -> None:
         if self.report and "people" in self.report:
