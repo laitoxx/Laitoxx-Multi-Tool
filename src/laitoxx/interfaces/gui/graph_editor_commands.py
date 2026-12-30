@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
 
 from laitoxx.core.settings.paths import GRAPHS_DIR
 from laitoxx.interfaces.gui.graph_analysis_dialogs import CentralityDialog, ShortestPathDialog
+from laitoxx.interfaces.gui.graph_dialog_theme import theme_dialog
 from laitoxx.interfaces.gui.graph_edge_dialog import EdgeDialog
 from laitoxx.interfaces.gui.graph_node_dialog import NodeDialog, _dialog_ss
 from laitoxx.shared.graph.exchange import WRITERS, GraphFormatError, export_graph, load_graph
@@ -168,6 +169,7 @@ class GraphEditorCommandsMixin:
         exchange.clicked.connect(self._export_exchange)
         btns.rejected.connect(dlg.reject)
         layout.addWidget(btns)
+        theme_dialog(dlg)
         dlg.exec()
 
     def _export_exchange(self):

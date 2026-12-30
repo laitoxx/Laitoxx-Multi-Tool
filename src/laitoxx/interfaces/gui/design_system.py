@@ -6,6 +6,9 @@ STYLE_MODES = {
     "glitch": "Glitch",
     "solid": "Solid",
 }
+from laitoxx.core.settings.paths import ICONS_DIR
+from laitoxx.core.settings.theme_palette import rgb
+
 from .theme_resolution import resolved_theme as resolved_theme
 
 
@@ -18,6 +21,10 @@ def apply_stylesheet(widget, stylesheet: str) -> bool:
 
 def build_workspace_qss(theme: dict | None = None) -> str:
     t = resolved_theme(theme)
+    # I use neutral arrows for every theme, because a stylesheet cannot recolor an image.
+    up, down = ((ICONS_DIR / f"chevron-{side}.png").as_posix() for side in ("up", "down"))
+    tone = "light" if rgb(t["accent_text_color"])[0] > 127 else "dark"
+    check = (ICONS_DIR / f"check-{tone}.png").as_posix()
     radius = int(t.get("border_radius", 10))
     radius = max(2, radius + int(t.get("radius_delta", 0)))
     small = max(2, radius - 4)
@@ -102,12 +109,20 @@ QLabel#SectionLabel {{
     padding: 8px 4px 3px 4px;
 }}
 QLabel#StatusDot {{ font-weight: 600; color: {t["success_color"]}; font-size: 12px; }}
-QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {{
     min-height: 30px; background: {input_bg};
     border: {edge_width}px {edge_style} {panel_border}; border-radius: {small}px;
     padding: 0 12px; selection-background-color: {t["accent_color"]};
 }}
 QLineEdit:focus, QComboBox:focus {{ border: 1px solid {t["accent_color"]}; }}
+QComboBox::drop-down, QDateEdit::drop-down {{ border: none; width: 18px; }}
+QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url("{down}"); width: 12px; height: 12px; margin-right: 6px; }}
+QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {t["border_strong_color"]}; border-radius: 4px; background: {t["surface_input_color"]}; }}
+QCheckBox::indicator:checked {{ background: {t["accent_color"]}; border-color: {t["accent_color"]}; image: url("{check}"); }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ border: none; background: transparent; width: 20px; }}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background: {t["surface_hover_color"]}; }}
+QAbstractSpinBox::up-arrow {{ image: url("{up}"); width: 10px; height: 10px; }}
+QAbstractSpinBox::down-arrow {{ image: url("{down}"); width: 10px; height: 10px; }}
 QPushButton {{
     min-height: 30px; background: {button_bg};
     border: {edge_width}px {edge_style} {button_border}; border-radius: {small}px;

@@ -67,11 +67,8 @@ class SettingsWindowMixin1:
         self._nav = QListWidget()
         self._nav.setFixedWidth(190)
         self._nav.setStyleSheet(
-            "QListWidget { background: rgba(0,0,0,0.35); border: none; }"
-            "QListWidget::item { color: white; padding: 12px 16px; font-size: 13px; }"
-            "QListWidget::item:selected { background: rgba(255,255,255,0.12); "
-            "border-left: 3px solid rgba(200,80,80,0.9); }"
-            "QListWidget::item:hover { background: rgba(255,255,255,0.07); }"
+            "QListWidget { background: transparent; border: none; }"
+            "QListWidget::item { padding: 12px 16px; font-size: 13px; }"
         )
 
         sections = [
@@ -94,7 +91,6 @@ class SettingsWindowMixin1:
 
 
         self._stack = QStackedWidget()
-        self._stack.setStyleSheet("background: rgba(0,0,0,0.18);")
 
         self._page_general = self._build_page_general()
         self._page_themes = self._build_page_themes()

@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 from laitoxx.core.localization.i18n import translator
 
 from .graph_controls import GradientButton
+from .graph_dialog_theme import theme_dialog
 from .graph_node_dialog import _dialog_ss, _field_label
 from .graph_ui_style import *  # noqa: F403
 from .icon_label import IconLabel
@@ -65,6 +66,7 @@ class ShortestPathDialog(QDialog):
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         layout.addWidget(btns)
+        theme_dialog(self)
 
     def get_selection(self):
         return self.source_combo.currentData(), self.target_combo.currentData()
@@ -109,6 +111,7 @@ class CentralityDialog(QDialog):
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         layout.addWidget(btns)
+        theme_dialog(self)
 
     def get_metric(self):
         return self.metric_combo.currentData()
@@ -134,7 +137,6 @@ class TimelineSlider(QWidget):
         self._from.setDate(QDate(2000, 1, 1))
         self._from.setDisplayFormat("yyyy-MM-dd")
         self._from.setFixedWidth(120)
-        self._from.setStyleSheet(self._date_ss())
         self._from.dateChanged.connect(self._emit_range)
         layout.addWidget(self._from)
 
@@ -147,7 +149,6 @@ class TimelineSlider(QWidget):
         self._to.setDate(QDate.currentDate())
         self._to.setDisplayFormat("yyyy-MM-dd")
         self._to.setFixedWidth(120)
-        self._to.setStyleSheet(self._date_ss())
         self._to.dateChanged.connect(self._emit_range)
         layout.addWidget(self._to)
 
@@ -157,24 +158,6 @@ class TimelineSlider(QWidget):
         layout.addWidget(self._btn_reset)
 
         layout.addStretch()
-
-    def _date_ss(self):
-        return f"""
-            QDateEdit {{
-                background: rgba(255,255,255,0.04);
-                border: 1px solid {_BORDER};
-                border-radius: 7px;
-                color: {_TEXT_PRI};
-                padding: 2px 6px;
-                font-size: 11px;
-            }}
-            QDateEdit:focus {{
-                border-color: {_BORDER_FOCUS};
-            }}
-            QDateEdit::drop-down {{
-                border: none; width: 18px;
-            }}
-        """
 
     def _emit_range(self):
         start = self._from.date().toString("yyyy-MM-dd")

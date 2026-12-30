@@ -19,6 +19,7 @@ from laitoxx.shared.graph.model import (
     Node,
 )
 
+from .graph_dialog_theme import theme_dialog
 from .graph_node_dialog import _dialog_ss
 from .graph_ui_style import *  # noqa: F403
 
@@ -174,6 +175,7 @@ class NodeActionDialog(QDialog):
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         layout.addWidget(btns)
+        theme_dialog(self)
 
     def _extract_value(self, node: Node) -> str:
 

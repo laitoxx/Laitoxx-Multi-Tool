@@ -26,6 +26,7 @@ from laitoxx.shared.graph.model import (
     Node,
 )
 
+from .graph_dialog_theme import theme_dialog
 from .graph_style_editor import MetadataTable, StyleEditor
 from .graph_ui_style import *  # noqa: F403
 
@@ -217,6 +218,7 @@ class NodeDialog(QDialog):
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         layout.addWidget(btns)
+        theme_dialog(self)
 
     def _select_shape(self, shape_id: str):
         for i in range(self.shape_combo.count()):
