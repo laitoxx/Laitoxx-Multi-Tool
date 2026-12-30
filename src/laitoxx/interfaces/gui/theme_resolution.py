@@ -34,7 +34,7 @@ def _derive_semantic_tokens(data: dict) -> None:
     neutral = _contrast_text(window)
     primary = data.get("semantic_text_primary_color", data.get("text_area_text_color", neutral))
     secondary = data.get("semantic_text_secondary_color", data.get("text_secondary_color", _mix(window, primary, 0.72)))
-    muted = data.get("semantic_text_muted_color", _mix(window, primary, 0.50))
+    muted = data.get("semantic_text_muted_color", _mix(window, primary, 0.66))
 
     defaults = dict(
         surface_base_color=window,
@@ -53,7 +53,7 @@ def _derive_semantic_tokens(data: dict) -> None:
         border_subtle_color=_mix(window, primary, 0.18, 0.72),
         border_strong_color=_mix(window, primary, 0.30, 0.82),
         accent_soft_color=_mix(panel, accent, 0.18, 0.92),
-        accent_hover_color=data.get("button_hover_bg_color", accent),
+        accent_hover_color=_mix(accent, neutral, 0.14),
         accent_text_color=_contrast_text(accent),
         success_color=data.get("success_color", accent),
         warning_color=data.get("warning_color", accent),

@@ -13,6 +13,7 @@ from .chain_resolver import GiftChainResolver
 from .configuration import load_labels
 from .domain.chain import GiftChainError, GiftChainResolution
 from .domain.gifts import normalize_gift_slug
+from .domains import is_domain, wallet_address
 from .flow_investigation import investigate_flows
 from .graph_adapter import _merge_primary_evidence
 from .integration import _attach_chain_resolution
@@ -23,6 +24,7 @@ from .provider.toncenter import OperationCancelled, TonCenterClient, TonCenterEr
 from .scanner.gift import GiftCorrelationEngine
 from .scanner.wallet import TonScanner
 from .telegram_discovery import discover_telegram, discovery_report
+from .telegram_gift import GiftLookup, add_telegram_gift, prepare_gift
 
 ProgressCallback = Callable[[str], None]
 CancelCheck = Callable[[], bool]
@@ -53,6 +55,7 @@ class TongueOptions:
     preserve_raw: bool = False
     wallet_hint: str = ""
     labels_path: str = ""
+    gift_lookup: GiftLookup | None = None
     output_dir: str = ""
     price_estimates: bool = True
     trace_fund_flows: bool = True
@@ -132,6 +135,8 @@ def run_investigation(
     chain_resolver: GiftChainResolver | None = None
     telegram_data: dict[str, Any] | None = None
     try:
+        if kind == "wallet" and is_domain(target):
+            target = wallet_address(client, target) or target
         if kind == "telegram":
             _emit(progress, "Searching public Telegram profile and extracting TON pivots…")
             telegram_data = discover_telegram(target, web=public_web, cancelled=cancel_check)
@@ -178,6 +183,7 @@ def run_investigation(
 
         _emit(progress, f"Resolving {kind} target…")
         if kind == "gift":
+            telegram_gift = prepare_gift(engine, target, options, cancel_check, lambda text: _emit(progress, text))
             chain_resolution = None
             if options.blockchain_gifts and scanner.gift_resolver:
                 _emit(progress, "Checking whether the gift was exported to TON...")
@@ -272,6 +278,9 @@ def run_investigation(
                 _attach_chain_resolution(report, chain_resolution)
         else:
             report = base
+
+        if kind == "gift":
+            add_telegram_gift(report, telegram_gift)
 
         report["tongue"] = {
             "target_kind": kind,

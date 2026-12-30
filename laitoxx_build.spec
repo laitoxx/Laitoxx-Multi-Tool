@@ -33,6 +33,7 @@ a = Analysis(
         'colorama',
         'bs4',
         'google.protobuf',
+        'telethon',
     ],
     hookspath=[],
     hooksconfig={},

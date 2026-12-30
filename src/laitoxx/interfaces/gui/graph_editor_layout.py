@@ -219,7 +219,6 @@ class GraphEditorLayoutMixin:
 
         vsplit = QSplitter(Qt.Orientation.Vertical)
         vsplit.setHandleWidth(6)
-        vsplit.setStyleSheet(f"QSplitter::handle {{ background: {_BORDER}; }}")
 
 
         nodes_w = QWidget()

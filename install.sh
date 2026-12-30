@@ -89,6 +89,11 @@ if ! python scripts/install_cognipass.py --dest "$VIRTUAL_ENV/bin"; then
     INSTALL_FAILURES=$((INSTALL_FAILURES + 1))
 fi
 
+echo "Building grammpars, the converter of Telegram session files..."
+if ! python scripts/install_grammpars.py --dest "$VIRTUAL_ENV/bin"; then
+    echo "[WARNING] grammpars was not installed. Telegram Worker works, but cannot import .session files."
+fi
+
 echo "Installing Advanced Web Scanner CLI tools..."
 TOOLS_DIR="$VIRTUAL_ENV/bin"
 mkdir -p "$TOOLS_DIR"

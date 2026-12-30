@@ -22,6 +22,7 @@ from laitoxx.shared.graph.model import (
     Node,
 )
 
+from .graph_dialog_theme import theme_dialog
 from .graph_node_dialog import _dialog_ss, _field_label
 from .graph_style_editor import MetadataTable, StyleEditor
 from .graph_ui_style import *  # noqa: F403
@@ -139,6 +140,7 @@ class EdgeDialog(QDialog):
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         layout.addWidget(btns)
+        theme_dialog(self)
 
     def _sel(self, combo: QComboBox, node_id: str):
         for i in range(combo.count()):

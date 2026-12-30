@@ -43,6 +43,7 @@ DATA_BUILDERS = {
     "tongue": "data_ledger:tongue",
     "cognipass": "data_forensic:cognipass",
     "minecraft": "data_minecraft:minecraft",
+    "telegram": "data_telegram:telegram",
 }
 
 

@@ -163,10 +163,10 @@ def run(root: Path) -> int:
         assert result.stdout.strip() == "OK"
 
     check("child Python crypto backend", child_python)
-    for name, flag in (("nuclei", "-version"), ("httpx", "-version"), ("naabu", "-version"), ("masscan", "--selftest")):
+    for name, flag in (("grammpars", "--version"), ("nuclei", "-version"), ("httpx", "-version"), ("naabu", "-version"), ("masscan", "--selftest")):
         def probe(name=name, flag=flag):
             command = [str(root / "runtime" / "tools" / (name + ".exe")), flag]
-            if name != "masscan":
+            if name not in {"masscan", "grammpars"}:
                 command.append("-duc")
             process = subprocess.run(command,
                                      capture_output=True, text=True, errors="replace", timeout=60,

@@ -232,7 +232,7 @@ class SteganographyWindowMixin3:
             }}
             QPushButton {{
                 background-color: {accent};
-                color: white;
+                color: {td["accent_text_color"]};
                 border: none;
                 border-radius: 6px;
                 padding: 5px 11px;

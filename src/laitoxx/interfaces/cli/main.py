@@ -26,7 +26,8 @@ def build_parser(catalog: dict[str, Command]) -> argparse.ArgumentParser:
         for item in command.parameters:
             flag = "--" + item.name
             if item.kind == "boolean":
-                entry.add_argument(flag, action="store_true", help=item.description)
+                action = argparse.BooleanOptionalAction if item.default else "store_true"
+                entry.add_argument(flag, action=action, default=bool(item.default), help=item.description)
             elif item.required:
                 note = " (- reads the standard input, @name reads a file)" if item.name == "text" else ""
                 entry.add_argument(item.name, help=item.description + note, choices=item.choices or None, metavar=item.name.upper())
@@ -140,11 +141,23 @@ def _run(command: Command, options: dict) -> None:
         print(format_text(command.brief(result) if command.brief else result) or "Nothing was found")
 
 
+def _prepare(server: bool) -> None:
+    from laitoxx.app.telegram_access import set_password_source
+    from laitoxx.core.settings.network_manager import NetworkManager
+
+    from .password import ask_in_terminal, ask_in_window
+
+    # I apply the saved proxy rules here, because without a window nothing else loads them.
+    NetworkManager.apply()
+    set_password_source(ask_in_window if server else ask_in_terminal)
+
+
 def main(arguments: list[str] | None = None) -> int:
     _utf8()
     catalog = commands()
     options = vars(build_parser(catalog).parse_args(arguments))
     try:
+        _prepare(options["command"] == "mcp")
         if options["command"] == "mcp":
             from .mcp import serve
 

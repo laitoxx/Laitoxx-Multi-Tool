@@ -40,7 +40,7 @@ class AdvancedWebScannerWindowMixin2:
             QPushButton {{ background: {button}; color: {button_text}; border: 1px solid {button_border}; border-radius: {radius}px; padding: 4px 10px; min-height: 28px; }}
             QPushButton:hover {{ background: {button_hover}; }}
             QPushButton:pressed {{ background: {button_pressed}; }}
-            QPushButton#primaryButton {{ background: {accent}; color: {button_text}; font-weight: 700; padding-left: 18px; padding-right: 18px; }}
+            QPushButton#primaryButton {{ background: {accent}; color: {td["accent_text_color"]}; font-weight: 700; padding-left: 18px; padding-right: 18px; }}
             QPushButton:disabled {{ color: #6c757d; background: rgba(50,50,50,0.15); }}
             QTabWidget::pane {{ background: {panel}; border: 1px solid {border}; border-radius: {radius}px; }}
             QTabBar::tab:selected {{ color: {accent}; background: {panel}; border-bottom: 2px solid {accent}; }}

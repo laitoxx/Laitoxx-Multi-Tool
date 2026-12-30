@@ -149,9 +149,6 @@ class SettingsWindowMixin2:
         self._spin_day_start.setRange(0, 23)
         self._spin_day_start.setValue(settings.day_start)
         self._spin_day_start.setSuffix(":00")
-        self._spin_day_start.setStyleSheet(
-            "QSpinBox { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); border-radius:6px; color:white; padding:4px 8px; }"
-        )
         self._add_labeled_row(lay, self._t("sw_schedule_day_start") + ":", self._spin_day_start)
 
         self._combo_night_theme = QComboBox()
@@ -163,9 +160,6 @@ class SettingsWindowMixin2:
         self._spin_night_start.setRange(0, 23)
         self._spin_night_start.setValue(settings.night_start)
         self._spin_night_start.setSuffix(":00")
-        self._spin_night_start.setStyleSheet(
-            "QSpinBox { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); border-radius:6px; color:white; padding:4px 8px; }"
-        )
         self._add_labeled_row(lay, self._t("sw_schedule_night_start") + ":", self._spin_night_start)
 
         btn_save = QPushButton(self._t("save"))

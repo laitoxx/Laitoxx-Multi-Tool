@@ -1,4 +1,6 @@
 # ruff: noqa: F405
+from laitoxx.core.settings.theme_palette import contrast_text, mix
+
 from .username_window_context import *  # noqa: F403
 
 
@@ -47,19 +49,17 @@ class UsernameOsintMixin2:
         if hasattr(self, "_btn_search"):
             self._btn_search.setStyleSheet(f"""
                 QPushButton {{
-                    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-                        stop:0 {dim}, stop:1 {accent});
-                    border: 1px solid {dim};
+                    background: {accent};
+                    border: 1px solid {accent};
                     border-radius: 8px;
-                    color: white;
+                    color: {contrast_text(accent)};
                     font-size: 13px;
                     font-weight: 700;
                     padding: 0 20px;
                     letter-spacing: 0.5px;
                 }}
                 QPushButton:hover {{
-                    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-                        stop:0 {accent}, stop:1 {btn_hov});
+                    background: {mix(accent, contrast_text(bg_win), 0.14)};
                     border-color: {accent};
                 }}
                 QPushButton:pressed {{ background: {dim}; padding-top: 2px; }}

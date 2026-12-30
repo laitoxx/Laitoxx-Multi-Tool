@@ -69,7 +69,7 @@ def build(destination: Path, tools: Path) -> Path:
     tool_dir = runtime / "tools"
     tool_dir.mkdir()
     for name in ("naabu.exe", "httpx.exe", "nuclei.exe", "masscan.exe", "cognipass.exe",
-                 "cognipass.build.json", "cognipass.LICENSE.txt"):
+                 "cognipass.build.json", "cognipass.LICENSE.txt", "grammpars.exe"):
         source = tools / name
         if not source.is_file():
             raise RuntimeError(f"Required external component is missing: {source}")

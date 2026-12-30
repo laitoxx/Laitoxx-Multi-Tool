@@ -45,6 +45,9 @@ def check_data() -> None:
         "masscan": {"target": "t", "options": {}, "observations": [{"ip": "203.0.113.5", "port": 3389, "service": "rdp"}]},
         "google_osint": {"query": "site:example.com", "operators": [], "engines": ["google"]},
         "cognipass": {"profile": {"first_name": "A"}, "preview": ["A1990"], "line_count": 1, "file_size": 6},
+        "telegram": {
+            "kind": "user", "id": 1, "title": "A", "usernames": ["a"], "link": "https://t.me/a", "dc": 2, "about": "", "flags": [],
+            "details": {"last_seen": "hidden"}, "photos": [], "linked": [], "collected_at": "2026-01-01T00:00:00+00:00"},
         "minecraft": {"query": "Steve", "identity": {"username": "Steve", "aliases": ["Steve"]}, "servers": [], "sources": []},
         "tongue": {"target": "EQ", "summary": {"x": 1}, "graph": {"nodes": [{"id": "a", "type": "seed"}, {"id": "b"}], "edges": [{"source": "a", "target": "b"}]}},
     }

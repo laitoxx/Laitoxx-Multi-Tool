@@ -17,6 +17,7 @@ See [Python's Windows distribution documentation](https://docs.python.org/3.13/u
 .\venv\Scripts\python.exe scripts/install_scanner_binaries.py --dest cache/portable-tools
 .\venv\Scripts\python.exe scripts/install_masscan.py --dest cache/portable-tools
 .\venv\Scripts\python.exe scripts/install_cognipass.py --dest cache/portable-tools --cpu baseline
+.\venv\Scripts\python.exe scripts/install_grammpars.py --dest cache/portable-tools
 .\venv\Scripts\python.exe scripts/build_portable.py
 ```
 

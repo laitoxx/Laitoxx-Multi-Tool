@@ -9,7 +9,8 @@ from laitoxx.core.settings.paths import BUNDLED_GRAPH_RULES_FILE, GRAPH_RULES_DI
 from laitoxx.shared.graph.model import Graph
 from laitoxx.shared.graph.rules import Insight, check_graph, load_rules
 
-from .graph_ui_style import _BG_DEEP
+from .graph_dialog_theme import owner_theme
+from .theme_resolution import resolved_theme
 
 MAX_LABELS = 8
 _t = translator.get
@@ -28,7 +29,8 @@ class GraphInsightsDialog(QDialog):
         self.setWindowTitle(_t("gr_window"))
         self.resize(860, 600)
         self.setObjectName("GraphInsightsDialog")
-        self.setStyleSheet(f"QDialog#GraphInsightsDialog {{ background: {_BG_DEEP}; }}")
+        base = resolved_theme(owner_theme(parent))["surface_base_color"]
+        self.setStyleSheet(f"QDialog#GraphInsightsDialog {{ background: {base}; }}")
         layout = QVBoxLayout(self)
         rules, problems = load_rules(BUNDLED_GRAPH_RULES_FILE, GRAPH_RULES_DIR)
         self.insights = check_graph(graph, rules)

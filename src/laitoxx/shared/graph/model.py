@@ -43,6 +43,7 @@ class Node:
 
     valid_from: str | None = None
     valid_to: str | None = None
+    image: str = ""
 
     @classmethod
     def from_type(cls, label: str, node_type: str = "Custom") -> Node:
@@ -65,6 +66,7 @@ class Node:
             "mermaid_style": self.mermaid_style,
             "valid_from": self.valid_from,
             "valid_to": self.valid_to,
+            **({"image": self.image} if self.image else {}),
         }
 
     @classmethod
@@ -78,6 +80,7 @@ class Node:
             mermaid_style=d.get("mermaid_style", ""),
             valid_from=d.get("valid_from"),
             valid_to=d.get("valid_to"),
+            image=d.get("image", ""),
         )
         n.id = d.get("id", n.id)
         return n
@@ -197,6 +200,7 @@ class Graph:
 
 
             _merge_metadata(primary_node.metadata, dup_node.metadata)
+            primary_node.image = primary_node.image or dup_node.image
             primary_node.valid_from = merge_dates(primary_node.valid_from, dup_node.valid_from, "min")
             primary_node.valid_to = merge_dates(primary_node.valid_to, dup_node.valid_to, "max")
 

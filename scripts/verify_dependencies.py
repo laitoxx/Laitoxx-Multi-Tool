@@ -41,6 +41,7 @@ IMPORTS_BY_DISTRIBUTION = {
     "python-magic": {"magic"},
     "requests": {"requests"},
     "sgp4": {"sgp4"},
+    "telethon": {"telethon"},
     "tinytag": {"tinytag"},
     "truststore": {"truststore"},
     "xattr": {"xattr"},

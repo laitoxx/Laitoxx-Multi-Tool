@@ -63,6 +63,9 @@ jobs:
             libxkbcommon-x11-0 libmagic1
       - name: Install Python dependencies
         run: pip install -r requirements-dev.txt
+      - name: Build the converter of Telegram sessions
+        if: matrix.python-version == '3.13'
+        run: python scripts/install_grammpars.py --dest "$(python -c 'import sys; print(sys.prefix)')/bin"
       - name: Run pytest
         env:
           QT_QPA_PLATFORM: offscreen

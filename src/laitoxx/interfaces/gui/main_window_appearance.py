@@ -24,6 +24,7 @@ from laitoxx.interfaces.gui.theme_editor import ThemeEditorDialog
 
 from .motion import refresh_visuals
 from .power_saving import apply_power_saving
+from .theme_qt_palette import theme_palette
 from .vector_icons import icon
 
 
@@ -126,6 +127,7 @@ class MainWindowAppearanceMixin:
             f"border: 1px solid {td.get('text_area_border_color', 'gray')}; }}"
         )
 
+        QApplication.setPalette(theme_palette(td))
         QApplication.instance().setStyleSheet(workspace_qss + scrollbar + tooltip_style)
 
         for attr in (
@@ -144,6 +146,7 @@ class MainWindowAppearanceMixin:
             "_masscan_window",
             "_site_passport_window",
             "_email_message_window",
+            "_telegram_window",
         ):
             window = getattr(self, attr, None)
             if window is not None and not sip.isdeleted(window) and hasattr(window, "update_theme"):

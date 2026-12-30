@@ -29,7 +29,8 @@ from PyQt6.QtWidgets import (
 )
 
 from laitoxx.core.localization.i18n import translator
-from laitoxx.core.settings.theme import DEFAULT_THEME, save_theme_to_resources
+from laitoxx.core.settings.paths import BUNDLED_THEMES_DIR
+from laitoxx.core.settings.theme import DEFAULT_THEME, load_theme, save_theme_to_resources
 from laitoxx.interfaces.gui.design_system import build_workspace_qss, resolved_theme
 from laitoxx.interfaces.gui.motion import AnimatedButton as QPushButton
 from laitoxx.interfaces.gui.theme_widgets import (
@@ -117,114 +118,17 @@ _GROUPS: dict[str, list[str]] = {
     ],
 }
 
-PRESETS: dict[str, dict] = {
-    "Cyberpunk": {
-        "button_bg_color": "rgba(0, 255, 170, 0.1)",
-        "button_hover_bg_color": "rgba(0, 255, 170, 0.25)",
-        "button_pressed_bg_color": "rgba(0, 255, 170, 0.4)",
-        "button_border_color": "rgba(0, 255, 170, 0.5)",
-        "button_text_color": "#00ffaa",
-        "text_area_bg_color": "rgba(0, 0, 0, 0.6)",
-        "text_area_border_color": "rgba(0, 255, 170, 0.3)",
-        "text_area_text_color": "#00ffaa",
-        "sidebar_bg_color": "rgba(0, 20, 15, 0.5)",
-        "title_text_color": "#00ffff",
-        "scrollbar_handle_color": "rgba(0, 255, 170, 0.4)",
-        "scrollbar_handle_hover_color": "rgba(0, 255, 170, 0.7)",
-        "plugin_canvas_bg_color": "#001a10",
-        "accent_color": "#00ffaa",
-        "accent_dim_color": "#00b87a",
-        "window_bg_color": "rgba(0, 8, 5, 0.92)",
-        "panel_bg_color": "rgba(0, 15, 10, 0.80)",
-        "border_color": "rgba(0, 255, 170, 0.30)",
-        "text_secondary_color": "#00cc88",
-    },
-    "Dracula": {
-        "button_bg_color": "rgba(98, 114, 164, 0.2)",
-        "button_hover_bg_color": "rgba(98, 114, 164, 0.4)",
-        "button_pressed_bg_color": "rgba(98, 114, 164, 0.6)",
-        "button_border_color": "rgba(189, 147, 249, 0.4)",
-        "button_text_color": "#f8f8f2",
-        "text_area_bg_color": "rgba(40, 42, 54, 0.85)",
-        "text_area_border_color": "rgba(98, 114, 164, 0.4)",
-        "text_area_text_color": "#f8f8f2",
-        "sidebar_bg_color": "rgba(30, 32, 43, 0.7)",
-        "title_text_color": "#bd93f9",
-        "scrollbar_handle_color": "rgba(98, 114, 164, 0.5)",
-        "scrollbar_handle_hover_color": "rgba(189, 147, 249, 0.7)",
-        "plugin_canvas_bg_color": "#1e2030",
-        "accent_color": "#bd93f9",
-        "accent_dim_color": "#7c5cbf",
-        "window_bg_color": "rgba(20, 21, 30, 0.94)",
-        "panel_bg_color": "rgba(30, 31, 43, 0.82)",
-        "border_color": "rgba(189, 147, 249, 0.28)",
-        "text_secondary_color": "#9a86c8",
-    },
-    "Nord": {
-        "button_bg_color": "rgba(136, 192, 208, 0.15)",
-        "button_hover_bg_color": "rgba(136, 192, 208, 0.3)",
-        "button_pressed_bg_color": "rgba(136, 192, 208, 0.5)",
-        "button_border_color": "rgba(136, 192, 208, 0.4)",
-        "button_text_color": "#eceff4",
-        "text_area_bg_color": "rgba(46, 52, 64, 0.85)",
-        "text_area_border_color": "rgba(67, 76, 94, 0.6)",
-        "text_area_text_color": "#eceff4",
-        "sidebar_bg_color": "rgba(36, 41, 51, 0.7)",
-        "title_text_color": "#88c0d0",
-        "scrollbar_handle_color": "rgba(136, 192, 208, 0.4)",
-        "scrollbar_handle_hover_color": "rgba(136, 192, 208, 0.7)",
-        "plugin_canvas_bg_color": "#2e3440",
-        "accent_color": "#88c0d0",
-        "accent_dim_color": "#5e90a0",
-        "window_bg_color": "rgba(18, 20, 28, 0.93)",
-        "panel_bg_color": "rgba(28, 32, 42, 0.82)",
-        "border_color": "rgba(136, 192, 208, 0.28)",
-        "text_secondary_color": "#7aa5b0",
-    },
-    "Matrix": {
-        "button_bg_color": "rgba(0, 180, 0, 0.1)",
-        "button_hover_bg_color": "rgba(0, 255, 0, 0.2)",
-        "button_pressed_bg_color": "rgba(0, 255, 0, 0.35)",
-        "button_border_color": "rgba(0, 200, 0, 0.4)",
-        "button_text_color": "#00ff41",
-        "text_area_bg_color": "rgba(0, 10, 0, 0.8)",
-        "text_area_border_color": "rgba(0, 180, 0, 0.3)",
-        "text_area_text_color": "#00ff41",
-        "sidebar_bg_color": "rgba(0, 15, 0, 0.6)",
-        "title_text_color": "#00ff41",
-        "scrollbar_handle_color": "rgba(0, 200, 0, 0.4)",
-        "scrollbar_handle_hover_color": "rgba(0, 255, 0, 0.7)",
-        "plugin_canvas_bg_color": "#000a00",
-        "accent_color": "#00ff41",
-        "accent_dim_color": "#00b82e",
-        "window_bg_color": "rgba(0, 5, 0, 0.93)",
-        "panel_bg_color": "rgba(0, 10, 0, 0.82)",
-        "border_color": "rgba(0, 200, 0, 0.28)",
-        "text_secondary_color": "#00b830",
-    },
-    "Classic Light": {
-        "button_bg_color": "rgba(60, 100, 200, 0.15)",
-        "button_hover_bg_color": "rgba(60, 100, 200, 0.28)",
-        "button_pressed_bg_color": "rgba(60, 100, 200, 0.45)",
-        "button_border_color": "rgba(60, 100, 200, 0.5)",
-        "button_text_color": "#1a1a2e",
-        "text_area_bg_color": "rgba(245, 245, 250, 0.9)",
-        "text_area_border_color": "rgba(100, 120, 200, 0.4)",
-        "text_area_text_color": "#1a1a2e",
-        "sidebar_bg_color": "rgba(220, 225, 240, 0.7)",
-        "title_text_color": "#2a2a5e",
-        "scrollbar_handle_color": "rgba(100, 120, 200, 0.4)",
-        "scrollbar_handle_hover_color": "rgba(60, 100, 200, 0.7)",
-        "plugin_canvas_bg_color": "#dce0f0",
-        "accent_color": "#3c64c8",
-        "accent_dim_color": "#2a4a9e",
-        "window_bg_color": "rgba(240, 243, 255, 0.95)",
-        "panel_bg_color": "rgba(225, 230, 248, 0.88)",
-        "border_color": "rgba(60, 100, 200, 0.30)",
-        "text_secondary_color": "#5570aa",
-    },
-    "Red Laitoxx": DEFAULT_THEME.copy(),
-}
+def _bundled_presets() -> dict[str, dict]:
+    # I read the bundled files, so a preset always matches the theme with the same name.
+    presets = {}
+    for path in sorted(BUNDLED_THEMES_DIR.glob("*.json")):
+        theme = load_theme(str(path))
+        if theme:
+            presets[path.stem.replace("_", " ").title()] = theme
+    return presets
+
+
+PRESETS: dict[str, dict] = _bundled_presets()
 
 __all__ = [
     "DEFAULT_THEME",

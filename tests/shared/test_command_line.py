@@ -75,6 +75,13 @@ def run_cli(monkeypatch, *arguments: str, stdin: str = "") -> tuple[int, str]:
     return cli.main(list(arguments)), output.getvalue()
 
 
+def test_options_enabled_by_default_can_be_turned_off():
+    parser = cli.build_parser(commands())
+    assert parser.parse_args(["telegram-connections", "@ann"]).links is True
+    assert parser.parse_args(["telegram-connections", "@ann", "--no-links"]).links is False
+    assert parser.parse_args(["telegram-connections", "@ann"]).transfers is False
+
+
 def test_text_and_json_output(monkeypatch, tmp_path):
     code, text = run_cli(monkeypatch, "cidr", "10.0.0.0/8", "--address", "10.1.1.1")
     assert code == 0 and "contains address: yes" in text

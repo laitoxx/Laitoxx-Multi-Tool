@@ -37,6 +37,9 @@ class GiftInvestigationMixin:
             if item:
                 match = score_gift_nft(gift, item, context)
                 match.evidence.append("Publicly referenced address resolves to an NFT contract; this alone does not match the gift")
+                if candidate.get("source") == "Telegram" and not any("Conflicting" in row for row in match.evidence):
+                    match.confidence, match.status = 1.0, "MATCH_STRONG"
+                    match.evidence.append("Telegram names this address as the contract of the gift")
                 matches.append(match)
             else:
                 try:

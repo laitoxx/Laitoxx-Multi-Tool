@@ -8,6 +8,7 @@ class NetworkInfoWindowMixin3:
         if self.mode == "website":
             return
         self._raw_output = getattr(self, "_raw_output", "") + text
+        colors = resolved_theme(self.theme_data)
 
         scrollbar = self.console_output.verticalScrollBar()
         was_at_bottom = scrollbar.value() == scrollbar.maximum()
@@ -25,7 +26,7 @@ class NetworkInfoWindowMixin3:
             if line.startswith("┌─["):
                 header = line.replace("┌─[", "").split("]")[0].strip()
                 self.console_output.append(
-                    f"<br><div style='background-color: rgba(60,60,60,0.5); padding: 5px; border-radius: 4px; border-left: 3px solid #00ffcc;'><b><font color='#00ffcc'>{header}</font></b></div>"
+                    f"<br><div style='background-color: {colors['surface_raised_color']}; padding: 5px;'><b><font color='{colors['accent_color']}'>{header}</font></b></div>"
                 )
                 continue
 
@@ -87,7 +88,7 @@ class NetworkInfoWindowMixin3:
 
                     if "Location (Network)" in key and "Avg Ping" in val:
                         self.console_output.append(
-                            "<div style='color: #00ffcc; font-weight: bold; margin-top: 10px; margin-bottom: 5px;'> Globalping Results:</div>"
+                            f"<div style='color: {colors['accent_color']}; font-weight: bold; margin-top: 10px; margin-bottom: 5px;'> Globalping Results:</div>"
                         )
                         continue
 
@@ -99,13 +100,13 @@ class NetworkInfoWindowMixin3:
                             min_max = min_max.strip()
                             loss = loss.strip()
 
-                            val_color = "#55ff55" if "0%" in loss else "#ff5555"
+                            val_color = colors["success_color"] if re.search(r"(?<!\d)0%", loss) else colors["danger_color"]
 
-                            html_row = f"""<table width="100%" cellspacing="0" cellpadding="4" style="background-color: rgba(30,30,30,0.6); border: 1px solid #444; margin-bottom: 3px; border-radius: 4px;">
+                            html_row = f"""<table width="100%" cellspacing="0" cellpadding="4" style="background-color: {colors['surface_raised_color']}; border: 1px solid {colors['border_subtle_color']}; margin-bottom: 3px; border-radius: 4px;">
                                 <tr>
-                                    <td width="35%" style="color: #8ab4f8; font-weight: bold;">{key}</td>
-                                    <td width="20%" style="color: #e0e0e0;">{avg_ping}</td>
-                                    <td width="25%" align="center" style="color: #aaaaaa;">[{min_max}]</td>
+                                    <td width="35%" style="color: {colors['accent_color']}; font-weight: bold;">{key}</td>
+                                    <td width="20%" style="color: {colors['text_primary_color']};">{avg_ping}</td>
+                                    <td width="25%" align="center" style="color: {colors['text_secondary_color']};">[{min_max}]</td>
                                     <td width="20%" align="right" style="color:{val_color}; font-weight: bold;">{loss}</td>
                                 </tr>
                             </table>"""
@@ -115,22 +116,22 @@ class NetworkInfoWindowMixin3:
                             pass
 
                     if val == "FAILED":
-                        html_row = f"""<table width="100%" cellspacing="0" cellpadding="4" style="background-color: rgba(30,30,30,0.6); border: 1px solid #444; margin-bottom: 3px; border-radius: 4px;">
+                        html_row = f"""<table width="100%" cellspacing="0" cellpadding="4" style="background-color: {colors['surface_raised_color']}; border: 1px solid {colors['border_subtle_color']}; margin-bottom: 3px; border-radius: 4px;">
                             <tr>
-                                <td width="35%" style="color: #8ab4f8; font-weight: bold;">{key}</td>
-                                <td width="65%" align="center" style="color: #ff5555; font-weight: bold;">FAILED</td>
+                                <td width="35%" style="color: {colors['accent_color']}; font-weight: bold;">{key}</td>
+                                <td width="65%" align="center" style="color: {colors['danger_color']}; font-weight: bold;">FAILED</td>
                             </tr>
                         </table>"""
                         self.console_output.append(html_row)
                         continue
 
 
-                    val_color = "#e0e0e0"
+                    val_color = colors["text_primary_color"]
                     self.console_output.append(
-                        f"<span style='color: #8ab4f8;'><b>{key}</b></span> &nbsp; <span style='color: {val_color};'>{val}</span>"
+                        f"<span style='color: {colors['accent_color']};'><b>{key}</b></span> &nbsp; <span style='color: {val_color};'>{val}</span>"
                     )
                 else:
-                    self.console_output.append(f"<span style='color: #cccccc;'>{line.replace('│', '').strip()}</span>")
+                    self.console_output.append(f"<span style='color: {colors['text_primary_color']};'>{line.replace('│', '').strip()}</span>")
                 continue
 
 
@@ -138,7 +139,7 @@ class NetworkInfoWindowMixin3:
                 continue
 
 
-            self.console_output.append(f"<span style='color: #bbbbbb;'>{line}</span>")
+            self.console_output.append(f"<span style='color: {colors['text_secondary_color']};'>{line}</span>")
 
 
         if was_at_bottom:
@@ -146,7 +147,7 @@ class NetworkInfoWindowMixin3:
 
     def _on_search_finished(self):
         self.search_btn.setEnabled(True)
-        self.console_output.append("<br><span style='color: #55ff55;'>[OK] Analysis complete.</span>")
+        self.console_output.append(f"<br><span style='color: {resolved_theme(self.theme_data)['success_color']};'>[OK] Analysis complete.</span>")
 
 
         if self.mode == "website" or getattr(self, "lat", 0.0) == 0.0:

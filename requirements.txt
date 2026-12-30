@@ -41,3 +41,4 @@ sgp4==2.27
 tzdata==2026.5
 h2==4.4.1
 socksio==1.0.0
+Telethon==1.46.0
