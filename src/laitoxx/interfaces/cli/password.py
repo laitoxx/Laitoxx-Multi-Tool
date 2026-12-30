@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import getpass
 import os
-import subprocess
 import sys
 from pathlib import Path
 
 import laitoxx
+from laitoxx.shared.secret_channel import receive_secret
 
 
 def ask_in_terminal() -> str:
@@ -18,9 +18,6 @@ def ask_in_window() -> str:
     source = str(Path(laitoxx.__file__).resolve().parents[1])
     environment = {**os.environ, "PYTHONPATH": source, "PYTHONIOENCODING": "utf-8"}
     try:
-        answer = subprocess.run(
-            [sys.executable, "-m", "laitoxx.interfaces.gui.telegram_password_prompt"], stdin=subprocess.DEVNULL, capture_output=True,
-            encoding="utf-8", timeout=180, env=environment, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
-    except (OSError, subprocess.TimeoutExpired):
+        return receive_secret([sys.executable, "-m", "laitoxx.interfaces.gui.telegram_password_prompt"], environment)
+    except OSError:
         return ""
-    return answer.stdout.rstrip("\r\n") if answer.returncode == 0 else ""
