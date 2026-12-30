@@ -167,7 +167,7 @@ def background_checks():
     finished = [threading.Event(), threading.Event()]
 
     def work(index):
-        release.wait(2)
+        release.wait(10)
         finished[index].set()
 
     with (
@@ -179,11 +179,12 @@ def background_checks():
         timer = QTimer()
         timer.timeout.connect(lambda: ticks.append(True))
         timer.start(10)
-        QTest.qWait(70)
+        # I require ticks while both checks are still pending instead of a tick rate, which depends on the machine load.
+        wait_for(lambda: len(ticks) >= 3, timeout=5000)
         timer.stop()
-        assert len(ticks) >= 3, "Startup I/O blocks the event loop"
+        assert not any(event.is_set() for event in finished), "Startup I/O blocks the event loop"
         release.set()
-        assert all(event.wait(1) for event in finished)
+        assert all(event.wait(5) for event in finished)
     service.stopped.set()
     host.close()
 
